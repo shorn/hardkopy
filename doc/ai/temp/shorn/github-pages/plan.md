@@ -24,8 +24,10 @@
 
 - The author clicks a button on GitHub, and the documentation site is built from
   this repo and published.
-- HK has a deploy tool that any consumer-site can use. It takes the finished
-  output and makes a copy that works under a prefix.
+- The documentation site has its own deploy script, in `website/doc/`. It turns the
+  build output into what GitHub Pages needs, and that includes adding the prefix.
+- HK has tools that make such a script easy to write, for this site and for any other
+  consumer-site that deploys to GitHub Pages.
 - The author can look at that copy locally, under the prefix, before publishing it.
 
 ### decisions
@@ -38,16 +40,25 @@
     and
     [website-lifecycle.md](/website/doc/src/page/design/website-lifecycle/website-lifecycle.md)
     already describe the output this way.
-- HK supplies the tool that adds the prefix. Without it, everybody who publishes a
-  project site on GitHub Pages would have to write their own.
-- HK doesn't supply the upload. GitHub's own actions do that, and the documentation
-  site's workflow is the example for others to copy.
+- The deploy script is part of the consumer-site, and not part of HK. The script is
+  what knows that the target is GitHub Pages, and what the prefix is.
+  - HK has no deploy tool, and isn't meant to have one. A site's owner chooses the
+    host and builds the deploy pipeline.
+- HK provides tools for a site's deploy script to call. Adding a prefix to the URLs in
+  the output is the one that this work needs.
+  - Such a tool does one job on the output, and is told the prefix. It doesn't know
+    about GitHub.
+  - GitHub Pages is a popular target, and HK's own documentation is hosted there. So
+    writing a deploy to it should be a good experience, and not something that each
+    site has to work out from nothing.
+- The documentation site's deploy script and workflow are the example for others to
+  copy. GitHub's own actions do the upload.
 - Publishing is started by hand. The author doesn't want a build on each push.
 - The built site isn't committed to any branch. The workflow hands it to GitHub Pages
   as an artifact, which is a file attached to a workflow run.
 - There's no custom domain for now.
 - Authors can write relative URLs or URLs that start with `/`, and HK forces neither.
-  The deploy tool leaves relative ones as they are.
+  Adding the prefix leaves relative ones as they are.
 - Phase 1 doesn't deal with URLs inside scripts, because the documentation site ships
   no JavaScript. Phase 2 has the first real need for that.
 
@@ -73,8 +84,9 @@
   `new URL(route, canonicalBase)`, which drops the path: `/help` against
   `https://shorn.github.io/hardkopy` gives `https://shorn.github.io/help`. Nothing
   reports it.
-  - The documentation site doesn't set `canonicalBase` today. The deploy tool has to
-    handle such a site or refuse it, and not publish wrong addresses.
+  - The documentation site doesn't set `canonicalBase` today. HK's tool for
+    adding a prefix has to handle such a site or refuse it, and not write wrong
+    addresses.
 - A redirect page has its target in a `<meta http-equiv="refresh">` tag as well as in
   a link. If the tool misses the first, the redirect goes to the wrong address.
 - A site with scripts could use the tool before phase 2 is done, and have broken URLs
