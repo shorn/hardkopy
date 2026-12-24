@@ -1,0 +1,149 @@
+/* Compiles a site to a static artifact. Three phases, in this order because
+   each needs the one before:
+   - bundle — every pack the sitemap declares, into out/bundle/ as one
+     multi-input Vite build, so shared modules split into common chunks
+   - prerender — every page, with each pack resolved to its hashed bundle path
+   - compose — packs, pages and public/ assembled into out/site/
+
+   The sitemap loads first: it declares the routes, and by importing them, the
+   packs to bundle.
+
+   No JSX in this file. The tests run this source on bare node, which strips
+   types and cannot compile JSX; the prerender machinery is JSX and runs
+   inside the host instead. */
+import { resolve } from 'node:path';
+import { createHighlighter } from 'shiki';
+import type { Plugin } from 'vite';
+import type { Feed } from '#hardkopy/declaration/feed.ts';
+import { bundlePacks } from '#hardkopy/internal/bundle.ts';
+import { compose } from '#hardkopy/internal/compose.ts';
+import { listPacks, packEntry } from '#hardkopy/internal/entries.ts';
+import { createHost, loadPrerender, loadSitemap } from '#hardkopy/internal/host.ts';
+import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
+import { buildRoutes, type RouteTable } from '#hardkopy/internal/routes.ts';
+import type { HighlightFn } from '#hardkopy/build-library/highlight.ts';
+import type { RenderedPage, ResolvedPack } from '#hardkopy/internal/prerender.tsx';
+
+/** The site's syntax-highlighting choice: a property, not a mechanism. Typed
+    with the verbs it parameterizes. */
+export interface HighlightPolicy {
+  theme: string;
+  langs: readonly string[];
+}
+
+export interface BuildOptions {
+  /** Absolute path of the site package root — the Vite root; src/, out/ and
+      public/ live under it (the layout convention, rules.md). */
+  root: string;
+  highlight: HighlightPolicy;
+  /** Root-relative module path of the site's sitemap (no leading slash),
+      e.g. 'src/sitemap.tsx' — the module whose default export is the site's
+      root declaration. A bootstrap reference: it is a string because it names
+      the program's root, before the typed world exists (rules.md). */
+  sitemap: string;
+  /** Canonical deploy URL, e.g. 'https://kopi.cloud'. Present = compose
+      derives sitemap.xml, every declared route absolute against it, and any
+      declared feeds. Absent = no sitemap.xml, and declared feeds are fatal —
+      the deploy crawlers must not index omits it deliberately. */
+  canonicalBase?: string;
+  /** robots.txt content, e.g. 'User-agent: *\nDisallow:'. A per-deploy fact
+      like canonicalBase — the do-not-index deploy declares disallow-all here.
+      Present = compose emits it (trailing newline ensured) and, when
+      canonicalBase is present, appends the derived absolute `Sitemap:` line —
+      content carrying its own is fatal, as is an existing public/robots.txt
+      (the file has one owner). Absent = no robots.txt, unless public/ ships
+      one verbatim. */
+  robots?: string;
+}
+
+/** A policy as the synchronous function prerender needs. codeToHtml is
+    synchronous once the createHighlighter await resolves. Disposal is the
+    caller's: build disposes after its one pass, dev keeps one per session. */
+export async function createHighlight(
+  policy: HighlightPolicy,
+): Promise<{ highlight: HighlightFn; dispose: () => void }> {
+  const highlighter = await createHighlighter({
+    themes: [policy.theme],
+    langs: [...policy.langs],
+  });
+  return {
+    highlight: (code, lang) => highlighter.codeToHtml(code, { lang, theme: policy.theme }),
+    dispose: () => highlighter.dispose(),
+  };
+}
+
+export async function build(cfg: BuildOptions): Promise<void> {
+  // The host is created BEFORE the bundle (the sitemap declares the packs to
+  // bundle), and creating it sets NODE_ENV=development when unset (vite
+  // 8.0.16) — which would silently switch the client build to development
+  // React (~2x bundle, jsxDEV). Pin production first, exactly as `vite build`
+  // itself would when NODE_ENV is unset; an explicitly set NODE_ENV still wins.
+  process.env['NODE_ENV'] ??= 'production';
+  const bundleDir = resolve(cfg.root, 'out', 'bundle');
+  const siteDir = resolve(cfg.root, 'out', 'site');
+
+  // One image collection per run: the plugin fills it from whichever Vite
+  // instance meets an image module (internal/image-modules.ts), compose
+  // drains it into the artifact.
+  const images: ImageCollection = new Map();
+  const compiled = await compileSite(cfg, bundleDir, imageModulesPlugin(cfg.root, images));
+  const { pages, notFound, packs, feeds, routes } = compiled;
+
+  await compose({
+    pages,
+    notFound,
+    root: cfg.root,
+    bundleDir,
+    siteDir,
+    images,
+    canonicalBase: cfg.canonicalBase,
+    robots: cfg.robots,
+    feeds,
+    routes,
+  });
+  const scripts = [...packs.values()].map((r) => r.script).filter((s) => s !== null);
+  console.log(`\nBuilt ${pages.length} pages. Packs: ${scripts.length ? scripts.join(', ') : 'none'}`);
+}
+
+/** The bundle and prerender phases — everything compose needs. One host and
+    one highlighter for the whole run, both closed before this returns. */
+async function compileSite(
+  cfg: BuildOptions,
+  bundleDir: string,
+  imagePlugin: Plugin,
+): Promise<{
+  pages: RenderedPage[];
+  notFound: RenderedPage | null;
+  packs: Map<string, ResolvedPack>;
+  feeds: readonly Feed[];
+  routes: RouteTable<unknown>;
+}> {
+  const host = await createHost(cfg.root, 'warn', [imagePlugin]);
+  try {
+    const sitemap = await loadSitemap(host, cfg.sitemap);
+    const routes = buildRoutes(sitemap, cfg.root);
+    const entries = listPacks(sitemap).map((p) => packEntry(cfg.root, p));
+    const packs = await bundlePacks(cfg.root, bundleDir, entries, [imagePlugin]);
+
+    const { prerenderPage, prerenderNotFound } = await loadPrerender(host);
+    const { highlight, dispose } = await createHighlight(cfg.highlight);
+    try {
+      const opts = { highlight, resolvePack: resolverFor(packs), routes };
+      const pages = routes.entries.map((entry) => prerenderPage(sitemap, entry, opts));
+      const notFound = prerenderNotFound(sitemap, opts);
+      return { pages, notFound, packs, feeds: sitemap.feeds ?? [], routes };
+    } finally {
+      dispose();
+    }
+  } finally {
+    await host.close();
+  }
+}
+
+const resolverFor =
+  (packs: Map<string, ResolvedPack>) =>
+  (pack: { url: string }): ResolvedPack => {
+    const resolved = packs.get(pack.url);
+    if (!resolved) throw new Error(`[prerender] pack not in bundle manifest: ${pack.url}`);
+    return resolved;
+  };

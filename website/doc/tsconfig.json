@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleDetection": "force",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    // Lays the generated type of each .md and .css file over src/, so that
+    // importing one typechecks (src/page/design/lifecycle/lifecycle.md,
+    // "generate")
+    "allowArbitraryExtensions": true,
+    "rootDirs": ["src", "out/sidecar"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    // node runs script/ directly, and only strips the types
+    "erasableSyntaxOnly": true,
+    "noUncheckedSideEffectImports": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "types": ["node"]
+  },
+  "include": ["src", "script", "vite.config.ts", "out/sidecar"]
+}

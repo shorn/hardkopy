@@ -1,0 +1,122 @@
+# Goal
+
+- Hardkopy is machinery that builds a static website
+  - it was written to build kopi.cloud, the Kopi product website —
+    marketing pages plus its help and blog articles
+- it builds one kind of website: static, every page complete as plain HTML,
+  self-contained, with clean URLs
+  - [Website lifecycle](../website-lifecycle/) lists those traits, and
+    says how a site's source becomes a website and which part of that
+    Hardkopy does
+- for publishing websites: landing pages, documentation, articles, marketing
+  sites — the things app-devs have to build but aren't paid to
+  - assumes you already live in the JavaScript/TypeScript ecosystem; aimed at
+    app-devs, not content authors or web-dev framework users
+  - does nothing to soften the ecosystem for newcomers
+- deliberately nothing else: it doesn't compete with application frameworks,
+  and the more app-like a site gets, the less it fits
+
+## Why it exists
+
+The developer experience this project wants does not exist off the shelf.
+Three earlier attempts at the same site established that:
+
+- website-nextjs: failed for many reasons, developer experience among them
+- pure TSX: the right toolchain for building, but no comfortable way to just
+  write — and every piece of external content must be hand-ported into TSX
+- Astro: the same site built head-to-head against this codebase; the
+  comparison favoured this approach — why, per framework:
+  [Alternatives](../alternatives/)
+
+Pure TSX came closest, lacking only a writing mode. The current design is that
+attempt with the writing mode added.
+
+## The two authoring modes
+
+- dev mode: producing the website
+  - TSX as typed function-composition: typesafety, composition, full control
+    - TSX is essential, and is not the DSL it appears to be: it's inside
+      out — the build pipeline compiles it to plain typed function calls,
+      checked all the way through; HTML as typed function calls, as ScalaTags
+      does it in Scala
+    - the same shape exists elsewhere — ScalaTags in Scala — but this project
+      is all-in on TypeScript
+  - the toolchain of an app-dev, not a web-content framework
+  - reuse the app-dev ecosystem's machinery — compiler, linter, bundler —
+    rather than inventing Hardkopy-specific rules and enforcement; Hardkopy
+    is glue between proven tools, not a new law
+  - React is incidental plumbing, not a commitment: here it does nothing but
+    execute TSX into HTML, and anything that can do that fills the slot
+- write mode: producing content
+  - stepped into from dev mode; while in it, only the content matters
+  - markdown, for this author: comfortable, LLM-native for workshopping,
+    quick for simple publishing
+    - also the arrival format: LLMs emit it, and content in other systems
+      extracts to it 
+    - so external content imports directly, or workshops further, with no
+      porting step
+    - `.md` files are pure CommonMark: no frontmatter, no holes, no house
+      syntax — the file means the same thing in any renderer
+  - logically pluggable per author; built single, since there is one author
+
+## A site's own checks
+
+- The type checker is the first check on a site's code. Eslint is the
+  second: it enforces whatever a site decides to allow or forbid in its own
+  repo.
+- A site sets those checks up by writing ordinary eslint rules in its
+  `eslint.config.js`. Hardkopy adds no config format or rule language of its
+  own.
+- This is the choice Hardkopy makes everywhere: use the tools the ecosystem
+  already has. A Hardkopy-specific mechanism would be one more thing to
+  learn, and editors and other tools would not understand it.
+
+## References
+
+- a reference is never a bare string: wherever authoring happens, referring
+  to a route or an asset completes, navigates and validates in the IDE, and
+  is checked again by the build
+- each authoring language gets this through its native resolver
+  - TS: the type system — prepare writes sidecars so the checker sees non-TS
+    things
+    - e.g. every `.md` gets a generated `.d.md.ts` sidecar, in a gitignored
+      mirror overlaid via tsconfig `rootDirs` — a typo'd `.md` import fails
+      typecheck, and the IDE navigates from `intro()` to `intro.md`
+  - markdown: the filesystem — markdown tooling resolves real relative paths,
+    so prepare materialises files where refs point
+    - e.g. an image ref points at the image file beside the prose; the build
+      rewrites it to the published URL, and a dangling ref fails the build
+    - e.g. a link to another route points at that route's source file; the
+      build maps source file → route URL via the sitemap, and a non-route
+      target fails the build
+- always the native resolver, never a plugin: a design whose references need
+  a dedicated IDE plugin is wrong — that failure is Astro's
+  ([Alternatives](../alternatives/))
+- the failure contract is uniform: a dangling reference is visible while
+  writing and fatal at build
+
+## Client side
+
+- every page is complete before any JavaScript runs; client code only enhances
+- two kinds of dynamism
+  - site: chrome like the menu; preferably tiny, usually not framework-sized
+  - per-article: widgets inside an article (the suite's island fixtures
+    prove the shape; kopi.cloud ships none today)
+- client tech is choosable per article: preact, solid, react, none
+  - choices co-exist: site chrome and each article's choice load independently
+
+## Assets
+
+- every asset reference is typed and build-checked: a missing asset fails the
+  build
+- a site-wide pipeline for shared assets; potentially optional per-route
+  pipelines under the same guarantees
+- growth path
+  - today: binaries kept outside git in the site's asset store, such as fonts
+    and screenshots, are mirrored into `out/asset-root/`, where any ref — css
+    `url()`, TSX import, md `![]()` — reaches them checked
+  - later: committed sources transformed at build (`.puml` diagrams to
+    images) landing in the same `out/asset-root/` tree — the anticipated
+    per-route case
+
+The structural model serving these goals: [Model](../model/).

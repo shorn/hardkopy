@@ -1,0 +1,40 @@
+/* One published feed and its rows. The site maps its own metadata into these —
+   Hardkopy holds no metadata (decisions.md) — so every fact an Atom
+   document needs arrives here as plain data. The publishing modes are
+   ordinary TypeScript, not options: publish a subset by filtering before the
+   map, override a date by spreading over a mapped entry, and an entry that
+   is its own announcement is a literal with content and no link. */
+
+/** One feed the site publishes: compose derives an Atom document (RFC 4287)
+    at path. Declaring any feed requires BuildOptions.canonicalBase — entry
+    links and ids must be absolute. */
+export interface Feed {
+  /** Site-relative path of the emitted file, e.g. '/feed/blog.atom'. */
+  path: string;
+  title: string;
+  /** The feed-level author Atom requires. */
+  author: string;
+  /** Emitted in this order — sorting is the site's own code. Empty is fatal:
+      the feed's updated is its newest entry's. */
+  entries: readonly FeedEntry[];
+}
+
+/** One entry. Dates are 'YYYY-MM-DD' (emitted as UTC midnight) or full
+    RFC 3339. */
+export interface FeedEntry {
+  title: string;
+  /** Route ('/<segments>') or absolute URL, resolved against canonicalBase.
+      Absent = the entry is its own content: content and id become required. */
+  link?: string;
+  /** Stable identity for readers; the resolved link when absent. */
+  id?: string;
+  /** Last significant change — Atom requires it, and the newest across
+      entries becomes the feed's own updated. */
+  updated: string;
+  published?: string;
+  /** Plain text, no markup. */
+  summary?: string;
+  /** Plain text, no markup. Rendered article HTML is deliberately absent —
+      it needs render access (doc/todo.md, full-content feed entries). */
+  content?: string;
+}

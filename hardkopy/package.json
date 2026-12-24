@@ -1,0 +1,23 @@
+{
+  "//": "See package.json.md",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#hardkopy/*.ts": "./*.ts",
+    "#hardkopy/*.tsx": "./*.tsx"
+  },
+  "scripts": {
+    "test:host": "playwright test",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.0",
+    "@typescript-eslint/parser": "8.64.0",
+    "@vitejs/plugin-react": "6.0.2",
+    "eslint": "9.39.5",
+    "eslint-import-resolver-node": "0.3.10",
+    "eslint-plugin-import": "2.32.0",
+    "preact": "10.29.7",
+    "preact-render-to-string": "6.7.0"
+  }
+}

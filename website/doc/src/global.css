@@ -1,0 +1,121 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #d8dee4);
+  --muted: light-dark(#59636e, #9198a1);
+  --page: light-dark(#ffffff, #14171b);
+  --panel: light-dark(#f4f5f7, #1d2126);
+  --link: light-dark(#0b5cad, #7cb7ff);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 46rem);
+  gap: 3rem;
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+a {
+  color: var(--link);
+}
+
+nav {
+  min-height: 100vh;
+  padding: 2rem 1.5rem;
+  background: var(--panel);
+}
+
+nav ul {
+  position: sticky;
+  top: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav a {
+  display: block;
+  padding: 0.25rem 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+nav a:hover,
+nav a[aria-current='page'] {
+  color: var(--text);
+}
+
+nav a[aria-current='page'] {
+  font-weight: 600;
+}
+
+main {
+  padding: 2rem 0 4rem;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+h2 {
+  margin-top: 2.5rem;
+}
+
+main ul,
+main ol {
+  padding-left: 1.4rem;
+}
+
+li {
+  margin: 0.3rem 0;
+}
+
+code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--panel);
+  font: 0.875em ui-monospace, Consolas, monospace;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border-radius: 6px;
+  line-height: 1.45;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+}
+
+@media (max-width: 50rem) {
+  body {
+    display: block;
+  }
+
+  nav {
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  nav ul {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+
+  main {
+    padding: 1rem;
+  }
+}

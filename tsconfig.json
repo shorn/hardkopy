@@ -1,0 +1,41 @@
+{
+  // Compiles Hardkopy's source into dist/, which is what a site imports. npm
+  // runs this when a site installs Hardkopy. The tests have a tsconfig.json of
+  // their own, in hardkopy/test/, because they must not end up in dist/.
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    // node runs the output, so imports have to resolve by node's own rules
+    "module": "NodeNext",
+    "moduleDetection": "force",
+    "rootDir": "hardkopy",
+    "outDir": "dist",
+    "declaration": true,
+    // Tells an editor where each type is in the .ts source, so "go to
+    // definition" in a site can open the source instead of the .d.ts file
+    "declarationMap": true,
+    // The source imports ./x.ts, and the output has to import ./x.js
+    "rewriteRelativeImportExtensions": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "noUncheckedSideEffectImports": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "allowUnusedLabels": false,
+    "allowUnreachableCode": false,
+    "types": ["node"]
+  },
+  "include": ["hardkopy"],
+  // Both of these import test tools, and a site's machine doesn't have those.
+  // Compiling them would work here, and make a site's install fail.
+  "exclude": ["hardkopy/test", "hardkopy/playwright.config.ts"]
+}

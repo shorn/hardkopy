@@ -1,0 +1,11 @@
+/* The defect: nothing on disk answers this url(). Vite emits it verbatim with
+   a warning, so it would 404 in a reader's browser; internal/css-refs.ts is
+   what makes it fatal instead. */
+@font-face {
+  font-family: 'Absent';
+  src: url('./absent.woff2') format('woff2');
+}
+
+body {
+  font-family: 'Absent', sans-serif;
+}

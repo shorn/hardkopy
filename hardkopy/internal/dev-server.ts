@@ -1,0 +1,313 @@
+/* The dev server — what a framework hides behind `astro dev`, written out.
+
+   A page request runs the same prerender the static build runs, then goes
+   through transformIndexHtml so Vite can inject its HMR client and the
+   React-refresh preamble. Island edits hot-reload in place; any other src edit
+   pushes a full reload. Errors render Vite's overlay and clear themselves on
+   the next good reload. An unknown route serves the declared notFound page at
+   404 (the route-listing diagnostic without it, and a terminal line either
+   way), and a redirect `from` serves the same stub the artifact would —
+   parity over a live 302.
+
+   Deliberately not a polished framework dev experience — enough to author
+   against, and small enough to read. */
+import http from 'node:http';
+import { existsSync, watch } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { extname, resolve } from 'node:path';
+import { normalizePath, type ViteDevServer } from 'vite';
+import { packEntry, packEntryUrl } from '#hardkopy/internal/entries.ts';
+import { createHost, loadPrerender, loadSitemap } from '#hardkopy/internal/host.ts';
+import {
+  buildRoutes,
+  htmlEscape,
+  nearestRoute,
+  redirectStubHtml,
+  type RouteEntry,
+  type RouteTable,
+} from '#hardkopy/internal/routes.ts';
+import type { PrerenderOptions } from '#hardkopy/internal/prerender.tsx';
+import {
+  imageMime,
+  imageModulesPlugin,
+  type ImageCollection,
+} from '#hardkopy/internal/image-modules.ts';
+import { assetDirOf, generateSidecars, isSidecarSource } from '#hardkopy/internal/sidecar.ts';
+import type { HighlightFn } from '#hardkopy/build-library/highlight.ts';
+import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
+
+export interface DevServerOptions {
+  root: string;
+  /** Root-relative module path of the site's sitemap (no leading slash). */
+  sitemap: string;
+  port: number;
+  highlight: HighlightFn;
+}
+
+/** The render-failure flag, shared by the two halves that need it: servePage
+    sets it, wireLiveReload acts on it and clears it. An explicit carrier
+    because the coupling is otherwise invisible from either side. */
+interface RenderState {
+  broken: boolean;
+}
+
+/** What rendering one page needs, minus the request itself. */
+interface PageRenderer {
+  host: ViteDevServer;
+  root: string;
+  sitemapPath: string;
+  highlight: HighlightFn;
+  images: ImageCollection;
+}
+
+export async function startDevServer(opts: DevServerOptions): Promise<void> {
+  const { root, sitemap: sitemapPath, port, highlight } = opts;
+
+  watchSidecars(root);
+  // The session's image collection: pages rendering through the host fill it,
+  // and serveImage answers those URLs — the very ones build would emit.
+  const images: ImageCollection = new Map();
+  const host = await createHost(root, 'info', [imageModulesPlugin(root, images)]);
+  const render: RenderState = { broken: false };
+  wireLiveReload(host, root, render);
+
+  const page: PageRenderer = { host, root, sitemapPath, highlight, images };
+  const server = http.createServer((req, res) => {
+    // Vite handles assets, @vite/client and /src/* first; the page render is
+    // the fallthrough.
+    host.middlewares(req, res, () => servePage(page, render, req, res));
+  });
+
+  server.on('error', (err) => {
+    // The bind is the collision check — no pre-flight probe. Named here
+    // because the alternative is an uncaught-'error' stack burying the fact.
+    // (Vite's HMR websocket port is not covered: doc/todo.md.)
+    if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.error(
+        `[dev] port ${port} is already in use — something else is listening; free it, or pass a different port`,
+      );
+      process.exit(1);
+    }
+    throw err;
+  });
+  // Loopback only. The dev server is a local developer tool and not a public
+  // host: nothing in it is hardened, so it must not be reachable from another
+  // machine. Without an address node listens on every network interface.
+  server.listen(port, '127.0.0.1', () => console.log(`dev server: http://localhost:${port}`));
+}
+
+/* Keeps the generated sidecars tracking content edits during the session, so
+   tsc/editor errors stay honest while authoring. The kinds come from the
+   sidecar table; out/asset-root/ is watched too when it exists (prepare ran before
+   dev), so a store re-sync mid-session is picked up. Content itself needs no
+   extra plumbing: the .md is in the host's module graph, so the full-reload
+   wireLiveReload pushes re-transforms it. */
+function watchSidecars(root: string): void {
+  const regenerate = (file: string | null): void => {
+    if (file === null || !isSidecarSource(file)) return;
+    generateSidecars(root)
+      .then((changed) => { for (const f of changed) console.log(`content types regenerated: ${f}`); })
+      .catch((err: unknown) => console.error('type generation failed:', err));
+  };
+  watch(resolve(root, 'src'), { recursive: true }, (_event, file) => regenerate(file));
+  if (existsSync(assetDirOf(root))) {
+    watch(assetDirOf(root), { recursive: true }, (_event, file) => regenerate(file));
+  }
+}
+
+/* Live reload. transformIndexHtml already puts Vite's WebSocket client in every
+   page; this is the sending half a framework would provide. Page/content modules
+   live only in the sitemap's module graph, and Vite never notifies the browser
+   about that graph — so push a full-reload ourselves. Files in the CLIENT graph
+   are skipped: they are Vite's own HMR business — React refresh hot-swaps
+   React islands in place, and other frameworks' island files (excluded from
+   plugin-react in vite.config.ts) dead-end into Vite's own full reload.
+   (Generated sidecars land outside the src/ filter.)
+   The src/-only filter is a decision, not an oversight: reload serves site
+   authoring, not framework work — Hardkopy edits (the prerender module included)
+   take effect on manual refresh. */
+function wireLiveReload(host: ViteDevServer, root: string, render: RenderState): void {
+  const srcDir = normalizePath(resolve(root, 'src'));
+  host.watcher.on('all', (_event, file) => {
+    const f = normalizePath(file);
+    if (!f.startsWith(`${srcDir}/`)) return;
+    if (render.broken) {
+      // A module whose transform FAILED never joined the module graph (vite
+      // 8.0.16, verified empirically), so the edit that fixes it invalidates
+      // nothing and the cached rejection would be served forever. Reset the
+      // whole render graph instead — coarse, but dev renders per-request anyway.
+      host.environments.ssr.moduleGraph.invalidateAll();
+      render.broken = false;
+    }
+    if (host.environments.client.moduleGraph.getModulesByFile(f)?.size) return;
+    host.environments.client.hot.send({ type: 'full-reload' });
+  });
+}
+
+/** The route a request names: percent-decoded, query dropped, and nothing
+    else. A page's file name (/about.html) is not a route, so it misses like
+    any unknown one, as it does in preview (internal/static-server.ts). A
+    malformed escape keeps the raw path and misses the same way. */
+const routeFor = (url: string): string => {
+  const path = url.split('?')[0] ?? '/';
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
+
+const sendHtml = (res: http.ServerResponse, status: number, html: string): void => {
+  res.statusCode = status;
+  res.setHeader('content-type', 'text/html; charset=utf-8');
+  res.end(html);
+};
+
+/* Anything the prerender throws is a real error and gets the overlay — the md
+   errors are loud and descriptive on purpose, and used to be swallowed into a
+   bare 404 here. Building the route table per request keeps its refusals
+   (colliding routes, a dangling redirect) on the overlay too. */
+async function servePage(
+  page: PageRenderer,
+  render: RenderState,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+): Promise<void> {
+  const url = req.url ?? '/';
+  // An image URL is not a route: the collection knows every image URL the
+  // rendered pages carry, and dev streams the source bytes at that same URL —
+  // the parity the build's emitted copy has, without a copy.
+  if (await serveImage(page.images, url, res)) return;
+  try {
+    const sitemap = await loadSitemap(page.host, page.sitemapPath);
+    const table = buildRoutes(sitemap, page.root);
+    const route = routeFor(url);
+
+    const entry = table.entries.find((e) => e.route === route);
+    if (entry !== undefined) {
+      const html = await renderRoute(page, sitemap, table, entry);
+      sendHtml(res, 200, await page.host.transformIndexHtml(url, html));
+      return;
+    }
+    const redirectTo = table.redirectFroms.get(route);
+    if (redirectTo !== undefined) {
+      // the very bytes the artifact would serve; dev has no canonical base
+      sendHtml(res, 200, redirectStubHtml(redirectTo, undefined));
+      return;
+    }
+    console.log(`[dev] no route ${route}${nearestRoute(route, table.routes)}`);
+    const notFound = await renderNotFound(page, sitemap, table);
+    if (notFound !== null) {
+      sendHtml(res, 404, await page.host.transformIndexHtml(url, notFound));
+      return;
+    }
+    sendHtml(res, 404, await page.host.transformIndexHtml(url, devNotFoundHtml(route, table)));
+  } catch (err) {
+    const e = err instanceof Error ? err : new Error(String(err));
+    render.broken = true;
+    page.host.ssrFixStacktrace(e);
+    console.error(e); // render throws aren't logged by Vite (module-load ones are)
+    sendHtml(res, 500, errorOverlayHtml(e));
+  }
+}
+
+/** Streams a collected image, true when the URL was one. A read failure is a
+    404, not a crash: the source vanished since the page rendered, and the
+    next render re-collects. Stale entries (an old hash after an edit) keep
+    serving the current bytes — garbage a reload clears, deliberately not
+    chased. */
+async function serveImage(
+  images: ImageCollection,
+  url: string,
+  res: http.ServerResponse,
+): Promise<boolean> {
+  const path = url.split('?')[0] ?? '';
+  const source = images.get(path);
+  if (source === undefined) return false;
+  try {
+    const bytes = await readFile(source);
+    res.statusCode = 200;
+    res.setHeader('content-type', imageMime(extname(source)) ?? 'application/octet-stream');
+    res.end(bytes);
+  } catch {
+    res.statusCode = 404;
+    res.end(`No image source for ${path}`);
+  }
+  return true;
+}
+
+/* Packs resolve to their source paths: Vite serves and transforms them (and
+   the synthesized entries) on demand, so dev needs no bundle step. Styles
+   arrive through the modules (Vite injects them on css import), so dev pages
+   carry no <link> — a brief unstyled flash is the trade, and it is also why a
+   css-only pack loads its own module here where the artifact would load
+   nothing. */
+const prerenderOptions = (page: PageRenderer, table: RouteTable<unknown>): PrerenderOptions => ({
+  highlight: page.highlight,
+  resolvePack: (pack) => ({
+    script: packEntryUrl(packEntry(page.root, pack)),
+    stylesheets: [],
+  }),
+  routes: table,
+});
+
+async function renderRoute(
+  page: PageRenderer,
+  sitemap: Sitemap<unknown>,
+  table: RouteTable<unknown>,
+  entry: RouteEntry<unknown>,
+): Promise<string> {
+  const { prerenderPage } = await loadPrerender(page.host);
+  return prerenderPage(sitemap, entry, prerenderOptions(page, table)).html;
+}
+
+async function renderNotFound(
+  page: PageRenderer,
+  sitemap: Sitemap<unknown>,
+  table: RouteTable<unknown>,
+): Promise<string | null> {
+  const { prerenderNotFound } = await loadPrerender(page.host);
+  return prerenderNotFound(sitemap, prerenderOptions(page, table))?.html ?? null;
+}
+
+/* The developer-facing 404 for a site with no declared notFound page: the
+   build's refusal voice (nearestRoute's hint), then every declared route as a
+   link, declaration order. Served through transformIndexHtml like any page,
+   so it joins live reload — declaring the missing page replaces the
+   diagnostic by itself. */
+const devNotFoundHtml = (route: string, table: RouteTable<unknown>): string => {
+  const links = table.entries
+    .map((e) => `<li><a href="${htmlEscape(e.route)}">${htmlEscape(e.route)}</a></li>`)
+    .join('\n');
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>404 — dev</title></head><body>
+<h1>${htmlEscape(`${route} is not a declared route${nearestRoute(route, table.routes)}`)}</h1>
+<p>Declared routes:</p>
+<ul>
+${links}
+</ul>
+</body></html>`;
+};
+
+// oxc/Vite error text is written for a terminal: strip the SGR colour codes
+// before it goes anywhere near a browser.
+const stripAnsi = (s: string): string => s.replace(/\x1b\[[0-9;]*m/g, '');
+
+/* Vite core's own error-middleware pattern (vite 8.0.16, and /@vite/client is
+   an internal surface with no compatibility promise): a stub page that
+   instantiates the red ErrorOverlay, with the error inlined in the HTML — no
+   WebSocket race (the client only connects after the page loads, so a pushed
+   error message could arrive before anyone listens). Because the stub loads
+   /@vite/client it also joins live reload: fix the file and the good page
+   replaces the overlay by itself. The `<` escape stops error text from being
+   able to close the script tag. */
+const errorOverlayHtml = (err: Error): string => {
+  const payload = { message: stripAnsi(err.message), stack: stripAnsi(err.stack ?? '') };
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>dev error</title></head><body>
+<script type="module">
+import { ErrorOverlay } from '/@vite/client';
+document.body.appendChild(new ErrorOverlay(${JSON.stringify(payload).replace(/</g, '\\u003c')}));
+</script>
+</body></html>`;
+};

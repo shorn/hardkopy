@@ -1,0 +1,32 @@
+
+# IDEA generated files
+.idea
+*.iml
+*.ipr
+
+
+# Scratch dir for anything you're sure you don't want committed: input files,
+# data files, output files, temporary build files, caches, whatever.
+# But not secrets - if this file ever gets mis-configured, they'd end up
+# committed to a public repo.
+/.local
+
+# Claude Code settings
+# I don't like that claude pollutes the root repo like this, so i don't want
+# these committed
+.claude
+/CLAUDE.md
+
+# npm installed dependencies
+node_modules
+
+# Hardkopy compiled to JavaScript. npm builds it from the source whenever it
+# installs Hardkopy, so a committed copy could only be out of date.
+/dist/
+
+# generated site output, the test fixtures each build into their own out dir
+out/
+
+# No tool here writes logs on purpose; this is a guard against stray ones
+# (a tool's crash log, redirected command output) getting committed.
+*.log

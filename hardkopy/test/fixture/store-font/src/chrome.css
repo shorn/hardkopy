@@ -1,0 +1,12 @@
+/* The url() points into out/asset-root/, where the stage phase mirrors the store —
+   the bundler hashes and emits the font from there, exactly the real site's
+   @font-face shape. Staging writes only under out/, so the committed fixture
+   stays pristine (doc/code/testing.md, fixtures as inputs). */
+@font-face {
+  font-family: 'Present';
+  src: url('../out/asset-root/font/present.woff2') format('woff2');
+}
+
+body {
+  font-family: 'Present', sans-serif;
+}

@@ -1,0 +1,102 @@
+/* Compiles every declared pack into the bundle dir, as one multi-input build
+   so shared modules land in common chunks rather than in each pack.
+
+   What gets used as a pack's input depends on whether it declares islands:
+   - with islands — its synthesized entry (internal/entries.ts), so something
+     calls activate
+   - css-only — the pack module itself, so its stylesheets are still emitted
+     even though nothing starts
+
+   The bundler writes a manifest of its own. That is machinery for resolving
+   hashed paths here, never part of the artifact — compose drops it.
+   `rolldownOptions` is the Vite 8 key; `rollupOptions` is a deprecated
+   alias. */
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { build as viteBuild, type Plugin } from 'vite';
+import { assertCssRefsResolve } from '#hardkopy/internal/css-refs.ts';
+import { packEntryPlugin, type PackEntry } from '#hardkopy/internal/entries.ts';
+import type { ResolvedPack } from '#hardkopy/internal/prerender.tsx';
+
+interface ManifestChunk {
+  file: string;
+  css?: string[];
+  imports?: string[];
+}
+
+export async function bundlePacks(
+  root: string,
+  bundleDir: string,
+  entries: readonly PackEntry[],
+  plugins: readonly Plugin[] = [],
+): Promise<Map<string, ResolvedPack>> {
+  if (entries.length === 0) {
+    // No packs declared: nothing to bundle, but compose still copies bundleDir
+    // — leave it empty rather than stale.
+    await rm(bundleDir, { recursive: true, force: true });
+    await mkdir(bundleDir, { recursive: true });
+    return new Map();
+  }
+  await viteBuild({
+    root,
+    logLevel: 'warn',
+    plugins: [packEntryPlugin(root), ...plugins],
+    // Always the site's own React. A site that links to a local Hardkopy
+    // folder can also reach the copy of React installed in that folder, and
+    // React breaks when one page mixes two copies.
+    resolve: { dedupe: ['react', 'react-dom'] },
+    build: {
+      outDir: bundleDir,
+      emptyOutDir: true,
+      // public/ is served verbatim, not a bundle artefact: compose copies it.
+      copyPublicDir: false,
+      manifest: true,
+      rolldownOptions: { input: entries.map((e) => e.input) },
+    },
+  });
+  const manifest = JSON.parse(
+    await readFile(join(bundleDir, '.vite', 'manifest.json'), 'utf8'),
+  ) as Record<string, ManifestChunk>;
+  const resolved = resolvePacks(manifest, entries);
+  await assertCssRefsResolve(bundleDir);
+  return resolved;
+}
+
+/** Each pack's emitted script and stylesheets, read off the manifest. A pack
+    the bundler did not emit a row for is fatal: the prerender phase would
+    otherwise resolve it to nothing and the page would silently ship no JS. */
+function resolvePacks(
+  manifest: Record<string, ManifestChunk>,
+  entries: readonly PackEntry[],
+): Map<string, ResolvedPack> {
+  const resolved = new Map<string, ResolvedPack>();
+  for (const entry of entries) {
+    const chunk = manifest[entry.manifestKey];
+    if (!chunk) throw new Error(`[bundle] pack not found in bundle manifest: ${entry.manifestKey}`);
+    resolved.set(entry.pack.url, {
+      script: entry.emitsEntry ? `/${chunk.file}` : null,
+      stylesheets: collectCss(manifest, entry.manifestKey).map((c) => `/${c}`),
+    });
+  }
+  return resolved;
+}
+
+/* An entry's stylesheets are its own PLUS those of every chunk it imports,
+   recursively: the manifest attaches a shared (code-split) chunk's css to that
+   chunk's own row only, so reading just the entry row silently drops styles a
+   shared module carries (Vite's backend-integration contract requires this
+   walk; vite 8.0.16). Imported chunks' css first, the entry's own last,
+   deduped. */
+function collectCss(
+  manifest: Record<string, ManifestChunk>,
+  key: string,
+  seen = new Set<string>(),
+): string[] {
+  if (seen.has(key)) return [];
+  seen.add(key);
+  const chunk = manifest[key];
+  if (!chunk) return [];
+  const css = (chunk.imports ?? []).flatMap((imp) => collectCss(manifest, imp, seen));
+  css.push(...(chunk.css ?? []));
+  return [...new Set(css)];
+}

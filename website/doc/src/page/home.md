@@ -1,0 +1,175 @@
+# Hardkopy
+
+Hardkopy is a minimal set of shims that make the app-dev's own
+tools — typechecker, bundler, editor — treat a website as a typed
+program, compiled to a fully static, self-contained artifact: no server,
+and JavaScript only where a page opts in.
+
+The aim is the developer experience of writing a type-safe program in
+your IDE — whichever one you use, no plugins, no customisation: every
+reference (a content import, a pack, a css `url()`, an island name)
+completes, navigates and validates as you type, and the build checks it
+all again; a broken reference never reaches the artifact. Built by
+leverage, not invention: no new compiler, no bespoke build chain, and
+deliberately little Hardkopy to learn — the whole JavaScript/TypeScript
+ecosystem supported Hardkopy before it existed, because a Hardkopy site
+is ordinary TypeScript, node and Vite. Every name says which side it
+lives on: build-time in node, or runtime in the browser.
+
+Hardkopy is for publishing websites — landing pages, documentation,
+articles, marketing sites: the things app-devs don't usually get paid
+to build, don't really want to do - but sometimes have to do anyway.
+It assumes you already live in the JavaScript/TypeScript ecosystem —
+Hardkopy is aimed at app-devs, not content authors or web-dev framework
+users, and it does nothing to soften the ecosystem for newcomers.
+Publishing means a self-contained artifact: a directory of files with
+no runtime dependence on anyone else's service — fonts, images and
+scripts ship in the artifact, which is what the asset pipeline exists
+for. The artifact is not a website yet: the site's own hosting turns it
+into one, and [Website lifecycle](./design/website-lifecycle/) says what
+that takes.
+
+Deliberately nothing else: Hardkopy doesn't compete with application
+frameworks, and the more app-like a site gets, the less it fits. A
+real app wants React or the like; stretching Hardkopy toward broad
+use-cases would compromise the one it serves.
+
+## Orientation
+
+- the site declares its structure in one value: the sitemap
+  (`src/sitemap.tsx`)
+  - every page: its directory (the page's identity on disk), route —
+    declared, or derived from that directory — metadata, body
+  - the shell wrapped around every page
+  - what each page ships: its pack
+  - the site's facts — title, urls, policy — sit beside it in `src/site.ts`
+- a pack is one source file (an ES module); its import graph —
+  stylesheets, island activations (each island's browser-side
+  behavior) and their dependencies — is exactly what its page loads
+  - a UI framework is just the extreme example of a heavyweight library 
+    that a page can carry
+  - every page also loads the site pack, if the site declares one
+- all-TSX is the base; prose is opt-in
+  - pure CommonMark `.md` files, imported like typed modules
+  - markdown is the only prose format built; the model allows others
+- `build` compiles the program to `out/site/` — complete HTML per page,
+  the packs' bundles, `public/` verbatim; `dev` is the same compiler in
+  watch mode
+- assets have a pipeline: declared, checked, emitted
+  - three origins: pulled from an externally managed store, committed in
+    the repo, or produced by the build
+  - stylesheets and their `url()` refs ride pack graphs, hashed and
+    checked; `public/` holds files served verbatim
+  - the aim ([Vision](./design/vision/)): no declared asset lists — the build publishes
+    whatever content references, and a dead reference fails the build
+
+An example: a site with nested sections. Each directory owns a table of
+its pages; parent tables include child tables, and the root sitemap
+includes them all — one value, many files:
+
+```
+src/
+  sitemap.tsx          the root value
+  about/index.tsx
+  guide/
+    pages.tsx          the guide section's table; includes advanced/'s pages
+    index.tsx  setup/  deploy/
+    advanced/
+      pages.tsx        same shape, one level down
+      tuning/  scaling/
+```
+
+Hardkopy itself is five top-level directories. Your site's code and its
+build import from four of them — they are the interface; only Hardkopy
+imports the fifth, `internal/`:
+
+- `declaration/` — types your sitemap and packs satisfy; their doc comments
+  are the reference
+- `build-library/` — what your components import while pages prerender
+  (the md-vocabulary factory `markdown()`, `Island`, `useHighlight`)
+- `tooling/` — what your scripts and vite.config call (`build`, `dev`,
+  `preview`, `prepare`, the markdown plugin)
+- `browser/` — the sliver that ships; the build wires it in wherever a
+  pack declares islands; you never operate it
+- `internal/` — everything else; a site cannot import it, because
+  Hardkopy's `/package.json` exports only the other four
+
+## The tools
+
+What the shims lean on. The versions of eslint and @vitejs/plugin-react are in
+`hardkopy/package.json`, and the others are in the `package.json` at the top of
+the repo:
+
+- node — runs a site's scripts directly via native TS type-stripping; ESM
+  only, no CommonJS anywhere
+- npm — installs Hardkopy from its git repo, and compiles it to JavaScript
+  with tsc as it does ([Site anatomy](./design/site-anatomy/))
+- TypeScript / tsc — the checker; `.md` and `.css` imports typecheck
+  via generated companion files (sidecars: a `.d.md.ts` for every
+  `.md`), resolved through `rootDirs` + `allowArbitraryExtensions`
+- Vite — the dev server, the in-process module host, and (via Rolldown)
+  the bundler that builds packs
+- @vitejs/plugin-react — the TSX transform; other frameworks' compiler
+  plugins scope in per directory beside it
+- React — executes TSX into HTML at prerender (i.e. build-time). Nothing
+  requires it in the browser: a pack ships React only by importing
+  Hardkopy's `reactActivate` helper, and then only that pack carries it
+- eslint — enforces the import rules that nothing else does, such as the
+  `..` ban
+- remark / rehype — parse CommonMark for the markdown machinery
+- Shiki — build-time syntax highlighting
+- per-island frameworks are the site's own dependencies (the island test
+  fixtures exercise React and Preact)
+
+## The design
+
+- [Goal](./design/goal/) — what Hardkopy is for and the DX it must deliver;
+  start here
+- [Website lifecycle](./design/website-lifecycle/) — the chain from a site's
+  source to a website, which part of it Hardkopy does, and the kind of
+  website it builds; read it before the build's own lifecycle
+- [Model](./design/model/) — the conceptual model: regions, terminology, the
+  declarations, the pack mechanism
+- [Build lifecycle](./design/lifecycle/) — the build's phases, workflows, the
+  failure contract
+- [Output format](./design/output-format/) — what the build output is, and
+  why
+- [Site anatomy](./design/site-anatomy/) — what a site looks like: root,
+  bootstrap, pages, islands
+- [Rules](./design/rules/) — the mechanical rules, each with its because
+- [Decisions](./design/decisions/) — why the contested calls went the way they
+  did; read before changing a name or a mechanism
+- [Vision](./design/vision/) — aspirations that inform design without
+  driving it
+- [Alternatives](./design/alternatives/) — what was tried instead (Astro,
+  Next.js, the genre) and why it failed the fit
+
+## Rough edges
+
+The price of shims over bespoke machinery, named rather than hidden:
+
+- island names are strings pinned by an idiom (`satisfies keyof`), fully
+  caught only at prerender — not typed end to end
+- prose sits outside the typed program by design; typing resumes at the
+  import boundary, and md refs (images, page links) are checked by the
+  filesystem and the build rather than by tsc
+- the bootstrap ring's references are strings — corralled and fatal at
+  first load, never eliminated
+- a freshly created `.md` shows an editor error until generate has run
+  (dev regenerates on save)
+- ecosystem support is inherited, not permanent: every mechanism rides a
+  named substrate feature (TS rootDirs, Vite's module loading, node
+  type-stripping), and keeping broad IDE / linter / bundler
+  compatibility means moving — or shrinking — as the ecosystem evolves
+- "little Hardkopy to learn" means the ecosystem is the curriculum: what
+  you're really using is tsc, Vite, node and npm, with no wrapper to
+  shield you and no single guide to them; without existing
+  JavaScript-ecosystem scars, the learning curve is the whole
+  ecosystem's
+- `npm test` observes everything, the dev server's file watcher included,
+  from inside a linux container ([testing.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/code/testing.md)); the
+  watcher a windows developer actually authors against is exercised only by
+  choosing `npm run test:host`
+
+Documentation is written per the
+[writing rules](https://github.com/shorn/hardkopy/blob/main/doc/ai/skill/doc-writing-style/skill.md).

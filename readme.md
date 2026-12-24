@@ -1,0 +1,18 @@
+# Hardkopy
+
+Hardkopy is "hard copy": the output is a printed page's kind of thing —
+static, complete, finished. The at-rest counterpart of kopi, which moves
+documents (mail, RSS).
+
+A small set of shims that make the ordinary JavaScript toolchain — tsc, Vite,
+node — treat a website as a typed program and compile it to a static artifact:
+no server to run, and JavaScript on a page only where that page declares it.
+
+Why it exists and the intended
+DX: [goal.md](/website/doc/src/page/design/goal/goal.md).
+
+The documentation is a website built with Hardkopy:
+[website/doc/readme.md](./website/doc/readme.md).
+
+How HK is
+consumed: [hardkopy/doc/consuming-hardkopy.md](./hardkopy/doc/consuming-hardkopy.md).

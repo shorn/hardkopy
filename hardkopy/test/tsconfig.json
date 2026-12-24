@@ -1,0 +1,12 @@
+{
+  // Typechecks the tests and builds nothing. Fixture sites are left out because
+  // they are inputs to a test and not part of the program: some hold a
+  // deliberate defect, and a fixture's .md imports only resolve once its own
+  // sidecars are generated (hardkopy/doc/code/testing.md).
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["*.ts", "../playwright.config.ts"],
+  "exclude": []
+}

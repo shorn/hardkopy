@@ -1,0 +1,59 @@
+{
+  "//": "See package.json.md",
+  "name": "hardkopy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Compiles a website, written as a typed program, to static files with tsc, Vite and node.",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "files": [
+    "dist",
+    "hardkopy/browser",
+    "hardkopy/build-library",
+    "hardkopy/declaration",
+    "hardkopy/internal",
+    "hardkopy/tooling",
+    "hardkopy/package.json"
+  ],
+  "imports": {
+    "#hardkopy/*.ts": "./dist/*.js",
+    "#hardkopy/*.tsx": "./dist/*.js"
+  },
+  "exports": {
+    "./browser/*": "./dist/browser/*.js",
+    "./build-library/*": "./dist/build-library/*.js",
+    "./declaration/*": "./dist/declaration/*.js",
+    "./tooling/*": "./dist/tooling/*.js"
+  },
+  "scripts": {
+    "prepare": "tsc",
+    "watch": "tsc --watch",
+    "test": "node hardkopy/test/container.ts",
+    "test:host": "npm run test:host --prefix hardkopy --",
+    "check": "npm run typecheck && npm run lint",
+    "typecheck": "tsc --noEmit && tsc -p hardkopy/test",
+    "lint": "npm run lint --prefix hardkopy"
+  },
+  "dependencies": {
+    "@types/hast": "3.0.5",
+    "hast-util-to-jsx-runtime": "2.3.6",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
+    "shiki": "4.2.0",
+    "unified": "11.0.5"
+  },
+  "peerDependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "vite": "^8.0.16"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "@types/node": "25.9.3",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "typescript": "6.0.3"
+  }
+}

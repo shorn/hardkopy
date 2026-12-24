@@ -1,0 +1,15 @@
+/* The island's styles, and the one url() this site asks the bundler to
+   resolve: dot.svg exists, so the build accepts the ref — and, sitting under
+   vite's assetsInlineLimit (4096 bytes, vite 8.0.16), it is inlined into the
+   css as a data: URI rather than emitted, so no request is produced. The
+   cached-font fixture carries the emitted-file half of the url() story. */
+.counter {
+  padding: 1em;
+  background-image: url('./dot.svg');
+  background-repeat: no-repeat;
+}
+
+.counter button {
+  font: inherit;
+  padding: 0.4em 0.9em;
+}

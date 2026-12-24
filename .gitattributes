@@ -1,0 +1,4 @@
+# Every text file has Linux line feeds, in git and on disk, whatever git is set
+# to on the machine. `auto` makes git work out which files are text: without it,
+# git treats images as text too, and damages them by removing bytes.
+* text=auto eol=lf

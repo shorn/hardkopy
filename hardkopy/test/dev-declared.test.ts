@@ -1,0 +1,99 @@
+/* Dev serves the declared fallbacks the artifact would — the notFound page
+   for an unknown route (status 404, real page body), a redirect's stub for a
+   retired URL — and re-checks an md link when its target file moves. All
+   visible only from a running dev server (doc/code/testing.md). The first two
+   edit nothing, so their committed fixtures are driven in place; the rename
+   test edits source and drives a workingCopy.
+
+   One server at a time: the file's fixtures share the fixed dev port, so
+   each describe owns its server's whole lifecycle. */
+import { rename, writeFile, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { buildSite, fixtureRoot, workingCopy } from './fixture.ts';
+import { startDev, type FixtureServer } from './server.ts';
+
+test.describe('declared notFound page', () => {
+  let server: FixtureServer;
+
+  test.beforeAll(async () => {
+    server = await startDev(fixtureRoot('not-found'));
+  });
+
+  test.afterAll(async () => {
+    await server.stop();
+  });
+
+  test('an unknown route serves the notFound page at 404', async () => {
+    const res = await fetch(`${server.url}/no-such-page`);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain('404 fixture page');
+  });
+
+  test('a declared route still serves at 200', async () => {
+    expect((await fetch(`${server.url}/`)).status).toBe(200);
+  });
+});
+
+test.describe('declared redirects', () => {
+  let server: FixtureServer;
+
+  test.beforeAll(async () => {
+    server = await startDev(fixtureRoot('redirects'));
+  });
+
+  test.afterAll(async () => {
+    await server.stop();
+  });
+
+  /* The very bytes the artifact would serve — parity over a live 302 — minus
+     the canonical link, which needs the base only build knows. */
+  test('a redirect from serves the meta-refresh stub', async () => {
+    const res = await fetch(`${server.url}/old-place`);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('<meta http-equiv="refresh" content="0;url=/new-place">');
+    expect(html).toContain('<a href="/new-place">');
+  });
+});
+
+/** Two writes to one path inside about 50ms reach the watcher as one event
+    (vite 8.0.16, measured in dev.test.ts); the rename below is two distinct
+    paths but the same caution applies between edits. */
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 300));
+
+test.describe('md link targets are watched', () => {
+  let root: string;
+  let server: FixtureServer;
+
+  test.beforeAll(async () => {
+    root = await workingCopy('linked');
+    await buildSite(root);
+    server = await startDev(root);
+  });
+
+  test.afterAll(async () => {
+    await server.stop();
+  });
+
+  /* The claim is markdown-plugin's addWatchFile specifically: a linked file's
+     rename must re-run the md TRANSFORM, whose refusal names the md file and
+     the ref — not limp on to some downstream error off a stale compiled
+     module. The sitemap import is fixed up in the same edit, so the transform
+     is the only thing left to notice the rename. */
+  test('renaming a linked page dir re-fails the md transform', async ({}, testInfo) => {
+    testInfo.setTimeout(30_000);
+    expect((await fetch(`${server.url}/one`)).status).toBe(200);
+
+    await rename(join(root, 'src', 'two'), join(root, 'src', 'three'));
+    await settle();
+    const sitemapFile = join(root, 'src', 'sitemap.tsx');
+    const sitemap = await readFile(sitemapFile, 'utf8');
+    await writeFile(sitemapFile, sitemap.replaceAll('./two/index.tsx', './three/index.tsx'), 'utf8');
+
+    await expect.poll(async () => (await fetch(`${server.url}/one`)).status).toBe(500);
+    const overlay = await (await fetch(`${server.url}/one`)).text();
+    expect(overlay).toContain('dangling md link ref');
+    expect(overlay).toContain('src/one/prose.md');
+  });
+});

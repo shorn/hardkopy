@@ -1,0 +1,18 @@
+# The image gets only what the test suite needs, named here one by one. That
+# keeps everything else at the top of the repo out of it, .local/ included,
+# which can hold anything and be any size.
+#
+# Docker finds this file by its name, which has to start with the name of the
+# Dockerfile beside it. The paths here are relative to the top of the repo,
+# where the build starts, and not to this file.
+*
+!hardkopy
+!package.json
+!package-lock.json
+!tsconfig.json
+
+# The container installs its own linux node_modules, and every out/ dir — the
+# fixtures', the test working copies' — is machine-owned output the suite
+# rebuilds inside.
+**/node_modules
+**/out
