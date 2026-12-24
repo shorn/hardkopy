@@ -1,128 +1,66 @@
 # plan: publish the documentation site to GitHub Pages
 
-- GitHub Pages is GitHub's hosting for static websites. This plan puts
-  Hardkopy's (HK's) documentation site, `website/doc/`, on it at
-  `https://shorn.github.io/hardkopy/`.
-- The author hasn't accepted this plan yet. It comes from a conversation on
-  2026-12-24, and nothing in it has been built or tried.
-- The work is in three phases. Only phase 1 is planned. Phases 2 and 3 say where
-  the work might go, and can change once phase 1 is done.
-- `/doc/ai/skill/plan-writing/skill.md` says how to act on this plan.
+Publish Hardkopy's (HK's) documentation site, `website/doc/`, at
+`https://shorn.github.io/hardkopy/`.
 
-## the problem
+- The author hasn't accepted this plan yet.
+- Phase 1 is the plan. Phases 2 and 3, and the appendix, are only notes for later.
+- `/doc/ai/skill/plan-writing/skill.md` says how to act on a plan.
 
-- The site will live in a folder, `/hardkopy/`, and not at the root of its domain.
-- HK writes URLs that start at the root, such as `/design/goal` and
-  `/assets/pack-abc.css`. On GitHub Pages a browser would ask for
-  `shorn.github.io/design/goal`, which doesn't exist. Styles, scripts and links
-  would all break.
-- This plan calls `/hardkopy` the prefix.
+## phase 1: publish the site
 
-## phase 1: publish the documentation site
+The problem: HK assumes that a site is at the root of its domain. It writes links such
+as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan calls
+`/hardkopy` the prefix.
 
 ### goal
 
-- The author clicks a button on GitHub, and the documentation site is built from
-  this repo and published.
-- Any consumer-site can tell HK the full address it will live at, prefix included,
-  and everything HK writes is right for that address.
-- `dev` and `preview` serve the site under the same prefix.
-- The published site has a `sitemap.xml` with the right addresses, to help search
-  engines find the pages.
+- The author clicks a button on GitHub, and the site is built and published.
+- Any site built with HK can have a prefix, and works the same in `dev`, in `preview`
+  and when published.
+- The published site has a `sitemap.xml`, to help search engines find its pages.
 
 ### decisions
 
-- The prefix is added by the build, and not by a deploy step afterwards.
-  - A site already gives the build its address, as `canonicalBase`, for the files that
-    need full addresses: `sitemap.xml` and the feeds. Using it for links as well
-    finishes that idea.
-  - HK writes most of the URLs itself, so it can write them correctly. Adding the
-    prefix later means finding URLs in finished files, and in a script a URL can't be
-    told from other text.
-  - The cost is that the output only works at the address it was built for. The author
-    accepts that. kopi's site already has one build for each environment.
-- A site with no prefix gets the output it gets today. So the output is still a generic
-  format for other hosts, such as S3 with CloudFront or Cloudflare.
-- The address is written once, in the documentation site's `site.ts`, and its scripts
-  pass it to HK. kopi's site does the same.
-- `dev` and `preview` both use the prefix, because HK's rule is that a page comes out
-  the same in dev and in the build. The author wants them to differ only if a real
-  constraint requires it.
-- HK has no deploy tool, and isn't meant to have one. A deploy belongs to the
-  consumer-site, whose owner chooses the host.
-  - HK can provide tools that help a site build its deploy. GitHub Pages is a popular
-    target, so deploying to it should be a good experience.
-  - The documentation site's workflow is the example for others to copy. With the
-    prefix added by the build, the output needs no changes for GitHub Pages, and
-    GitHub's own actions upload it.
-- Publishing is started by hand. The author doesn't want a build on each push.
-- The built site isn't committed to any branch. The workflow hands it to GitHub Pages
-  as an artifact, which is a file attached to a workflow run.
-- There's no custom domain for now.
-- Authors can write relative URLs or URLs that start with `/`, and HK forces neither.
-- Source code refers to source files, and the build turns each reference into a URL. So
-  the prefix doesn't affect imports, `routeTo`, or what the IDE does with them, such as
-  autocompletion and errors for a missing file. A change of prefix changes no page.
-- HK never changes a URL that the author typed. What is typed is what gets published.
-  - So under the prefix, a typed link to `/hardkopy/help` is right, and a typed link to
-    `/help` fails the build. The error should name the address that was probably meant.
-  - The author doesn't want magic. A link that silently became another one would be
-    confusing to read, and would make people wonder what other hidden rules there are.
-    The address is in the site's own `site.ts`, so the prefix isn't a surprise.
-  - This holds wherever a URL can be typed: TSX, markdown and CSS.
-  - A link made from a reference to a page, with `routeTo` or a relative link in
-    markdown, isn't a typed URL. HK works out the URL, so it includes the prefix.
-  - An image reference in markdown that starts with `/asset-root/` isn't a typed URL
-    either. It names a source file, so it never has the prefix.
-  - The IDE can't check a typed URL, because to TypeScript it's only text. That's
-    accepted, because the build checks it and `routeTo` is the normal way to link.
-  - A page's route and a redirect's old address are also typed, in the sitemap module,
-    and say where something is within the site. Whether they include the prefix is open.
+1. The build adds the prefix, and no deploy step changes the output afterwards. A site
+   already gives the build its address, for `sitemap.xml` and feeds, so links can use
+   the same address. The cost is that the output only works at that address.
+2. The site's address is written in one place, its `site.ts`.
+3. HK never changes a URL that somebody typed. With the prefix, a typed link to
+   `/hardkopy/help` works, and a typed link to `/help` fails the build. Silently adding
+   the prefix would be magic, and confusing to read. Links that HK works out, from
+   `routeTo` or a relative link in markdown, include the prefix.
+4. Publishing is started by hand, and not by a push. The built site isn't committed.
+
+### for the author to decide
+
+- Does decision 3 cover typed URLs in markdown and CSS, as well as in TSX? Claude
+  suggests that it does, so that there's one rule.
+- Do the routes and redirects in a site's sitemap module include the prefix? Claude
+  suggests that they don't, because they say where a page is within the site.
 
 ### how done is checked
 
-- A site with no prefix builds to the same files, byte for byte, as before this work.
-- Under the prefix, in `dev` and in `preview`, every page loads with its styles, and
-  every internal link works. Nothing asks for a URL outside the prefix.
-- Under the prefix, a typed link to `/help` fails the build, and one to
-  `/hardkopy/help` works.
-- The same holds on the published site, and an address that doesn't exist shows the
-  site's own not-found page, with its styles.
-- Every address in the published `sitemap.xml` opens a page.
-- The author publishes a change with the button.
+- A site with no prefix builds to exactly the same files as before.
+- With the prefix, every page, link and style works in `dev`, in `preview` and on the
+  published site. So does the not-found page, and every address in `sitemap.xml`.
+- With the prefix, a typed link to `/help` fails the build.
+- HK's docs describe what a prefix does.
 
 ### out of scope
 
-- The landing page, or any second website. GitHub allows one Pages site per repo, so
-  a second one has to be hosted some other way.
-- A link from the documentation site to a Google search of its pages. The author wants
-  to consider it later.
-- Search, and anything else from phases 2 and 3.
+- A custom domain, a second website such as a landing page, and search.
 
 ### traps
 
-- HK makes full addresses with `new URL(route, canonicalBase)`, which drops the
-  prefix: `/help` against `https://shorn.github.io/hardkopy` gives
-  `https://shorn.github.io/help`. Nothing reports it.
-- A redirect page has its target in a `<meta http-equiv="refresh">` tag as well as in
-  a link. If the first has no prefix, the redirect goes to the wrong address, and the
-  link check doesn't see it.
-- Search engines only read `robots.txt` at the root of a domain, so one at
-  `/hardkopy/robots.txt` does nothing. The author has to submit the sitemap in Google
-  Search Console.
-- The documentation site installs HK from GitHub, at the commit in its lockfile. That
-  has two effects: a change to HK has to be pushed before the site can use it, and
-  the button builds with the HK that the lockfile names, which can be older than
-  `main`.
-- In dev, the browser loads source files through Vite, so those have to be served under
-  the prefix too. Vite has a `base` setting for this, but nobody has tried it with HK,
-  which runs Vite inside its own server.
-- A page can have a file and a folder of the same name, `help.html` beside `help/`.
-  GitHub Pages is believed to serve `help.html` at `/help` even then, but nobody has
-  checked.
-- [output-format.md](/website/doc/src/page/design/output-format/output-format.md)
-  says that a file's place in the output is its URL. With a prefix that's no longer
-  quite true, so the doc has to change with the code.
+These go wrong without an error.
+
+- HK's code for full addresses drops the prefix: `/help` becomes
+  `https://shorn.github.io/help`.
+- A redirect page has its target in a `<meta>` tag as well as in a link, and the link
+  check only sees the link.
+- The site installs HK from GitHub, at the commit in its lockfile. So the button can
+  publish a site built with an older HK than the one on `main`.
 
 ## phase 2: simple search on the documentation site
 
@@ -219,6 +157,10 @@ that the author wants something.
 
 ### GitHub Pages
 
+- Search engines only read `robots.txt` at the root of a domain, so one under
+  `/hardkopy/` does nothing. The author has to submit the sitemap in Google Search
+  Console.
+- The author may want a link from the site to a Google search of its pages.
 - The deploy step unpacks its own copy of the artifact. The site stays up after the
   artifact expires.
 - GitHub shows the history of deploys, but not the files being served or any access
