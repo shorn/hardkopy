@@ -24,82 +24,74 @@
 
 - The author clicks a button on GitHub, and the documentation site is built from
   this repo and published.
-- The documentation site has its own deploy script, in `website/doc/`. It turns the
-  build output into what GitHub Pages needs, and that includes adding the prefix.
-- HK has tools that make such a script easy to write, for this site and for any other
-  consumer-site that deploys to GitHub Pages.
-- The author can look at that copy locally, under the prefix, before publishing it.
+- Any consumer-site can tell HK the full address it will live at, prefix included,
+  and everything HK writes is right for that address.
+- `dev` and `preview` serve the site under the same prefix.
+- The published site has a `sitemap.xml` with the right addresses, to help search
+  engines find the pages.
 
 ### decisions
 
-- The prefix is added in the deploy step, and the build doesn't know about it.
-  - The build output is a generic format, meant as the input to a deploy for any
-    host: GitHub Pages, S3 with CloudFront, Cloudflare. The address is a fact about
-    one host.
-  - [output-format.md](/website/doc/src/page/design/output-format/output-format.md)
-    and
-    [website-lifecycle.md](/website/doc/src/page/design/website-lifecycle/website-lifecycle.md)
-    already describe the output this way.
-- The deploy script is part of the consumer-site, and not part of HK. The script is
-  what knows that the target is GitHub Pages, and what the prefix is.
-  - HK has no deploy tool, and isn't meant to have one. A site's owner chooses the
-    host and builds the deploy pipeline.
-  - kopi's site, the first HK consumer-site, already works this way, and its script is
-    the model for this one. It runs after the build, and doesn't build anything
-    itself. It checks the output and refuses to deploy, with a reason, if something is
-    wrong. It works out everything it will do before it does any of it.
-  - One thing differs. kopi's script uploads the files itself. This one ends with a
-    folder that's ready to publish, and GitHub's own actions upload it.
-- HK provides tools for a site's deploy script to call. Adding a prefix to the URLs in
-  the output is the one that this work needs.
-  - Such a tool does one job on the output, and is told the prefix. It doesn't know
-    about GitHub.
-  - GitHub Pages is a popular target, and HK's own documentation is hosted there. So
-    writing a deploy to it should be a good experience, and not something that each
-    site has to work out from nothing.
-- The documentation site's deploy script and workflow are the example for others to
-  copy.
+- The prefix is added by the build, and not by a deploy step afterwards.
+  - A site already gives the build its address, as `canonicalBase`, for the files that
+    need full addresses: `sitemap.xml` and the feeds. Using it for links as well
+    finishes that idea.
+  - HK writes most of the URLs itself, so it can write them correctly. Adding the
+    prefix later means finding URLs in finished files, and in a script a URL can't be
+    told from other text.
+  - The cost is that the output only works at the address it was built for. The author
+    accepts that. kopi's site already has one build for each environment.
+- A site with no prefix gets the output it gets today. So the output is still a generic
+  format for other hosts, such as S3 with CloudFront or Cloudflare.
+- The address is written once, in the documentation site's `site.ts`, and its scripts
+  pass it to HK. kopi's site does the same.
+- `dev` and `preview` both use the prefix, because HK's rule is that a page comes out
+  the same in dev and in the build. The author wants them to differ only if a real
+  constraint requires it.
+- HK has no deploy tool, and isn't meant to have one. A deploy belongs to the
+  consumer-site, whose owner chooses the host.
+  - HK can provide tools that help a site build its deploy. GitHub Pages is a popular
+    target, so deploying to it should be a good experience.
+  - The documentation site's workflow is the example for others to copy. With the
+    prefix added by the build, the output needs no changes for GitHub Pages, and
+    GitHub's own actions upload it.
 - Publishing is started by hand. The author doesn't want a build on each push.
 - The built site isn't committed to any branch. The workflow hands it to GitHub Pages
   as an artifact, which is a file attached to a workflow run.
 - There's no custom domain for now.
 - Authors can write relative URLs or URLs that start with `/`, and HK forces neither.
-  Adding the prefix leaves relative ones as they are.
-- Phase 1 doesn't deal with URLs inside scripts, because the documentation site ships
-  no JavaScript. Phase 2 has the first real need for that.
+  A URL typed by hand that would be wrong under the prefix must not be published: HK
+  either makes it right or fails the build. Which one is open.
 
 ### how done is checked
 
-- The build output is the same, byte for byte, as before this work.
-- Under the prefix, locally, every page loads with its styles, and every internal
-  link works. Nothing asks for a URL outside the prefix.
+- A site with no prefix builds to the same files, byte for byte, as before this work.
+- Under the prefix, in `dev` and in `preview`, every page loads with its styles, and
+  every internal link works. Nothing asks for a URL outside the prefix.
 - The same holds on the published site, and an address that doesn't exist shows the
   site's own not-found page, with its styles.
+- Every address in the published `sitemap.xml` opens a page.
 - The author publishes a change with the button.
 
 ### out of scope
 
 - The landing page, or any second website. GitHub allows one Pages site per repo, so
   a second one has to be hosted some other way.
+- A link from the documentation site to a Google search of its pages. The author wants
+  to consider it later.
 - Search, and anything else from phases 2 and 3.
 
 ### traps
 
-- A site can have `sitemap.xml`, feeds and canonical links by setting `canonicalBase`,
-  and those don't work with a prefix. HK makes these addresses with
-  `new URL(route, canonicalBase)`, which drops the path: `/help` against
-  `https://shorn.github.io/hardkopy` gives `https://shorn.github.io/help`. Nothing
-  reports it.
-  - `canonicalBase` is the one fact about the address that the build is already given,
-    because those files need full addresses. So the build isn't free of the address for
-    a site that sets it. How that fits with adding the prefix at deploy is open.
-  - The documentation site doesn't set `canonicalBase` today. HK's tool for
-    adding a prefix has to handle such a site or refuse it, and not write wrong
-    addresses.
+- HK makes full addresses with `new URL(route, canonicalBase)`, which drops the
+  prefix: `/help` against `https://shorn.github.io/hardkopy` gives
+  `https://shorn.github.io/help`. Nothing reports it.
 - A redirect page has its target in a `<meta http-equiv="refresh">` tag as well as in
-  a link. If the tool misses the first, the redirect goes to the wrong address.
-- A site with scripts could use the tool before phase 2 is done, and have broken URLs
-  in its scripts without being told.
+  a link. If the first has no prefix, the redirect goes to the wrong address, and the
+  link check doesn't see it.
+- Search engines only read `robots.txt` at the root of a domain, so one at
+  `/hardkopy/robots.txt` does nothing. The author has to submit the sitemap in Google
+  Search Console.
 - The documentation site installs HK from GitHub, at the commit in its lockfile. That
   has two effects: a change to HK has to be pushed before the site can use it, and
   the button builds with the HK that the lockfile names, which can be older than
@@ -107,6 +99,9 @@
 - A page can have a file and a folder of the same name, `help.html` beside `help/`.
   GitHub Pages is believed to serve `help.html` at `/help` even then, but nobody has
   checked.
+- [output-format.md](/website/doc/src/page/design/output-format/output-format.md)
+  says that a file's place in the output is its URL. With a prefix that's no longer
+  quite true, so the doc has to change with the code.
 
 ## phase 2: simple search on the documentation site
 
@@ -135,7 +130,8 @@ that the author wants something.
 
 - Build time is when HK knows every page, file and address. So all the checking
   happens then, and so does any work that can be done ahead.
-- Deploy time only adapts the finished output to a host.
+- A deploy step is for what only the host needs, such as kopi's renaming of
+  `help.html` to `help` for S3.
 - The browser gets answers that were already worked out.
 - A link, a script that needs one address, and a search index all follow the same
   pattern. They differ in how much is worked out at build time, and in the effort.
@@ -156,7 +152,7 @@ that the author wants something.
     it would have no route table to look in, and importing the page could pull the
     whole page into the script.
   - So HK would replace the call, at build time, with the one address it stands for:
-    `routeTo(goal)` becomes `'/design/goal'`.
+    `routeTo(goal)` becomes `'/hardkopy/design/goal'`, prefix included.
 - A page can already call `routeTo` and pass the result to an island as a prop. An
   island is a part of a page that has browser code.
 - The manifest of everything that has an address exists only at build time.
@@ -165,25 +161,11 @@ that the author wants something.
   - Shipping the whole manifest to the browser would give each script a list of the
     site in order to use one entry. A script that needs the whole list, such as
     search, can ask for it.
-
-### how the deploy step finds those addresses
-
-- In a script, an address is only a string, so the deploy step can't tell it from
-  other text. An address inside an island's props has the same problem.
-- HK writes the address itself when the code imports it, so HK can mark it.
-  - One possible mark is `/./` at the start. A browser treats `/./design/goal` as
-    `/design/goal`, so the output still works unchanged in preview. Comparing it with
-    `location.pathname` as text fails, because the browser removes the `/./` there.
-- Other ideas that came up:
-  - Change any string that exactly matches a file in the output. That needs no mark,
-    but it can change text that only looks like an address, and it misses an address
-    built from pieces, such as `'/blog/' + slug`.
-  - Have the author wrap each address in a helper function that adds the prefix in the
-    browser. The author doesn't like making people write that.
 - A path typed by hand in browser code can't be stopped by types, because `fetch`
   accepts any string. A lint rule could flag it.
 - A relative path in `fetch` starts from the page's address and not from the script's.
   The same island on `/help` and on `/design/goal` would ask for different files.
+- The author doesn't like making people wrap each path in a helper function.
 
 ### a gap in today's link check
 
@@ -200,8 +182,6 @@ that the author wants something.
 - The simplest version needs nothing new from HK: the site's own build script writes the
   index after `build()` returns. But then search doesn't work in the dev server, and HK
   can't check the index's address.
-- Page addresses in the index can be relative to the index file. Then only the address
-  of the index itself needs the prefix.
 - Headings have ids, so a result can link straight to a section.
 
 ### scale
