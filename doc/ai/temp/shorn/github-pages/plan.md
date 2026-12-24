@@ -60,14 +60,25 @@
   as an artifact, which is a file attached to a workflow run.
 - There's no custom domain for now.
 - Authors can write relative URLs or URLs that start with `/`, and HK forces neither.
-  A URL typed by hand that would be wrong under the prefix must not be published: HK
-  either makes it right or fails the build. Which one is open.
+- HK never changes a URL that the author typed. What is typed is what gets published.
+  - So under the prefix, a typed link to `/hardkopy/help` is right, and a typed link to
+    `/help` fails the build. The error should name the address that was probably meant.
+  - The author doesn't want magic. A link that silently became another one would be
+    confusing to read, and would make people wonder what other hidden rules there are.
+    The address is in the site's own `site.ts`, so the prefix isn't a surprise.
+  - This holds wherever a URL can be typed: TSX, markdown and CSS.
+  - A link made from a reference to a page, with `routeTo` or a relative link in
+    markdown, isn't a typed URL. HK works out the URL, so it includes the prefix.
+  - A page's route and a redirect's old address are also typed, in the sitemap module,
+    and say where something is within the site. Whether they include the prefix is open.
 
 ### how done is checked
 
 - A site with no prefix builds to the same files, byte for byte, as before this work.
 - Under the prefix, in `dev` and in `preview`, every page loads with its styles, and
   every internal link works. Nothing asks for a URL outside the prefix.
+- Under the prefix, a typed link to `/help` fails the build, and one to
+  `/hardkopy/help` works.
 - The same holds on the published site, and an address that doesn't exist shows the
   site's own not-found page, with its styles.
 - Every address in the published `sitemap.xml` opens a page.
