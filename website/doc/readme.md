@@ -20,3 +20,20 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
   `[Rules](../rules/)`. The build then checks it, and it also works on GitHub.
 - A link to a heading isn't possible, because Hardkopy doesn't give headings an
   id. The build refuses such a link.
+
+## Deploying
+
+- The live site is at <https://shorn.github.io/hardkopy/>. A push doesn't deploy
+  it: somebody has to start the GitHub workflow.
+  - Open
+    [Deploy the documentation site](https://github.com/shorn/hardkopy/actions/workflows/deploy-doc-site.yml)
+    on GitHub, choose "Run workflow", and leave the branch as `main`.
+  - The workflow builds what is on that branch, and replaces the whole live site
+    with it. Its steps are in
+    [deploy-doc-site.yml](../../.github/workflows/deploy-doc-site.yml).
+- The live site is built with the Hardkopy in `package-lock.json`, which can be
+  older than the one on `main`. When the site needs a newer one, run
+  `npm run update-hardkopy` and commit the result before you deploy.
+- [script/deploy.ts](./script/deploy.ts) refuses a site that is empty or broken,
+  before anything is uploaded. To try it on your own machine, run `npm run build`
+  and then `node script/deploy.ts`. It uploads nothing.

@@ -1,0 +1,49 @@
+# Builds Hardkopy's documentation site, /website/doc/, and deploys it to GitHub
+# Pages. /website/doc/readme.md says how to run this, under "Deploying".
+name: Deploy the documentation site
+
+# Only by hand, because the author doesn't want each push to main deployed.
+on: workflow_dispatch
+
+# A second run waits for the first, so that two never deploy at the same time.
+concurrency: deploy-doc-site
+
+jobs:
+  # This job runs code from every npm package that the site uses, so all it is
+  # allowed to do is read the repo. Only the next job can deploy.
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: website/doc
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # node 26 comes with npm 11, and this repo's npm settings are for npm 12
+      # (/package.json.md).
+      - run: npm install --global npm@12
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      # Fails when the site is empty or broken, and then nothing after it runs.
+      - run: node script/deploy.ts
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/doc/out/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
