@@ -93,5 +93,15 @@
     dev server doesn't serve a file whose real path is outside the project, so an
     island never starts in dev, and the test that clicks it fails.
 - The container has no `rsync` and no `ip` command.
-- In `website/doc`, `npm ci` works, although the lockfile there has an ssh address
-  for Hardkopy.
+- In `website/doc`, `npm ci` works without an ssh key, although the lockfile there
+  has an ssh address for Hardkopy. npm fetches it over https.
+- The container's git settings turn GitHub's ssh addresses into https ones, and a
+  machine that runs a GitHub workflow has no such settings. They come from
+  environment variables that start with `GIT_CONFIG_`. So leave those out when you
+  try the steps of a workflow here, or a step can pass here and fail on GitHub.
+- A mistake in a workflow file can be found without GitHub. This installs a linter
+  for them, called `actionlint`, in `~/go/bin`:
+
+  ```bash
+  go install github.com/rhysd/actionlint/cmd/actionlint@latest
+  ```
