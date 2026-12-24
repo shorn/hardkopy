@@ -76,9 +76,11 @@
   started with `dockerd`, but the image doesn't build: the session reaches the
   internet through a proxy, and a Docker build doesn't use it. `npm run test:host`
   runs the same tests without Docker.
-- A session can't see or change the repo's GitHub Pages settings, or its
-  deployment environments. The session's proxy refuses those two parts of the
-  GitHub API, so the author has to do them on github.com.
+- A session can't do these things on GitHub, because its proxy refuses them. The
+  author has to do them, so don't offer to.
+  - Delete a branch.
+  - Change the repo's settings, such as the website link in its About panel.
+  - See or change the GitHub Pages settings, or the deployment environments.
 - A session can't read the conversation of an earlier one. What it needs to know
   has to be in the repo, on a branch that it can find by its name.
 
