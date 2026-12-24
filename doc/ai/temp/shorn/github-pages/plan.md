@@ -33,10 +33,10 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
    `/old-name`, and not `/hardkopy/old-name`. It says which page is meant within the
    site, and isn't a link. Claude chose this, because the author saw arguments for both.
 5. Publishing is started by hand, and not by a push. The built site isn't committed.
-6. The site has its own deploy script, in `website/doc/`, which the GitHub workflow runs
-   between the build and GitHub's own upload. It refuses to publish a site that is
-   empty or plainly broken, because publishing replaces the whole live site. Anything
-   that only GitHub Pages needs also belongs there, and not in HK.
+6. The site has its own deploy script, `website/doc/script/deploy.ts`, which the GitHub
+   workflow runs between the build and GitHub's own upload. It refuses to publish a site
+   that is empty or plainly broken, because publishing replaces the whole live site.
+   Anything that only GitHub Pages needs also belongs there, and not in HK.
 7. The deploy script is written in clear stages, like the one for kopi.cloud, HK's first
    consumer-site: read the arguments, list the files, find every reason not to deploy,
    and only then act. The author can run it locally without publishing anything.
