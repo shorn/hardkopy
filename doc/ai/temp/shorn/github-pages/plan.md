@@ -60,6 +60,9 @@
   as an artifact, which is a file attached to a workflow run.
 - There's no custom domain for now.
 - Authors can write relative URLs or URLs that start with `/`, and HK forces neither.
+- Source code refers to source files, and the build turns each reference into a URL. So
+  the prefix doesn't affect imports, `routeTo`, or what the IDE does with them, such as
+  autocompletion and errors for a missing file. A change of prefix changes no page.
 - HK never changes a URL that the author typed. What is typed is what gets published.
   - So under the prefix, a typed link to `/hardkopy/help` is right, and a typed link to
     `/help` fails the build. The error should name the address that was probably meant.
@@ -69,6 +72,10 @@
   - This holds wherever a URL can be typed: TSX, markdown and CSS.
   - A link made from a reference to a page, with `routeTo` or a relative link in
     markdown, isn't a typed URL. HK works out the URL, so it includes the prefix.
+  - An image reference in markdown that starts with `/asset-root/` isn't a typed URL
+    either. It names a source file, so it never has the prefix.
+  - The IDE can't check a typed URL, because to TypeScript it's only text. That's
+    accepted, because the build checks it and `routeTo` is the normal way to link.
   - A page's route and a redirect's old address are also typed, in the sitemap module,
     and say where something is within the site. Whether they include the prefix is open.
 
@@ -107,6 +114,9 @@
   has two effects: a change to HK has to be pushed before the site can use it, and
   the button builds with the HK that the lockfile names, which can be older than
   `main`.
+- In dev, the browser loads source files through Vite, so those have to be served under
+  the prefix too. Vite has a `base` setting for this, but nobody has tried it with HK,
+  which runs Vite inside its own server.
 - A page can have a file and a folder of the same name, `help.html` beside `help/`.
   GitHub Pages is believed to serve `help.html` at `/help` even then, but nobody has
   checked.
