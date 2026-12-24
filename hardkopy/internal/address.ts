@@ -20,15 +20,14 @@
     domain, and for a site that gives no address. */
 export function prefixOf(canonicalBase: string | undefined): string {
   if (canonicalBase === undefined) return '';
-  let address: URL;
-  try {
-    address = new URL(canonicalBase);
-  } catch {
+  // Parsing isn't enough of a check: 'localhost:4173/docs' parses, with
+  // 'localhost' as its scheme and no '/' at the start of its path.
+  if (!/^https?:\/\//i.test(canonicalBase) || !URL.canParse(canonicalBase)) {
     throw new Error(
       `canonicalBase is not a full address: ${canonicalBase} — e.g. 'https://kopi.cloud'`,
     );
   }
-  return address.pathname.replace(/\/+$/, '');
+  return new URL(canonicalBase).pathname.replace(/\/+$/, '');
 }
 
 /** A path on the domain as a path inside the site: '/hardkopy/help' becomes

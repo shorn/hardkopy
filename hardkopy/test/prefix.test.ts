@@ -140,10 +140,13 @@ test('the hint for a mistyped link has the prefix', async () => {
   );
 });
 
+/* The second one parses as a URL, whose scheme is 'localhost'. */
 test('an address that is not a full one fails the build, naming it', async () => {
-  await expect(buildFixture('minimal', { canonicalBase: 'site.example/docs' })).rejects.toThrow(
-    /canonicalBase is not a full address: site\.example\/docs/,
-  );
+  for (const address of ['site.example/docs', 'localhost:4173/docs']) {
+    await expect(buildFixture('minimal', { canonicalBase: address })).rejects.toThrow(
+      `canonicalBase is not a full address: ${address} — `,
+    );
+  }
 });
 
 /** Every way that a URL on a page can be wrong for the server: a request that is
