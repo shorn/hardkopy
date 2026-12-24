@@ -6,6 +6,7 @@
    is declared there with the mechanism that reads it. */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { prefixOf } from '#hardkopy/internal/address.ts';
 import { startStaticServer, type CompressionPolicy } from '#hardkopy/internal/static-server.ts';
 
 export type {
@@ -54,6 +55,10 @@ export interface PreviewOptions {
   /** Absolute path of the site package root — the built site lives under it
       (the layout convention, rules.md). */
   root: string;
+  /** The address the site was built for (BuildOptions.canonicalBase). Preview
+      reads the site's prefix from it, and answers the site there. A site
+      without a prefix can leave it out. */
+  canonicalBase?: string;
   /** Preview port; 4173 when omitted. */
   port?: number;
   /** How bodies reach the browser; `cloudfrontCompression` when omitted, so
@@ -64,6 +69,7 @@ export interface PreviewOptions {
 
 export function preview({
   root,
+  canonicalBase,
   port = 4173,
   compression = cloudfrontCompression,
 }: PreviewOptions): void {
@@ -75,5 +81,5 @@ export function preview({
   if (!existsSync(siteDir)) {
     throw new Error(`[preview] no built site at ${siteDir} — run \`npm run build\` first`);
   }
-  startStaticServer(siteDir, port, compression);
+  startStaticServer(siteDir, port, compression, prefixOf(canonicalBase));
 }

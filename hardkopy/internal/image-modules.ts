@@ -17,11 +17,11 @@
    dangling and fatal, naming the importer both times.
 
    URLs are deterministic — /assets/image/<stem>-<hash8><ext>, hashed from
-   the bytes — so dev serves the very URL build emits, off the same
-   collection. The default export inlines as a data: URI under the site's
-   inline limit (vite's own semantics, applied in dev too, where vite's
-   build-only inlining would not); `url` always names an emitted file,
-   because a real-URL position (og:image) cannot take a data: URI — an
+   the bytes, with the site's prefix in front — so dev serves the very URL
+   build emits, off the same collection. The default export inlines as a data:
+   URI under the site's inline limit (vite's own semantics, applied in dev too,
+   where vite's build-only inlining would not); `url` always names an emitted
+   file, because a real-URL position (og:image) cannot take a data: URI — an
    under-limit file is emitted regardless, so `url` cannot dangle.
 
    Ids with a query (?url, ?raw) keep Vite's own handling, as isMdModuleId
@@ -31,10 +31,10 @@ import { access, readFile } from 'node:fs/promises';
 import { basename, dirname, extname, relative, resolve } from 'node:path';
 import { normalizePath, type Plugin } from 'vite';
 
-/** URL path → normalizePath'd absolute source path. Filled by load() in
-    whichever instance meets the module, drained by compose and the dev
-    server. One per run, created where both instances are reachable
-    (tooling/build.ts, internal/dev-server.ts). */
+/** The image's path inside the site (internal/address.ts) → normalizePath'd
+    absolute source path. Filled by load() in whichever instance meets the
+    module, drained by compose and the dev server. One per run, created where
+    both instances are reachable (tooling/build.ts, internal/dev-server.ts). */
 export type ImageCollection = Map<string, string>;
 
 export const IMAGE_URL_PREFIX = '/assets/image/';
@@ -50,7 +50,11 @@ export const imageMime = (ext: string): string | undefined => IMAGE_MIME[ext];
 
 const exists = (p: string): Promise<boolean> => access(p).then(() => true, () => false);
 
-export function imageModulesPlugin(root: string, collection: ImageCollection): Plugin {
+export function imageModulesPlugin(
+  root: string,
+  collection: ImageCollection,
+  prefix: string,
+): Plugin {
   const rootDir = normalizePath(root);
   const srcDir = resolve(root, 'src');
   const assetDir = resolve(root, 'out', 'asset-root');
@@ -98,11 +102,12 @@ export function imageModulesPlugin(root: string, collection: ImageCollection): P
       if (mime === undefined) return null;
       const bytes = await readFile(id);
       const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
-      const urlPath = `${IMAGE_URL_PREFIX}${basename(id, ext)}-${hash}${ext}`;
-      collection.set(urlPath, normalizePath(id));
+      const path = `${IMAGE_URL_PREFIX}${basename(id, ext)}-${hash}${ext}`;
+      collection.set(path, normalizePath(id));
+      const url = `${prefix}${path}`;
       const value =
-        bytes.length <= inlineLimit ? `data:${mime};base64,${bytes.toString('base64')}` : urlPath;
-      return `export default ${JSON.stringify(value)};\nexport const url = ${JSON.stringify(urlPath)};\n`;
+        bytes.length <= inlineLimit ? `data:${mime};base64,${bytes.toString('base64')}` : url;
+      return `export default ${JSON.stringify(value)};\nexport const url = ${JSON.stringify(url)};\n`;
     },
   };
 }

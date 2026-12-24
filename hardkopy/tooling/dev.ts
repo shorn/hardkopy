@@ -7,10 +7,11 @@
 import { startDevServer } from '#hardkopy/internal/dev-server.ts';
 import { createHighlight, type BuildOptions } from '#hardkopy/tooling/build.ts';
 
-/** Build's options minus canonicalBase and robots: those are compose's
-    inputs, and dev never composes — pages render per request, nothing
-    derives sitemap.xml or robots.txt. */
-export interface DevOptions extends Omit<BuildOptions, 'canonicalBase' | 'robots'> {
+/** Build's options minus robots: that is compose's input, and dev never
+    composes — pages render per request, nothing derives sitemap.xml or
+    robots.txt. canonicalBase is here for the site's prefix. A site without a
+    prefix can leave it out. */
+export interface DevOptions extends Omit<BuildOptions, 'robots'> {
   /** Dev server port; 5173 when omitted. */
   port?: number;
 }
@@ -24,5 +25,6 @@ export async function dev(cfg: DevOptions): Promise<void> {
     sitemap: cfg.sitemap,
     port: cfg.port ?? 5173,
     highlight,
+    canonicalBase: cfg.canonicalBase,
   });
 }

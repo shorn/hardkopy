@@ -1,0 +1,5 @@
+/* paper.gif is over vite's assetsInlineLimit (4096 bytes, vite 8.0.16), so the
+   build emits it, and this url() becomes a URL that a browser has to load. */
+body {
+  background-image: url('./paper.gif');
+}

@@ -85,5 +85,3 @@ Build it when a real feed wants full content.
 # documentation support
 
 What features would hk need in order to publish a documentation site of itself?
-
-## what support needed to publish the doc on github?

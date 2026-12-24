@@ -37,13 +37,16 @@ generate:
    complete HTML, the declared notFound page included
    - resolve each page's lineage packs to their bundled assets
    - resolve page links: an md ref or a routeTo call becomes the target
-     page's actual route, and a target no page claims is fatal
-     (the failure contract, below)
+     page's URL, and a target no page claims is fatal (the failure contract,
+     below). The URL is the page's actual route, with the site's prefix in front
+     when the site is in a folder of its domain
+     ([Website lifecycle](../website-lifecycle/))
    - run the islands check
 6. compose — assemble bundles + pages + `public/` into `out/site/`
    - first, audit every emitted `<a href>` against everything about to be
      served: raw string hrefs, fragments against target-page ids, duplicate
-     ids — all fatal before a byte is written
+     ids, and typed URLs that lack the site's prefix — all fatal before a byte
+     is written
    - emit a meta-refresh stub per declared redirect, and the notFound page
      as 404.html — both outside sitemap.xml
    - with a canonical base in the options, derives sitemap.xml from the
@@ -130,6 +133,12 @@ and importer instead).
   reported in one refusal. Scope is rooted hrefs: a scheme is external by
   definition, and a relative href has no meaning to hold it to, because it
   resolves against whatever URL the page was reached by
+- typed URL without the site's prefix, on a site in a folder of its domain
+  ([Website lifecycle](../website-lifecycle/)) — fatal, and the message gives
+  the URL to write instead. `[prerender]` refuses it in a markdown link, naming
+  the `.md` file. `[compose]` refuses it everywhere else on a page, in the same
+  refusal as a dangling href: in a link, and in the `src`, `href`, `srcset`,
+  `poster` or `style` of any element
 - misdeclared page identity or route — fatal as the route table resolves,
   before any page renders (and on dev's first request): a page without its
   `src`, two pages claiming one directory, colliding routes, a routeless

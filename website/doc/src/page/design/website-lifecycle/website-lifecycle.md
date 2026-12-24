@@ -44,6 +44,46 @@ whatever its content. This list is not settled.
 - Its own pages have clean URLs: a page's URL has no extension, as in
   `/help`. Links to other sites can have any form.
 
+## A site in a folder of its domain
+
+- A site doesn't need a domain of its own. GitHub Pages, for example, publishes
+  the site of a repo in a folder with the repo's name, such as
+  `https://shorn.github.io/hardkopy/`.
+- That folder, `/hardkopy`, is the site's prefix. Every URL of the site starts
+  with it: the home page is `/hardkopy/`, and the page `/help` is
+  `/hardkopy/help`.
+- The site gives its address, folder included, to `build`, `dev` and `preview`
+  as `canonicalBase`. Write the address in `src/site.ts` and import it from the
+  three scripts, so that it's in one place.
+- `dev` and `preview` serve the site under the prefix, and nothing outside it. So
+  a URL that would break on the published site breaks locally too.
+- The build puts the prefix on every URL that it writes itself. Those are the
+  URLs of styles, scripts, fonts and images, the target of a redirect, and links
+  from `routeTo` or from a relative link in markdown.
+  - `sitemap.xml` and the feeds have full addresses, prefix included.
+  - A stylesheet needs no prefix. Its `url()` names a source file by a relative
+    path, and the build writes the URL.
+- The build never changes a URL that an author types. A typed link to
+  `/hardkopy/help` works, and a typed link to `/help` fails the build.
+  - Adding the prefix silently would make the source say one thing and the page
+    another.
+  - The refusal isn't only for links. It covers images, icons and the like as
+    well, and [Build lifecycle](../lifecycle/) lists where the build looks. It
+    doesn't look inside scripts.
+- A route, a redirect and a feed's path are written without the prefix in the
+  sitemap: `/help`, and not `/hardkopy/help`. They say where something is within
+  the site, and aren't links.
+- Code that puts a URL together itself gets the prefix from Vite, as
+  `import.meta.env.BASE_URL`. Here that is `/hardkopy/`, so
+  `${import.meta.env.BASE_URL}favicon.svg` is the URL of `public/favicon.svg`. It
+  works in a page and in a browser script.
+- The output works at the address it was built for, and at no other. To publish
+  the site at a second address, build it again for that address.
+- The files in the output are named as they are without a prefix. The host
+  serves `out/site/` as the folder.
+- A search engine only reads `robots.txt` at the root of a domain, so the one
+  that the build writes has no effect for a site in a folder.
+
 ## Turning the output into a website
 
 - The output is not a website yet. The rest of the chain, which the site's
@@ -52,6 +92,8 @@ whatever its content. This list is not settled.
   - A page's URL returns the page's file, so `/help` returns `help.html`.
   - Each file is sent as the type its extension names.
   - Any other URL returns the not-found page, `404.html`, with status 404.
+  - A site in a folder has all of this under its prefix: `/hardkopy/` returns
+    `index.html`, and `/hardkopy/help` returns `help.html`.
 - That list is what is known so far. It is not complete, and none of it is
   proven on a real host yet.
 - What the output does not settle is the owner's decision, such as what a

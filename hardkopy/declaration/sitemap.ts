@@ -24,7 +24,9 @@ export interface Page<Metadata> {
   /** Route path: '/' or '/<segments>', no trailing slash. Absent = derived
       from the page's directory relative to the sitemap's pageRoot. Present =
       this wins — files can still move without URLs changing, at the price of
-      declaring it. */
+      declaring it.
+      A route is a path inside the site, so it never has the site's prefix
+      (BuildOptions.canonicalBase). */
   route?: string;
   metadata: Metadata;
   body: FC;
@@ -37,7 +39,8 @@ export interface Page<Metadata> {
     it is served like any other. The stub is excluded from sitemap.xml, and an
     internal link pointing at `from` fails the build — redirects serve stale
     inbound URLs from the outside world; the site's own links point at real
-    routes. */
+    routes. Both paths are inside the site, like a route, so neither has the
+    site's prefix (BuildOptions.canonicalBase). */
 export interface Redirect {
   /** The retired path, '/'-rooted; colliding with a declared route is fatal. */
   from: string;

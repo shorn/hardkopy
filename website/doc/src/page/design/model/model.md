@@ -69,7 +69,7 @@ hardkopy/
                  dev.ts  preview.ts  prepare.ts  markdown-plugin.ts
   browser/       activate.ts (Activate, Islands, activate)
                  react.ts (reactActivate)
-  internal/      host, routes, bundle, entries, prerender, compose, css-refs,
+  internal/      host, address, routes, bundle, entries, prerender, compose, css-refs,
                  islands-check, link-audit, md-ast, md-transform, image-modules,
                  sidecar, stage, dev-server, static-server
 ```
@@ -89,6 +89,10 @@ Each entry closes with the v1 names it replaces:
   `import.meta` — its directory is the page on disk) + route (declared, or
   derived from the directory) + metadata + body + optional pack
   (v1: PageEntry / ArticleEntry)
+- **prefix** — the folder of its domain that a site is published in, such as
+  `/hardkopy` for `https://shorn.github.io/hardkopy`. A page's URL is the prefix
+  and then the page's route. A site at the root of its domain has no prefix
+  ([Website lifecycle](../website-lifecycle/))
 - **metadata** (`Metadata`) — the per-page data the site owns: opaque to
   Hardkopy, handed to the shell untouched; drives head, nav, article
   furniture (v1: meta)

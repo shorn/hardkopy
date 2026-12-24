@@ -10,12 +10,16 @@
    transferred sizes in the Network panel are most of what preview is opened
    for.
 
+   A site with a prefix (internal/address.ts) is answered under its prefix, as
+   on its real host. Any other URL gets a 404 that says where the site is.
+
    The policy shape lives here with the mechanism that reads it; the presets a
    caller picks between are in tooling/preview.ts. */
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import { outsideSiteHtml, withoutPrefix } from '#hardkopy/internal/address.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -155,9 +159,17 @@ export function startStaticServer(
   dir: string,
   port: number,
   compression: CompressionPolicy,
+  prefix: string,
 ): void {
   const server = http.createServer(async (req, res) => {
-    const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/');
+    const path = withoutPrefix((req.url ?? '/').split('?')[0] ?? '/', prefix);
+    if (path === undefined) {
+      res.statusCode = 404;
+      res.setHeader('content-type', 'text/html; charset=utf-8');
+      res.end(outsideSiteHtml(prefix));
+      return;
+    }
+    const urlPath = decodeURIComponent(path);
     const accepted = req.headers['accept-encoding'] ?? '';
 
     const file = await readFirst(dir, candidatePaths(urlPath));
@@ -191,6 +203,6 @@ export function startStaticServer(
   // nothing in it is hardened, so it must not be reachable from another
   // machine. Without an address node listens on every network interface.
   server.listen(port, '127.0.0.1', () =>
-    console.log(`preview: http://localhost:${port} (serving ${dir})`),
+    console.log(`preview: http://localhost:${port}${prefix}/ (serving ${dir})`),
   );
 }

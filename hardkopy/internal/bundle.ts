@@ -28,6 +28,7 @@ export async function bundlePacks(
   root: string,
   bundleDir: string,
   entries: readonly PackEntry[],
+  prefix = '',
   plugins: readonly Plugin[] = [],
 ): Promise<Map<string, ResolvedPack>> {
   if (entries.length === 0) {
@@ -39,6 +40,9 @@ export async function bundlePacks(
   }
   await viteBuild({
     root,
+    // What Vite puts in front of the URLs it writes into css and scripts. The
+    // host has the same one (internal/host.ts).
+    base: `${prefix}/`,
     logLevel: 'warn',
     plugins: [packEntryPlugin(root), ...plugins],
     // Always the site's own React. A site that links to a local Hardkopy
@@ -57,8 +61,8 @@ export async function bundlePacks(
   const manifest = JSON.parse(
     await readFile(join(bundleDir, '.vite', 'manifest.json'), 'utf8'),
   ) as Record<string, ManifestChunk>;
-  const resolved = resolvePacks(manifest, entries);
-  await assertCssRefsResolve(bundleDir);
+  const resolved = resolvePacks(manifest, entries, prefix);
+  await assertCssRefsResolve(bundleDir, prefix);
   return resolved;
 }
 
@@ -68,14 +72,15 @@ export async function bundlePacks(
 function resolvePacks(
   manifest: Record<string, ManifestChunk>,
   entries: readonly PackEntry[],
+  prefix: string,
 ): Map<string, ResolvedPack> {
   const resolved = new Map<string, ResolvedPack>();
   for (const entry of entries) {
     const chunk = manifest[entry.manifestKey];
     if (!chunk) throw new Error(`[bundle] pack not found in bundle manifest: ${entry.manifestKey}`);
     resolved.set(entry.pack.url, {
-      script: entry.emitsEntry ? `/${chunk.file}` : null,
-      stylesheets: collectCss(manifest, entry.manifestKey).map((c) => `/${c}`),
+      script: entry.emitsEntry ? `${prefix}/${chunk.file}` : null,
+      stylesheets: collectCss(manifest, entry.manifestKey).map((c) => `${prefix}/${c}`),
     });
   }
   return resolved;

@@ -129,7 +129,8 @@ export function packEntryPlugin(root: string): Plugin {
   };
 }
 
-/** The dev-time url of a pack's entry — the same id the bundle keys on. */
+/** Where dev serves a pack's entry, as a path inside the site — the same id the
+    bundle keys on. */
 export function packEntryUrl(entry: PackEntry): string {
   return entry.emitsEntry ? `/${entry.module}${ENTRY_QUERY}` : `/${entry.module}`;
 }

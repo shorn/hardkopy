@@ -23,7 +23,8 @@ export interface Feed {
     RFC 3339. */
 export interface FeedEntry {
   title: string;
-  /** Route ('/<segments>') or absolute URL, resolved against canonicalBase.
+  /** Route ('/<segments>') or absolute URL, resolved against canonicalBase. A
+      route is a path inside the site, so it never has the site's prefix.
       Absent = the entry is its own content: content and id become required. */
   link?: string;
   /** Stable identity for readers; the resolved link when absent. */

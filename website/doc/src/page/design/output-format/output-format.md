@@ -5,6 +5,11 @@ What Hardkopy's build output is, and why. The build output is the
 [Website lifecycle](../website-lifecycle/) says where the output sits
 between the source and the website.
 
+The URLs on this page are those of a site at the root of its domain. A site in a
+folder of its domain has that folder, its prefix, in front of every URL, and its
+files are named the same. [Website lifecycle](../website-lifecycle/) says what a
+prefix does.
+
 ## The principle
 
 - The output is a generic format for a static website, meant for deployment

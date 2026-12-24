@@ -17,9 +17,9 @@ import { toJsxRuntime, type Components } from 'hast-util-to-jsx-runtime';
 import type { Root } from 'hast';
 import { joinTemplate, mdFileToHast, mdTemplateToHast } from '#hardkopy/internal/md-ast.ts';
 import {
+  hrefForFile,
+  hrefForRooted,
   isExternalRef,
-  routeForFile,
-  routeForRooted,
   splitFragment,
 } from '#hardkopy/internal/routes.ts';
 
@@ -27,8 +27,9 @@ import {
     possibly-undefined; the site's components choose the defaults. */
 export interface MdVocabulary {
   /** Every md link. href arrives resolved, as image src does: a ref that
-      named a page's source file or a '/'-rooted route is the page's actual
-      route by the time the site sees it; schemes come through verbatim.
+      named a page's source file is the page's URL by the time the site sees
+      it. A '/'-rooted URL has been checked, and comes through as written, as
+      does one with a scheme.
       title is CommonMark's `[x](dest "title")`, when written. */
   link: (props: {
     href?: string | undefined;
@@ -62,9 +63,9 @@ export interface MdLinkContext {
   targets: RefMap;
 }
 
-/** An md href as the artifact serves it: rooted refs checked as routes,
-    relative refs mapped file → page → route, everything with a scheme (and a
-    bare `#fragment`) verbatim. Runs while the page renders, which is when the
+/** An md href as the artifact serves it: rooted refs checked as URLs of the
+    site, relative refs mapped file → page → URL, everything with a scheme (and
+    a bare `#fragment`) verbatim. Runs while the page renders, which is when the
     route table exists (internal/routes.ts). The hasOwn lookup keeps a path
     named like an Object.prototype member ('constructor') a miss, not a
     function. */
@@ -73,11 +74,11 @@ function resolveMdHref(raw: string | undefined, links: MdLinkContext | undefined
   if (isExternalRef(raw)) return raw;
   const [path, fragment] = splitFragment(raw);
   const context = `md link (${raw}) in ${links?.file ?? 'an md template'}`;
-  if (raw.startsWith('/')) return routeForRooted(path, context) + fragment;
+  if (raw.startsWith('/')) return hrefForRooted(path, context) + fragment;
   const target =
     links !== undefined && Object.hasOwn(links.targets, path) ? links.targets[path] : undefined;
   if (target === undefined) return raw;
-  return routeForFile(target, context) + fragment;
+  return hrefForFile(target, context) + fragment;
 }
 
 export function markdown(vocabulary: MdVocabulary): {

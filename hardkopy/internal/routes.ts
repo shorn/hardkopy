@@ -9,6 +9,10 @@
    image-resolution precedent, lifecycle.md); the render-time resolvers
    run inside prerender and say so.
 
+   A route is a path inside the site. A page's URL is the route with the site's
+   prefix in front (internal/address.ts), and only the functions here that
+   answer a link return one: hrefForFile, hrefForRooted and hrefForSrc.
+
    The render slot below is how resolution reaches code called mid-render (the
    md vocabulary's link wrapper, routeTo): renderToStaticMarkup is synchronous,
    so one module-level slot set around it cannot be observed half-set. Why not
@@ -18,6 +22,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 import type { Page, Redirect, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import { fullAddress, outsideSite, prefixOf, withoutPrefix } from '#hardkopy/internal/address.ts';
 
 /** One page with its route resolved: declared, or derived from its dir. */
 export interface RouteEntry<Metadata = unknown> {
@@ -39,6 +44,9 @@ export interface RouteTable<Metadata = unknown> {
   /** Absolute site root and its public/ dir, for rooted refs to verbatim files. */
   root: string;
   publicDir: string;
+  /** The site's prefix (internal/address.ts). No other path in the table has it
+      in front. */
+  prefix: string;
 }
 
 /** '/' alone, or '/segment(/segment)*' — no trailing slash: a page has one
@@ -154,7 +162,11 @@ function checkRedirects(redirects: readonly Redirect[], routes: ReadonlySet<stri
 /** Resolve and validate every page's route. Fatal here, not at render: a
     misdeclared sitemap should stop a build before any page renders, and give
     dev its overlay on the first request. */
-export function buildRoutes<Metadata>(sitemap: Sitemap<Metadata>, root: string): RouteTable<Metadata> {
+export function buildRoutes<Metadata>(
+  sitemap: Sitemap<Metadata>,
+  root: string,
+  prefix: string,
+): RouteTable<Metadata> {
   const pagesDir = sitemap.pageRoot === undefined ? null : pageRootDir(root, sitemap.pageRoot);
   const entries: RouteEntry<Metadata>[] = [];
   const byFile = new Map<string, string>();
@@ -219,6 +231,7 @@ export function buildRoutes<Metadata>(sitemap: Sitemap<Metadata>, root: string):
     feedPaths: new Set((sitemap.feeds ?? []).map((f) => f.path)),
     root,
     publicDir: resolve(root, 'public'),
+    prefix,
   };
 }
 
@@ -248,15 +261,21 @@ function editDistance(a: string, b: string): number {
     own file is answered with that page, and with why it missed. Otherwise
     leaf-first: a route sharing the missed path's last segment at any nesting
     beats string distance over whole paths — the dominant miss once a site
-    nests is the right leaf at the wrong level. */
-export function nearestRoute(path: string, routes: ReadonlySet<string>): string {
+    nests is the right leaf at the wrong level.
+    `path` is a path inside the site. The hint puts `prefix` in front of every
+    path it names, because an author who mistyped a link has to write the whole
+    URL. One who mistyped a route in a declaration doesn't, so that caller
+    passes no prefix. */
+export function nearestRoute(path: string, routes: ReadonlySet<string>, prefix = ''): string {
   const ofFile = routeOfPageFile(path, routes);
   if (ofFile !== undefined) {
-    return ` — did you mean ${ofFile}? ${path} is that page's file, not its URL`;
+    return ` — did you mean ${prefix}${ofFile}? ${prefix}${path} is that page's file, not its URL`;
   }
   const leaf = leafOf(path);
   const sameLeaf = [...routes].filter((r) => leafOf(r) === leaf && r !== path);
-  if (sameLeaf.length > 0) return ` — did you mean ${sameLeaf.join(' or ')}?`;
+  if (sameLeaf.length > 0) {
+    return ` — did you mean ${sameLeaf.map((r) => `${prefix}${r}`).join(' or ')}?`;
+  }
   let best: string | null = null;
   let bestDistance = 3; // a leaf more than two edits away is not a typo
   for (const route of routes) {
@@ -266,7 +285,7 @@ export function nearestRoute(path: string, routes: ReadonlySet<string>): string 
       bestDistance = d;
     }
   }
-  return best === null ? '' : ` — did you mean ${best}?`;
+  return best === null ? '' : ` — did you mean ${prefix}${best}?`;
 }
 
 /** ' — did you mean "x"?' for a missed name (an id, a file) among candidates,
@@ -305,13 +324,13 @@ function currentTable(what: string): RouteTable {
   return current;
 }
 
-/** A root-relative file or directory path to the route of the page that
+/** A root-relative file or directory path to the URL of the page that
     claims it. `context` names the reference as the author wrote it. */
-export function routeForFile(rootRel: string, context: string): string {
+export function hrefForFile(rootRel: string, context: string): string {
   const table = currentTable(context);
   const key = rootRel.replace(/\/$/, '');
   const route = table.byFile.get(key);
-  if (route !== undefined) return route;
+  if (route !== undefined) return `${table.prefix}${route}`;
   const dirRoute = table.byFile.get(normalizePath(dirname(key)));
   const hint =
     dirRoute === undefined
@@ -325,30 +344,36 @@ export function routeForFile(rootRel: string, context: string): string {
     build.assetsDir, vite 8.0.16; the exact hashed name is checked at
     compose), a public/ file, or sitemap.xml. A query string is not part of
     the route; a redirect `from` is refused by name; anything else is a miss
-    with the nearest route. */
-export function routeForRooted(path: string, context: string): string {
+    with the nearest route. A typed href is never changed, so one that lacks the
+    site's prefix is refused too. */
+export function hrefForRooted(href: string, context: string): string {
   const table = currentTable(context);
-  const at = path.indexOf('?');
-  const clean = at === -1 ? path : path.slice(0, at);
-  if (table.routes.has(clean)) return path;
-  const redirectTo = table.redirectFroms.get(clean);
+  const { prefix, routes } = table;
+  const at = href.indexOf('?');
+  const clean = at === -1 ? href : href.slice(0, at);
+  const path = withoutPrefix(clean, prefix);
+  if (path === undefined) {
+    throw new Error(`[prerender] ${context}: ${clean} ${outsideSite(clean, prefix)}`);
+  }
+  if (routes.has(path)) return href;
+  const redirectTo = table.redirectFroms.get(path);
   if (redirectTo !== undefined) {
     throw new Error(
-      `[prerender] ${context}: ${clean} is a redirect, not a route — link its target ${redirectTo} directly`,
+      `[prerender] ${context}: ${clean} is a redirect, not a route — link its target ${prefix}${redirectTo} directly`,
     );
   }
-  if (table.feedPaths.has(clean) || clean === '/sitemap.xml') return path;
-  if (clean.startsWith('/assets/')) return path;
-  if (existsSync(join(table.publicDir, clean))) return path;
+  if (table.feedPaths.has(path) || path === '/sitemap.xml') return href;
+  if (path.startsWith('/assets/')) return href;
+  if (existsSync(join(table.publicDir, path))) return href;
   throw new Error(
-    `[prerender] ${context}: ${clean} is not a declared route${nearestRoute(clean, table.routes)}`,
+    `[prerender] ${context}: ${clean} is not a declared route${nearestRoute(path, routes, prefix)}`,
   );
 }
 
-/** The route of the page whose module identity this is — routeTo's engine. */
-export function routeForSrc(src: ImportMeta, context: string): string {
+/** The URL of the page whose module identity this is — routeTo's engine. */
+export function hrefForSrc(src: ImportMeta, context: string): string {
   const table = currentTable(context);
-  return routeForFile(srcToRootRel(src, table.root, `[prerender] ${context}`), context);
+  return hrefForFile(srcToRootRel(src, table.root, `[prerender] ${context}`), context);
 }
 
 /* ---- the redirect stub -------------------------------------------------- */
@@ -368,13 +393,15 @@ export const htmlEscape = (value: string): string =>
 /** The emitted redirect page: a meta refresh inside an ordinary page, so it
     is served like any other page; noindex so the stub never outranks its
     target, a canonical when the build knows the absolute base, and a plain
-    link for anything that refreshes nothing. */
+    link for anything that refreshes nothing.
+    `to` is a route. The target is written twice, and nothing checks either
+    copy: the link audit reads pages, and a stub isn't one. */
 export function redirectStubHtml(to: string, canonicalBase: string | undefined): string {
-  const target = htmlEscape(to);
+  const target = htmlEscape(`${prefixOf(canonicalBase)}${to}`);
   const canonical =
     canonicalBase === undefined
       ? ''
-      : `<link rel="canonical" href="${htmlEscape(new URL(to, canonicalBase).href)}">\n`;
+      : `<link rel="canonical" href="${htmlEscape(fullAddress(to, canonicalBase))}">\n`;
   return (
     '<!doctype html>\n' +
     '<html lang="en"><head><meta charset="utf-8">\n' +

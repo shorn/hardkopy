@@ -93,6 +93,19 @@ re-derived one by one, not grandfathered.
     src, a shared directory, a colliding route and an underivable route —
     at build, and on the dev server's next request
 
+- a route is written without the site's prefix, and a typed URL with it. The
+  prefix is the folder of its domain that a site is published in, such as
+  `/hardkopy` ([Website lifecycle](../website-lifecycle/))
+  - because: a route says where a page is within the site, and so do a redirect
+    and a feed's path. All of them stay right when the site moves to another
+    folder
+  - because: a typed URL reaches the browser as it was typed. If the build added
+    the prefix to it, the source would say one thing and the page another
+  - serves: the failure contract
+  - enforcement: the build refuses a typed URL that lacks the prefix, in
+    markdown (internal/routes.ts) and everywhere else on a page
+    (internal/link-audit.ts)
+
 - inside the typed world, references are never strings; bootstrap strings
   live only in the bootstrap
   - because: the typed program has native resolvers (tsc for modules and

@@ -19,6 +19,7 @@ import { copyFile, cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { normalizePath } from 'vite';
 import type { Feed, FeedEntry } from '#hardkopy/declaration/feed.ts';
+import { fullAddress } from '#hardkopy/internal/address.ts';
 import { IMAGE_URL_PREFIX } from '#hardkopy/internal/image-modules.ts';
 import { auditLinks } from '#hardkopy/internal/link-audit.ts';
 import {
@@ -37,7 +38,7 @@ export interface ComposeInputs {
   root: string;
   bundleDir: string;
   siteDir: string;
-  /** Served URL path -> absolute source file (internal/image-modules.ts). */
+  /** Path inside the site -> absolute source file (internal/image-modules.ts). */
   images: ReadonlyMap<string, string>;
   canonicalBase: string | undefined;
   /** robots.txt content (BuildOptions.robots — the reference). */
@@ -68,7 +69,7 @@ const xmlEscape = (value: string): string =>
     field waits for a demand. */
 function sitemapXml(routes: string[], canonicalBase: string): string {
   const locs = routes.map(
-    (route) => `<url><loc>${xmlEscape(new URL(route, canonicalBase).href)}</loc></url>`,
+    (route) => `<url><loc>${xmlEscape(fullAddress(route, canonicalBase))}</loc></url>`,
   );
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -99,7 +100,7 @@ function robotsTxt(content: string, canonicalBase: string | undefined): string {
   const body = content.endsWith('\n') ? content : `${content}\n`;
   return canonicalBase === undefined
     ? body
-    : `${body}\nSitemap: ${new URL('/sitemap.xml', canonicalBase).href}\n`;
+    : `${body}\nSitemap: ${fullAddress('/sitemap.xml', canonicalBase)}\n`;
 }
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -114,6 +115,11 @@ function atomDate(feed: Feed, entry: FeedEntry, field: string, value: string): s
     `[compose] feed ${feed.path}: entry "${entry.title}" ${field} is not a date: ${value} — YYYY-MM-DD or RFC 3339`,
   );
 }
+
+/** An entry's link as a full address: a route gets the site's address in
+    front, and an address of its own stays as it is. */
+const entryAddress = (link: string, canonicalBase: string): string =>
+  link.startsWith('/') ? fullAddress(link, canonicalBase) : new URL(link, canonicalBase).href;
 
 /** One Atom entry's rows. The first refusal is Hardkopy's — a feed link is a
     page reference, and a dead one poisons every subscriber — and the other
@@ -131,7 +137,7 @@ function atomEntry(
       `[compose] feed ${feed.path}: entry "${entry.title}" links ${entry.link}, which is not a declared route${nearestRoute(entry.link, routes)}`,
     );
   }
-  const link = entry.link === undefined ? null : new URL(entry.link, canonicalBase).href;
+  const link = entry.link === undefined ? null : entryAddress(entry.link, canonicalBase);
   const id = entry.id ?? link;
   if (id === null) {
     throw new Error(
@@ -168,7 +174,7 @@ function atomXml(feed: Feed, canonicalBase: string, routes: ReadonlySet<string>)
       `[compose] feed ${feed.path} has no entries — the feed's updated is its newest entry's`,
     );
   }
-  const feedUrl = new URL(feed.path, canonicalBase).href;
+  const feedUrl = fullAddress(feed.path, canonicalBase);
   const updated = feed.entries
     .map((entry) => atomDate(feed, entry, 'updated', entry.updated))
     .reduce((a, b) => (new Date(a).getTime() >= new Date(b).getTime() ? a : b));
@@ -178,7 +184,7 @@ function atomXml(feed: Feed, canonicalBase: string, routes: ReadonlySet<string>)
     `<title>${xmlEscape(feed.title)}</title>`,
     `<id>${xmlEscape(feedUrl)}</id>`,
     `<link rel="self" href="${xmlEscape(feedUrl)}"/>`,
-    `<link rel="alternate" href="${xmlEscape(new URL('/', canonicalBase).href)}"/>`,
+    `<link rel="alternate" href="${xmlEscape(fullAddress('/', canonicalBase))}"/>`,
     `<updated>${updated}</updated>`,
     `<author><name>${xmlEscape(feed.author)}</name></author>`,
     ...feed.entries.flatMap((entry) => atomEntry(feed, entry, canonicalBase, routes)),
@@ -199,11 +205,11 @@ async function servedPaths(dir: string, skip?: string): Promise<string[]> {
     .sort();
 }
 
-/** Everything the artifact serves beside the routes, each at its own path:
-    the bundle, public/, collected images, feeds, and sitemap.xml when it will
-    exist. The pages' own .html files, redirect stubs and 404.html are
-    deliberately absent — none of them is a URL, and the audit refuses links
-    to all three. */
+/** Everything the artifact serves beside the routes, each at its own path
+    inside the site (internal/address.ts): the bundle, public/, collected
+    images, feeds, and sitemap.xml when it will exist. The pages' own .html
+    files, redirect stubs and 404.html are deliberately absent — none of them is
+    a URL, and the audit refuses links to all three. */
 async function servedFileSet({
   root,
   bundleDir,
@@ -336,8 +342,7 @@ export async function compose(inputs: ComposeInputs): Promise<void> {
   const served = await servedFileSet(inputs);
   auditLinks(
     [...pages, ...(notFound === null ? [] : [notFound])],
-    routes.routes,
-    routes.redirectFroms,
+    routes,
     served,
   );
 

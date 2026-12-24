@@ -6,7 +6,7 @@
    ring a site's own scripts live in (design/rules.md).
 
    Run with:
-     node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] */
+     node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase] */
 import { dev } from '#hardkopy/tooling/dev.ts';
 import {
   cloudfrontCompression,
@@ -21,25 +21,27 @@ const presets: Record<string, CompressionPolicy> = {
   cloudfront: cloudfrontCompression,
 };
 
-const [verb, root, port, compression = 'none'] = process.argv.slice(2);
+const [verb, root, port, compression = 'none', canonicalBase] = process.argv.slice(2);
 if (root === undefined || port === undefined) {
   throw new Error(
-    'usage: node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront]',
+    'usage: node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase]',
   );
 }
+const address = canonicalBase === undefined ? {} : { canonicalBase };
 
 if (verb === 'preview') {
   const policy = presets[compression];
   if (policy === undefined) {
     throw new Error(`unknown compression preset: ${compression} (expected none or cloudfront)`);
   }
-  preview({ root, port: Number(port), compression: policy });
+  preview({ root, port: Number(port), compression: policy, ...address });
 } else if (verb === 'dev') {
   await dev({
     root,
     port: Number(port),
     sitemap: 'src/sitemap.tsx',
     highlight: { theme: 'github-light', langs: [] },
+    ...address,
   });
 } else {
   throw new Error(`unknown verb: ${verb} (expected preview or dev)`);

@@ -126,8 +126,9 @@ the repo:
 - [Goal](./design/goal/) — what Hardkopy is for and the DX it must deliver;
   start here
 - [Website lifecycle](./design/website-lifecycle/) — the chain from a site's
-  source to a website, which part of it Hardkopy does, and the kind of
-  website it builds; read it before the build's own lifecycle
+  source to a website, which part of it Hardkopy does, the kind of website it
+  builds, and a site in a folder of its domain; read it before the build's own
+  lifecycle
 - [Model](./design/model/) — the conceptual model: regions, terminology, the
   declarations, the pack mechanism
 - [Build lifecycle](./design/lifecycle/) — the build's phases, workflows, the
@@ -157,6 +158,9 @@ The price of shims over bespoke machinery, named rather than hidden:
   first load, never eliminated
 - a freshly created `.md` shows an editor error until generate has run
   (dev regenerates on save)
+- a site in a folder of its domain needs a build for each address it's
+  published at, because the build writes the folder into its URLs
+  ([Website lifecycle](./design/website-lifecycle/))
 - ecosystem support is inherited, not permanent: every mechanism rides a
   named substrate feature (TS rootDirs, Vite's module loading, node
   type-stripping), and keeping broad IDE / linter / bundler

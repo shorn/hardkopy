@@ -26,7 +26,7 @@ policies, presets — is
   - `island.tsx` — `Island` and `reactIsland`: the build-time island emitters
   - `highlight.ts` — `useHighlight`, for a code-block component
   - `route.ts` — `routeTo(src)`: the typed page link — import the target
-    page's identity, get its actual route
+    page's identity, get its URL
 - `tooling/` — what a site's scripts and its vite.config call
   - `build.ts` — `build(options)`, with `BuildOptions` and `HighlightPolicy`
   - `dev.ts` — `dev(options)`, with `DevOptions`
@@ -55,7 +55,8 @@ read them.
 
 Named for the phase they implement:
 
-- loading and phases — `host` (the in-process Vite loader), `entries` (packs as
+- loading and phases — `address` (a site's prefix: the folder of its domain that
+  it's published in), `host` (the in-process Vite loader), `entries` (packs as
   the build addresses them, and their synthesized browser entries), `routes`
   (every page's resolved route, the file → route mapping links resolve
   through, and the render slot that carries it), `bundle`, `prerender`,
@@ -63,7 +64,8 @@ Named for the phase they implement:
 - checks the ecosystem does not do — `css-refs` (a dangling `url()` is fatal,
   not a warning), `islands-check` (every emitted container is covered by a
   lineage pack, and no name is declared twice), `link-audit` (every emitted
-  `<a href>` resolves in the artifact; fragments land on ids; ids are unique)
+  `<a href>` resolves in the artifact; fragments land on ids; ids are unique; no
+  typed URL lacks the site's prefix)
 - content — `md-ast`, `md-transform`, `image-modules` (image refs as typed
   modules, filling the per-run collection compose emits), and `sidecar` (the
   kind table and the one generator over it)

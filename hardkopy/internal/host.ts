@@ -21,11 +21,17 @@ export interface PrerenderModule {
 
 export function createHost(
   root: string,
+  prefix: string,
   logLevel: LogLevel = 'info',
   plugins: readonly Plugin[] = [],
 ): Promise<ViteDevServer> {
   return createServer({
     root,
+    // The site's prefix (internal/address.ts) is what Vite calls its base. dev
+    // then serves every module and public/ file under it. The bundle gets the
+    // same one (internal/bundle.ts), so import.meta.env.BASE_URL has one value
+    // everywhere.
+    base: `${prefix}/`,
     appType: 'custom',
     // In middleware mode Vite opens a port of its own for hot reload, and
     // without a host it listens on every network interface. The dev server is

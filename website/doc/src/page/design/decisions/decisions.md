@@ -179,6 +179,23 @@ cached-asset list as a declaration; a highlighting policy type.
   VS Code workspace, GitHub repo — so the form is never reliably native,
   and for a site in a subfolder of its repo they all differ from the site
   root) and route-only checking (loses the while-writing half entirely)
+- a site's prefix, the folder of its domain that it's published in
+  ([Website lifecycle](../website-lifecycle/)), is added by the build. Rejected: a
+  tool that adds it to the finished output at deploy, so that one output works at
+  any address. The build writes most of a site's URLs, so it can write them
+  right. A later tool has to find them in finished files, and in a script it
+  can't tell a URL from other text. The cost, one build per address, is accepted:
+  kopi.cloud already has a build for each of its environments
+- the prefix is read from `canonicalBase`, and isn't an option of its own — a site
+  already gives the build its address there, for `sitemap.xml` and the feeds. A
+  second option could disagree with it
+- a typed URL that lacks the prefix is refused, not repaired. Rejected: adding the
+  prefix silently. A link that quietly becomes another one is confusing to read,
+  and makes people wonder what other hidden rules there are. Vite repairs such a
+  URL in its dev server, so dev switches that off
+- a route and a redirect are declared without the prefix: `/old-name`, and not
+  `/hardkopy/old-name`. They say which page is meant within the site, and aren't
+  links. This was close: the author saw arguments for both forms
 - an internal link to a redirect's `from` is fatal, not followed —
   redirects serve stale inbound URLs from the outside world; accepting
   them as link targets would let the site's own links rot one hop at a

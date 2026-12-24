@@ -15,6 +15,7 @@ import { resolve } from 'node:path';
 import { createHighlighter } from 'shiki';
 import type { Plugin } from 'vite';
 import type { Feed } from '#hardkopy/declaration/feed.ts';
+import { prefixOf } from '#hardkopy/internal/address.ts';
 import { bundlePacks } from '#hardkopy/internal/bundle.ts';
 import { compose } from '#hardkopy/internal/compose.ts';
 import { listPacks, packEntry } from '#hardkopy/internal/entries.ts';
@@ -41,10 +42,17 @@ export interface BuildOptions {
       root declaration. A bootstrap reference: it is a string because it names
       the program's root, before the typed world exists (rules.md). */
   sitemap: string;
-  /** Canonical deploy URL, e.g. 'https://kopi.cloud'. Present = compose
-      derives sitemap.xml, every declared route absolute against it, and any
-      declared feeds. Absent = no sitemap.xml, and declared feeds are fatal —
-      the deploy crawlers must not index omits it deliberately. */
+  /** The address the site is published at, e.g. 'https://kopi.cloud', or
+      'https://shorn.github.io/hardkopy' for a site in a folder of its domain.
+      Present = compose derives sitemap.xml, every declared route absolute
+      against it, and any declared feeds. Absent = no sitemap.xml, and declared
+      feeds are fatal — the deploy crawlers must not index omits it
+      deliberately.
+      The folder, '/hardkopy' above, is the site's prefix. The build puts it in
+      front of every URL it writes, and refuses a typed URL that lacks it, so
+      the output works at this address and at no other. A site with a prefix
+      can't omit this option, and gives the same address to dev() and
+      preview(). This also decides Vite's `base`, whatever vite.config says. */
   canonicalBase?: string;
   /** robots.txt content, e.g. 'User-agent: *\nDisallow:'. A per-deploy fact
       like canonicalBase — the do-not-index deploy declares disallow-all here.
@@ -79,6 +87,7 @@ export async function build(cfg: BuildOptions): Promise<void> {
   // React (~2x bundle, jsxDEV). Pin production first, exactly as `vite build`
   // itself would when NODE_ENV is unset; an explicitly set NODE_ENV still wins.
   process.env['NODE_ENV'] ??= 'production';
+  const prefix = prefixOf(cfg.canonicalBase);
   const bundleDir = resolve(cfg.root, 'out', 'bundle');
   const siteDir = resolve(cfg.root, 'out', 'site');
 
@@ -86,7 +95,8 @@ export async function build(cfg: BuildOptions): Promise<void> {
   // instance meets an image module (internal/image-modules.ts), compose
   // drains it into the artifact.
   const images: ImageCollection = new Map();
-  const compiled = await compileSite(cfg, bundleDir, imageModulesPlugin(cfg.root, images));
+  const imagePlugin = imageModulesPlugin(cfg.root, images, prefix);
+  const compiled = await compileSite(cfg, prefix, bundleDir, imagePlugin);
   const { pages, notFound, packs, feeds, routes } = compiled;
 
   await compose({
@@ -109,6 +119,7 @@ export async function build(cfg: BuildOptions): Promise<void> {
     one highlighter for the whole run, both closed before this returns. */
 async function compileSite(
   cfg: BuildOptions,
+  prefix: string,
   bundleDir: string,
   imagePlugin: Plugin,
 ): Promise<{
@@ -118,12 +129,12 @@ async function compileSite(
   feeds: readonly Feed[];
   routes: RouteTable<unknown>;
 }> {
-  const host = await createHost(cfg.root, 'warn', [imagePlugin]);
+  const host = await createHost(cfg.root, prefix, 'warn', [imagePlugin]);
   try {
     const sitemap = await loadSitemap(host, cfg.sitemap);
-    const routes = buildRoutes(sitemap, cfg.root);
+    const routes = buildRoutes(sitemap, cfg.root, prefix);
     const entries = listPacks(sitemap).map((p) => packEntry(cfg.root, p));
-    const packs = await bundlePacks(cfg.root, bundleDir, entries, [imagePlugin]);
+    const packs = await bundlePacks(cfg.root, bundleDir, entries, prefix, [imagePlugin]);
 
     const { prerenderPage, prerenderNotFound } = await loadPrerender(host);
     const { highlight, dispose } = await createHighlight(cfg.highlight);

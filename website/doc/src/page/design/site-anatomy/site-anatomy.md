@@ -186,8 +186,8 @@ src/page/blog/2026/tea-notes/
   rendered as `<Intro/>`; its constructs go through the site's md-vocabulary
 - prose in one article links another by its source —
   `[the gradle article](../java17-gradle-upgrade/index.tsx)` — the form an
-  editor completes, navigates and validates; the build emits the target's
-  actual route
+  editor completes, navigates and validates; the build emits the URL of the
+  target's actual route
 - publish: write the two files, add one entry in the section's table (a
   marketing page gets its row in `sitemap.tsx` directly); the section
   index, the sitemap row and the feed follow from the entry
