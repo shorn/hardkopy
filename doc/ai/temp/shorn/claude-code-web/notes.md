@@ -84,6 +84,14 @@
 
 ## smaller things
 
+- A session can start a GitHub workflow, so it can deploy the documentation site.
+  GitHub then shows the author as the one who started it. A deploy is public, so do
+  it only when the author says so.
+
+  ```bash
+  gh api -X POST repos/shorn/hardkopy/actions/workflows/deploy-doc-site.yml/dispatches -f ref=main
+  ```
+
 - `shorn.github.io` is blocked unless the cloud environment allows it. The
   author's Default environment and `kopi and hardkopy` both allow it.
 - The tests share ports and fixture folders, so they run one at a time, in about
