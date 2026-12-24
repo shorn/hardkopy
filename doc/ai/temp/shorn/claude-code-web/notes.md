@@ -12,12 +12,13 @@
 
 - This script fixes the problems with node, npm and the test browser. It takes
   about 11 seconds. After it, `npm run test:host -- --trace off` passes as it is.
-- It works in two places.
-  - As the setup script of a cloud environment, so that each new session starts
-    with it done. It does nothing in a session that doesn't have this repo, so
-    the environment can be one that other repos use as well.
-  - By hand, in a session whose environment doesn't have it. Run it from the
-    folder that has the checkouts in it, which is `/home/user`.
+- The author's cloud environment `kopi and hardkopy` has it as its setup script,
+  so a session that is started there should have it done already. No session had
+  been started there when this was written, so that part is untested.
+  - It does nothing in a session that doesn't have this repo, so other repos can
+    use the environment as well.
+- In a session on any other environment, run it by hand. Run it from the folder
+  that has the checkouts in it, which is `/home/user`.
 
   ```bash
   #!/bin/bash
@@ -83,8 +84,8 @@
 
 ## smaller things
 
-- `shorn.github.io` is blocked unless the cloud environment allows it. The author
-  allowed it in the Default environment on 2026-12-24.
+- `shorn.github.io` is blocked unless the cloud environment allows it. The
+  author's Default environment and `kopi and hardkopy` both allow it.
 - The tests share ports and fixture folders, so they run one at a time, in about
   20 seconds. To run parts of them at once, give each part a copy of the repo and
   a network of its own (`unshare -n` works in the container).
