@@ -44,6 +44,12 @@
   what knows that the target is GitHub Pages, and what the prefix is.
   - HK has no deploy tool, and isn't meant to have one. A site's owner chooses the
     host and builds the deploy pipeline.
+  - kopi's site, the first HK consumer-site, already works this way, and its script is
+    the model for this one. It runs after the build, and doesn't build anything
+    itself. It checks the output and refuses to deploy, with a reason, if something is
+    wrong. It works out everything it will do before it does any of it.
+  - One thing differs. kopi's script uploads the files itself. This one ends with a
+    folder that's ready to publish, and GitHub's own actions upload it.
 - HK provides tools for a site's deploy script to call. Adding a prefix to the URLs in
   the output is the one that this work needs.
   - Such a tool does one job on the output, and is told the prefix. It doesn't know
@@ -52,7 +58,7 @@
     writing a deploy to it should be a good experience, and not something that each
     site has to work out from nothing.
 - The documentation site's deploy script and workflow are the example for others to
-  copy. GitHub's own actions do the upload.
+  copy.
 - Publishing is started by hand. The author doesn't want a build on each push.
 - The built site isn't committed to any branch. The workflow hands it to GitHub Pages
   as an artifact, which is a file attached to a workflow run.
@@ -84,6 +90,9 @@
   `new URL(route, canonicalBase)`, which drops the path: `/help` against
   `https://shorn.github.io/hardkopy` gives `https://shorn.github.io/help`. Nothing
   reports it.
+  - `canonicalBase` is the one fact about the address that the build is already given,
+    because those files need full addresses. So the build isn't free of the address for
+    a site that sets it. How that fits with adding the prefix at deploy is open.
   - The documentation site doesn't set `canonicalBase` today. HK's tool for
     adding a prefix has to handle such a site or refuse it, and not write wrong
     addresses.
