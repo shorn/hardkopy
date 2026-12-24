@@ -3,7 +3,7 @@
 Publish Hardkopy's (HK's) documentation site, `website/doc/`, at
 `https://shorn.github.io/hardkopy/`.
 
-- The author hasn't accepted this plan yet.
+- The author accepted this plan on 2026-12-24.
 - `/doc/ai/skill/plan-writing/skill.md` says how to act on a plan.
 
 ## the problem
@@ -38,7 +38,8 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
    that is empty or plainly broken, because publishing replaces the whole live site.
    Anything that only GitHub Pages needs also belongs there, and not in HK.
 7. The deploy script is written in clear stages, like the one for kopi.cloud, HK's first
-   consumer-site: read the arguments, list the files, find every reason not to deploy,
+   consumer-site (`website/kopi.cloud/script/deploy.ts` in the private repo `shorn/kopi`,
+   which must not be changed): read the arguments, list the files, find every reason not to deploy,
    and only then act. The author can run it locally without publishing anything.
 
 ## how done is checked
