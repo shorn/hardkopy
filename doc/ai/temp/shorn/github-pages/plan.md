@@ -43,11 +43,15 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
 
 ## how done is checked
 
-- A site with no prefix builds to exactly the same files as before.
+- A site with no prefix builds to exactly the same files as before, and HK's existing
+  tests pass without being changed.
+- HK has new functional tests for a site with a prefix, covering the build, `dev` and
+  `preview`. `/hardkopy/doc/code/testing.md` says how HK is tested.
 - With the prefix, every page, link and style works in `dev`, in `preview` and on the
   published site. So does the not-found page, and every address in `sitemap.xml`.
 - With the prefix, a typed link to `/help` fails the build.
-- The deploy script refuses an empty output folder, and says why.
+- The deploy script refuses an empty output folder, and says why. This is checked by
+  hand: the author doesn't want automated tests of the deploy script or the workflow.
 - HK's docs describe what a prefix does.
 
 ## out of scope
