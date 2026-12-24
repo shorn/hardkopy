@@ -16,3 +16,12 @@ The documentation is a website built with Hardkopy:
 
 How HK is
 consumed: [hardkopy/doc/consuming-hardkopy.md](./hardkopy/doc/consuming-hardkopy.md).
+
+## License
+
+Hardkopy is under the [MIT license](./license.md), so you can use it, change it
+and fork it.
+
+Some of Hardkopy's code can end up in the JavaScript of a website you build with
+it. You don't need to include Hardkopy's copyright or license notice in that
+website, or mention Hardkopy at all. A link back is appreciated, never required.

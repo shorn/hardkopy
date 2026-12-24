@@ -93,6 +93,5 @@ only a TODO that the top readme already links to:
 
 # note-7: Hardkopy has no license
 
-The repo is public but has no license, so other people have no clear permission
-to change or reuse the code. That undercuts telling them to fork it. The author
-wants to think about this more, and nothing is decided.
+Done: `license.md` is the MIT license, and the top readme says that a website
+built with Hardkopy doesn't need to include the notice.

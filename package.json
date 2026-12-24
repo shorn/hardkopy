@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Compiles a website, written as a typed program, to static files with tsc, Vite and node.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=26"
