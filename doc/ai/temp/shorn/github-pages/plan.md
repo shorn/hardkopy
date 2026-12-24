@@ -25,18 +25,14 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
    already gives the build its address, for `sitemap.xml` and feeds, so links can use
    the same address. The cost is that the output only works at that address.
 2. The site's address is written in one place, its `site.ts`.
-3. HK never changes a URL that somebody typed. With the prefix, a typed link to
+3. HK never changes a URL that somebody typed, in TSX, markdown or CSS. With the prefix, a typed link to
    `/hardkopy/help` works, and a typed link to `/help` fails the build. Silently adding
    the prefix would be magic, and confusing to read. Links that HK works out, from
    `routeTo` or a relative link in markdown, include the prefix.
-4. Publishing is started by hand, and not by a push. The built site isn't committed.
-
-## for the author to decide
-
-- Does decision 3 cover typed URLs in markdown and CSS, as well as in TSX? Claude
-  suggests that it does, so that there's one rule.
-- Do the routes and redirects in a site's sitemap module include the prefix? Claude
-  suggests that they don't, because they say where a page is within the site.
+4. A route or a redirect in a site's sitemap module is written without the prefix:
+   `/old-name`, and not `/hardkopy/old-name`. It says which page is meant within the
+   site, and isn't a link. Claude chose this, because the author saw arguments for both.
+5. Publishing is started by hand, and not by a push. The built site isn't committed.
 
 ## how done is checked
 
