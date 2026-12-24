@@ -20,36 +20,20 @@
 
   ```bash
   #!/bin/bash
-  # For github.com/shorn/hardkopy, which needs node 26 and npm 12.
-  # A step that fails prints a warning and no more, because a setup script that
-  # fails stops the session from starting.
-  set -o pipefail
-
-  install_node() {
-    local v=v26.15.1
-    mkdir -p /opt/node26 ~/.local/bin &&
-      curl -fsSL "https://nodejs.org/dist/$v/node-$v-linux-x64.tar.xz" |
-      tar xJ -C /opt/node26 --strip-components=1 &&
-      PATH=/opt/node26/bin:$PATH npm install --global npm@12 &&
-      # ~/.local/bin comes before the container's own node on the PATH
-      ln -sf /opt/node26/bin/{node,npm,npx} ~/.local/bin/
-  }
-
-  # Playwright 1.62.0 looks for browser build 1234, and the container has another.
-  link_browser() {
-    local shell
-    shell=$(readlink -f /opt/pw-browsers/chromium_headless_shell) &&
-      ln -sfn "$(dirname "$(dirname "$shell")")" /opt/pw-browsers/chromium_headless_shell-1234
-  }
-
-  install_packages() {
-    [ -d hardkopy ] || return 0
-    export PATH=/opt/node26/bin:$PATH
-    (cd hardkopy && npm ci) && (cd hardkopy/hardkopy && npm ci)
-  }
-
-  for step in install_node link_browser install_packages; do
-    $step || echo "setup: $step failed"
+  # For shorn/hardkopy: node 26, npm 12, and a browser that its Playwright finds.
+  # There is no `set -e`, because a setup script that fails stops the session.
+  v=v26.15.1
+  mkdir -p /opt/node26 ~/.local/bin
+  curl -fsSL "https://nodejs.org/dist/$v/node-$v-linux-x64.tar.xz" | tar xJ -C /opt/node26 --strip-components=1
+  export PATH=/opt/node26/bin:$PATH
+  npm install --global npm@12
+  # ~/.local/bin comes before the container's own node on Claude's PATH
+  ln -sf /opt/node26/bin/{node,npm,npx} ~/.local/bin/
+  # Playwright 1.62.0 looks for browser build 1234, and the container has another
+  shell=/opt/pw-browsers/chromium_headless_shell
+  if [ ! -e $shell-1234 ]; then ln -s $shell-* $shell-1234; fi
+  for dir in hardkopy hardkopy/hardkopy; do
+    if [ -d $dir ]; then (cd $dir && npm ci); fi
   done
   exit 0
   ```
