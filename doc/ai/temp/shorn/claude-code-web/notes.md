@@ -14,7 +14,8 @@
   about 11 seconds. After it, `npm run test:host -- --trace off` passes as it is.
 - It works in two places.
   - As the setup script of a cloud environment, so that each new session starts
-    with it done.
+    with it done. It does nothing in a session that doesn't have this repo, so
+    the environment can be one that other repos use as well.
   - By hand, in a session whose environment doesn't have it. Run it from the
     folder that has the checkouts in it, which is `/home/user`.
 
@@ -22,6 +23,7 @@
   #!/bin/bash
   # For shorn/hardkopy: node 26, npm 12, and a browser that its Playwright finds.
   # There is no `set -e`, because a setup script that fails stops the session.
+  [ -d hardkopy ] || exit 0
   v=v26.15.1
   mkdir -p /opt/node26 ~/.local/bin
   curl -fsSL "https://nodejs.org/dist/$v/node-$v-linux-x64.tar.xz" | tar xJ -C /opt/node26 --strip-components=1
@@ -32,9 +34,8 @@
   # Playwright 1.62.0 looks for browser build 1234, and the container has another
   shell=/opt/pw-browsers/chromium_headless_shell
   if [ ! -e $shell-1234 ]; then ln -s $shell-* $shell-1234; fi
-  for dir in hardkopy hardkopy/hardkopy; do
-    if [ -d $dir ]; then (cd $dir && npm ci); fi
-  done
+  (cd hardkopy && npm ci)
+  (cd hardkopy/hardkopy && npm ci)
   exit 0
   ```
 
