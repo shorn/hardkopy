@@ -11,8 +11,8 @@ no server to run, and JavaScript on a page only where that page declares it.
 Why it exists and the intended
 DX: [goal.md](/website/doc/src/page/design/goal/goal.md).
 
-The documentation is a website built with Hardkopy:
-[website/doc/readme.md](./website/doc/readme.md).
+The documentation is at <https://shorn.github.io/hardkopy/>. It is a website
+built with Hardkopy: [website/doc/readme.md](./website/doc/readme.md).
 
 How HK is
 consumed: [hardkopy/doc/consuming-hardkopy.md](./hardkopy/doc/consuming-hardkopy.md).

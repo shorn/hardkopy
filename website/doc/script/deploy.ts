@@ -8,9 +8,9 @@
 
    This uploads nothing itself, so it is safe to run on your own machine.
 
-   It doesn't change the output either, because as far as is known GitHub Pages
-   serves it correctly as it is. If that turns out to be wrong, fix it here and
-   not in Hardkopy, which doesn't know what host a site is for.
+   It doesn't change the output either, because GitHub Pages serves it correctly
+   as it is. A change that only GitHub Pages needs would go here, and not in
+   Hardkopy, which doesn't know what host a site is for.
 
    Run with: node script/deploy.ts */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

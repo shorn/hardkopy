@@ -94,8 +94,9 @@ whatever its content. This list is not settled.
   - Any other URL returns the not-found page, `404.html`, with status 404.
   - A site in a folder has all of this under its prefix: `/hardkopy/` returns
     `index.html`, and `/hardkopy/help` returns `help.html`.
-- That list is what is known so far. It is not complete, and none of it is
-  proven on a real host yet.
+- That list is what is known so far, and it may not be complete. It is proven on
+  one real host, GitHub Pages, which serves this documentation at
+  <https://shorn.github.io/hardkopy/>.
 - What the output does not settle is the owner's decision, such as what a
   URL with a trailing slash returns.
 - Each of these can be made true in one of three places, and the chain as a
@@ -111,6 +112,18 @@ whatever its content. This list is not settled.
   the name `help`.
 - Types: the deploy step sets the type on each object it stores.
 - The not-found page: a CloudFront setting.
+
+### Example: GitHub Pages
+
+- GitHub Pages makes the whole list true with the output as it is. The one setting
+  to change is the repo's Pages source, which has to be "GitHub Actions".
+- The deploy step is a GitHub workflow that builds the site and uploads
+  `out/site/`. This documentation has one to copy:
+  [deploy-doc-site.yml](https://github.com/shorn/hardkopy/blob/main/.github/workflows/deploy-doc-site.yml).
+- A page's URL with a trailing slash, such as `/help/`, returns the not-found page.
+  The name of the page's file, `/help.html`, returns the page.
+- One case is not proven, because this documentation has no such page: a page with
+  other pages below it, which puts `help.html` beside a `help/` folder.
 
 ### Example: Hardkopy's preview
 
