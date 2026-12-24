@@ -21,18 +21,25 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
 
 ## decisions
 
-1. The build adds the prefix, and no deploy step changes the output afterwards. A site
-   already gives the build its address, for `sitemap.xml` and feeds, so links can use
-   the same address. The cost is that the output only works at that address.
+1. The build adds the prefix, and not the deploy. A site already gives the build its
+   address, for `sitemap.xml` and feeds, so links can use the same address. The cost is
+   that the output only works at that address.
 2. The site's address is written in one place, its `site.ts`.
-3. HK never changes a URL that somebody typed, in TSX, markdown or CSS. With the prefix, a typed link to
-   `/hardkopy/help` works, and a typed link to `/help` fails the build. Silently adding
-   the prefix would be magic, and confusing to read. Links that HK works out, from
-   `routeTo` or a relative link in markdown, include the prefix.
+3. HK never changes a URL that somebody typed, in TSX, markdown or CSS. With the
+   prefix, a typed link to `/hardkopy/help` works, and a typed link to `/help` fails the
+   build. Silently adding the prefix would be magic, and confusing to read. Links that
+   HK works out, from `routeTo` or a relative link in markdown, include the prefix.
 4. A route or a redirect in a site's sitemap module is written without the prefix:
    `/old-name`, and not `/hardkopy/old-name`. It says which page is meant within the
    site, and isn't a link. Claude chose this, because the author saw arguments for both.
 5. Publishing is started by hand, and not by a push. The built site isn't committed.
+6. The site has its own deploy script, in `website/doc/`, which the GitHub workflow runs
+   between the build and GitHub's own upload. It refuses to publish a site that is
+   empty or plainly broken, because publishing replaces the whole live site. Anything
+   that only GitHub Pages needs also belongs there, and not in HK.
+7. The deploy script is written in clear stages, like the one for kopi.cloud, HK's first
+   consumer-site: read the arguments, list the files, find every reason not to deploy,
+   and only then act. The author can run it locally without publishing anything.
 
 ## how done is checked
 
@@ -40,6 +47,7 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
 - With the prefix, every page, link and style works in `dev`, in `preview` and on the
   published site. So does the not-found page, and every address in `sitemap.xml`.
 - With the prefix, a typed link to `/help` fails the build.
+- The deploy script refuses an empty output folder, and says why.
 - HK's docs describe what a prefix does.
 
 ## out of scope
@@ -48,8 +56,12 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
 
 ## traps
 
-These go wrong without an error.
+The first is an assumption that nobody has checked. The others go wrong without an
+error.
 
+- GitHub Pages is believed to serve HK's output as it is: `help.html` at `/help`, even
+  when there's also a `help/` folder. If it doesn't, the deploy script has to change the
+  output to suit.
 - HK's code for full addresses drops the prefix: `/help` becomes
   `https://shorn.github.io/help`.
 - A redirect page has its target in a `<meta>` tag as well as in a link, and the link
