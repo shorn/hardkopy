@@ -18,7 +18,8 @@ import { preview } from '#hardkopy/tooling/preview.ts';
 import { buildFixture, buildSite, fixtureRoot, prepareSite, storeOf, workingCopy } from './fixture.ts';
 
 /* The positive control. Without it every refusal below could be passing
-   because nothing builds at all. */
+   because nothing builds at all. It sets no highlight policy, so it also
+   shows that a site without one builds. */
 test('the minimal site builds clean', async () => {
   const root = await buildFixture('minimal');
   const html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
@@ -276,6 +277,15 @@ test.describe('write mode', () => {
     expect(sidecar).toContain('export default src;');
     expect(sidecar).toContain('export declare const url: string;');
   });
+});
+
+/* The defect is in what the test passes and not in the fixture: the prose site
+   has a fenced ts block, and here it gets no highlight policy. */
+test('highlighting code without a highlight policy fails the build', async () => {
+  const assetStore = storeOf(fixtureRoot('prose'));
+  await expect(buildFixture('prose', { assetStore })).rejects.toThrow(
+    /\[prerender] a page highlights "ts" code, but the site sets no highlight policy — pass one to build\(\) and dev\(\)/,
+  );
 });
 
 /* The md side of the dangling refusal: the generated module imports the ref,

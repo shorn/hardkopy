@@ -20,11 +20,6 @@ export const fixtureRoot = (name: string): string => resolve(testDir, 'fixture',
     would. */
 export const storeOf = (root: string): string => resolve(root, 'store');
 
-/** The default policy loads a theme and no grammars: grammars are the
-    expensive part, and only a fixture that highlights should pay for them —
-    by passing its own policy. */
-const noGrammars: HighlightPolicy = { theme: 'github-light', langs: [] };
-
 /** A fixture's stand-ins for the facts a real site keeps in src/site.ts. They
     arrive from the test rather than from a fixture file because the test is
     what stands in for the site's own script/ passing them to the verbs. */
@@ -49,8 +44,8 @@ export async function buildSite(root: string, facts: SiteFacts = {}): Promise<vo
   await prepareSite(root, facts);
   await build({
     root,
-    highlight: facts.highlight ?? noGrammars,
     sitemap: 'src/sitemap.tsx',
+    ...(facts.highlight === undefined ? {} : { highlight: facts.highlight }),
     ...(facts.canonicalBase === undefined ? {} : { canonicalBase: facts.canonicalBase }),
     ...(facts.robots === undefined ? {} : { robots: facts.robots }),
   });

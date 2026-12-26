@@ -36,7 +36,10 @@ export interface BuildOptions {
   /** Absolute path of the site package root — the Vite root; src/, out/ and
       public/ live under it (the layout convention, rules.md). */
   root: string;
-  highlight: HighlightPolicy;
+  /** The theme and languages for highlighting code. Only a site whose components
+      call useHighlight (build-library/highlight.ts) needs this, and its build
+      fails without it. */
+  highlight?: HighlightPolicy;
   /** Root-relative module path of the site's sitemap (no leading slash),
       e.g. 'src/sitemap.tsx' — the module whose default export is the site's
       root declaration. A bootstrap reference: it is a string because it names
@@ -66,10 +69,13 @@ export interface BuildOptions {
 
 /** A policy as the synchronous function prerender needs. codeToHtml is
     synchronous once the createHighlighter await resolves. Disposal is the
-    caller's: build disposes after its one pass, dev keeps one per session. */
+    caller's: build disposes after its one pass, dev keeps one per session.
+    Without a policy the function throws when a page calls it, so a site that
+    highlights nothing never pays for a highlighter. */
 export async function createHighlight(
-  policy: HighlightPolicy,
+  policy: HighlightPolicy | undefined,
 ): Promise<{ highlight: HighlightFn; dispose: () => void }> {
+  if (policy === undefined) return { highlight: refuseToHighlight, dispose: () => {} };
   const highlighter = await createHighlighter({
     themes: [policy.theme],
     langs: [...policy.langs],
@@ -79,6 +85,13 @@ export async function createHighlight(
     dispose: () => highlighter.dispose(),
   };
 }
+
+const refuseToHighlight: HighlightFn = (_code, lang) => {
+  throw new Error(
+    `[prerender] a page highlights "${lang}" code, but the site sets no highlight policy — ` +
+      `pass one to build() and dev(), e.g. highlight: { theme: 'github-light', langs: ['${lang}'] }`,
+  );
+};
 
 export async function build(cfg: BuildOptions): Promise<void> {
   // The host is created BEFORE the bundle (the sitemap declares the packs to

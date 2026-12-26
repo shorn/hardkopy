@@ -82,6 +82,22 @@ Build it when a real feed wants full content.
 - So a sentence that says "the sitemap" is ambiguous. Decide whether the
   Hardkopy concept needs a different name.
 
+# tell a site which Hardkopy commit it uses
+
+- Add a function that a site's scripts can call to get the Hardkopy commit, so
+  that the site can show what it was built with. The version can't say, because
+  it is `0.0.0` for every Hardkopy.
+- Today a site has to pick the commit out of its own `package-lock.json`, so it
+  has to know how npm lays that file out. Sites install Hardkopy from git
+  because Hardkopy says to, so Hardkopy should be what knows this.
+- kopi.cloud does it in `readPinnedHardkopyCommit()`, in the kopi repo's
+  `website/kopi.cloud/script/build.ts`. The new function would replace that.
+- Decide which commit the function returns. `package-lock.json` has the one that
+  the site asked for, and an older one can still be installed
+  ([Site anatomy](/website/doc/src/page/design/site-anatomy/site-anatomy.md)
+  says when). npm's own record, `node_modules/.package-lock.json`, is no better:
+  in that case it names the one asked for too.
+
 # documentation support
 
 What features would hk need in order to publish a documentation site of itself?

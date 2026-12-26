@@ -40,7 +40,6 @@ if (verb === 'preview') {
     root,
     port: Number(port),
     sitemap: 'src/sitemap.tsx',
-    highlight: { theme: 'github-light', langs: [] },
     ...address,
   });
 } else {
