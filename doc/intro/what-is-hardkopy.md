@@ -42,10 +42,10 @@ export const body = () => (
 ```
 
 So if you delete the pricing page, your editor and tsc point at every link like
-this one, and you find the dead links before your visitors do. Your editor can
-jump from a link to the page, too, because it's an import like any other. And if
-you type `/pricng` by hand after all, the build stops and asks if you meant
-`/pricing`.
+this one, and the build stops. You find the dead links before your visitors do.
+Your editor can jump from a link to the page, too, because it's an import like
+any other. And if you type `/pricng` by hand after all, the build stops and asks
+if you meant `/pricing`.
 
 `routeTo` gets the URL from `src/sitemap.tsx`, which is your list of pages. (It
 isn't the `sitemap.xml` that search engines read.)
