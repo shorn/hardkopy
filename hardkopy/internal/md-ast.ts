@@ -98,8 +98,15 @@ export function listLinkRefs(source: string): string[] {
   return collectRefs(source, new Set(['link', 'definition']));
 }
 
-/** Join an md`` template's string parts with indexed sentinels and dedent. */
-export function joinTemplate(strings: readonly string[]): string {
+/** Join an md`` template's string parts with indexed sentinels and dedent. A tag
+    gets undefined for a part that has an escape in it which JavaScript doesn't
+    know, such as the \x of C:\xampp. */
+export function joinTemplate(strings: readonly (string | undefined)[]): string {
+  if (strings.includes(undefined)) {
+    throw new Error(
+      'md template: a backslash in it starts an escape that JavaScript doesn\'t know, like \\x or \\u — write the backslash twice',
+    );
+  }
   let joined = strings[0] ?? '';
   for (let i = 1; i < strings.length; i++) {
     joined += `${S0}${i - 1}${S1}${strings[i]}`;
