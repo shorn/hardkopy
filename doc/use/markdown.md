@@ -147,9 +147,9 @@ export const body = () => md`
 
 (`md` takes the indentation off.)
 
-A link in there has to go to a URL that starts with `/`, or to another website.
-If you link to another page's file, as you would in a `.md` file, the link comes
-out broken, and you don't get an error. Use TSX for a link like that, with
+A link in there has to go to a URL that starts with `/` or `#`, or to another
+website. A link to another page's file comes out broken, and so does an image.
+You don't get an error. Write those in TSX, for example with
 [`routeTo`](./link.md): `${<a href={routeTo(contact)}>ask us</a>}`.
 
 ## Other HTML for links, code and images

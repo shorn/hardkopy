@@ -31,8 +31,8 @@ your site is going to be in a folder, such as `https://acme.github.io/my-site`,
 you'd have to type the folder as well. `routeTo`, and markdown links to a page's
 file, get that right by themselves.
 
-Don't type a URL that starts with a dot in TSX, such as `<a href="./pricing">`.
-Nothing checks it.
+In TSX, start the URL with a `/`. Nothing checks one that doesn't, such as
+`<a href="./pricing">`.
 
 `npm run dev` doesn't notice if you type a URL wrong in TSX. The build does.
 
@@ -41,9 +41,10 @@ shell](./shell.md).
 
 ## To a heading
 
-Every heading in markdown has an id. It's made from the text of the heading, in
-the same way as on GitHub. So `## How refunds work` has the id
-`how-refunds-work`, and this is a link to it on the same page:
+Every heading in markdown has an id. It's made from the text of the heading, as
+on GitHub: in small letters, with dashes for the spaces, and without the
+punctuation. So `## How refunds work` has the id `how-refunds-work`, and this is
+a link to it on the same page:
 
 ```md
 See [how refunds work](#how-refunds-work).

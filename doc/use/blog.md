@@ -3,7 +3,8 @@
 Hardkopy has no blog built in. A post is a page with a date, and you write the
 list of posts yourself.
 
-First, make room for a date and a summary in the metadata, in `src/shell.tsx`:
+First, make room for a date and a summary in the metadata, in `src/shell.tsx`.
+(If there's a `description` in there already, leave that line as it is.)
 
 ```tsx
 export interface Metadata {
@@ -115,8 +116,9 @@ To show the date on the post itself, put this in your shell, above `{body}`:
 
 A feed is a file that feed readers look at, to see if you've written anything
 new. The links in it have to be full addresses, with `https://`. So first add
-the address of your site to `script/site.ts`, as `canonicalBase`.
-([Publishing](./publish.md) shows how.)
+the address of your site to `script/site.ts`, below `sitemap`, as in
+`canonicalBase: 'https://www.example.com',`. ([Publishing](./publish.md) says more
+about that.)
 
 Then add this to the sitemap, next to `pages`:
 

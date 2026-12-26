@@ -139,7 +139,7 @@ This time TypeScript does check the props. But they still travel as JSON, so
 they have to be plain data: strings, numbers, booleans, and arrays and objects
 of those. A date, a function or `children` won't work.
 
-This page now loads React as well. That's 191 kB, or 56 kB compressed. Your
+This page now loads React as well. That's 190 kB, or 60 kB compressed. Your
 other pages still don't load any script.
 
 ([Svelte, Vue and Preact](./other-framework.md) work too.)

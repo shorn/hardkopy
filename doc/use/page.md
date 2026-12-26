@@ -30,8 +30,8 @@ export default {
   ],
 ```
 
-A page that isn't in the list isn't on your site, and neither the build nor tsc
-says so.
+A page that isn't in the list isn't on your site. Nothing tells you, unless
+something links to it.
 
 If you haven't used React before: it's `className`, and not `class`. And if you
 start a new line in your code before or after a tag, there's no space at that

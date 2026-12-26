@@ -27,7 +27,11 @@ the image arrives. In markdown, you can't give an image a size.)
 
 The build copies the image to your site as it is. So if it's a 5 MB photo, make
 it smaller first. The copy gets a new name whenever you change the image, so
-nobody sees an old one.
+nobody sees an old one. (An image of 4 KB or less doesn't get a file. It goes
+into the HTML.)
+
+An image that's on every page, such as a logo, goes next to `src/shell.tsx`, and
+you import it there.
 
 This works for `.png`, `.jpg`, `.jpeg`, `.gif`, `.svg`, `.webp` and `.avif`.
 
@@ -44,9 +48,6 @@ is copied to your site under its own name. So `public/favicon.svg` is at
 `public` is also the place for videos, for files that people download, and for a
 file that some other service asks you to put on your site.
 
-The build checks that a link to one of these files is right. It doesn't check
-the URL in an `<img>` or a `<video>`, so have a look at the page.
-
-If your site is going to be in a folder, such as
-`https://acme.github.io/my-site`, these URLs have to start with that folder.
-[Publishing](./publish.md) has more about that.
+If you link to one of these files with an `<a>`, the build checks that it's
+there. It doesn't do that for other URLs, such as the one of an icon or a video.
+So have a look at the page.

@@ -314,7 +314,8 @@ export default {
 ```
 
 Now your help page is at <http://localhost:5173/help>. If you forget to put a
-page in the list, it isn't on your site, and nothing tells you.
+page in the list, it isn't on your site. Nothing tells you, unless something
+links to it.
 
 When you've just added a stylesheet, a markdown file or an image, your editor
 may say that there's no such file. That goes away as soon as `npm run dev` or

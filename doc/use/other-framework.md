@@ -4,7 +4,7 @@ You write your pages in TSX and markdown, but [the interactive
 parts](./interactive.md) can be made with another framework. One reason to do
 that is the size. With a small Svelte component, a page loads about 33 kB of
 script, before compression. With Vue it's 69 kB, with Preact 14 kB, and with
-React 191 kB.
+React 190 kB.
 
 Every framework has a function that turns a component into HTML without a
 browser, and another one that brings that HTML to life in the browser. Your page

@@ -97,8 +97,9 @@ Then put `hideMenu: true` in the metadata of that page.
 
 Chat programs and social networks get it from the `<head>` of the page. They
 need its full address, with `https://` in front. So first add the address of
-your site to `script/site.ts`, as `canonicalBase`. ([Publishing](./publish.md)
-shows how.)
+your site to `script/site.ts`, below `sitemap`, as in
+`canonicalBase: 'https://www.example.com',`. ([Publishing](./publish.md) says more
+about that.)
 
 Put the picture in `src/cover.png`, and add these to the imports in the shell:
 
