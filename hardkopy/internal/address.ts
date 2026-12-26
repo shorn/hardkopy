@@ -38,22 +38,31 @@ export const withoutPrefix = (path: string, prefix: string): string | undefined 
   path.startsWith(`${prefix}/`) ? path.slice(prefix.length) : undefined;
 
 /** A path as the names in it are written in the source: '/caf%C3%A9' becomes
-    '/café'. A browser escapes every address that it asks for, and a file, a
-    route or an id is never escaped, so a path has to go through here before it
-    is compared with one of those. A path with a broken escape, such as '/100%',
-    has no other form and stays as it is. */
-export function decodePath(path: string): string {
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-}
+    '/café'. A browser escapes every address that it asks for, and the name of a
+    file or a route is never escaped, so a path has to go through here before it
+    is compared with one of those. A '%' that doesn't start an escape, as in
+    '/50%off', stands for itself. */
+export const decodePath = (path: string): string =>
+  path.replace(/(?:%[0-9a-f]{2})+/gi, (escapes) => {
+    try {
+      return decodeURIComponent(escapes);
+    } catch {
+      return escapes;
+    }
+  });
+
+/** The other way round: a path that has names in it, as an address. Only what
+    would end or break the address is escaped, because a browser does the rest. */
+export const encodePath = (path: string): string =>
+  path.replace(/[\s%?#]/g, encodeURIComponent);
 
 /** The rest of a refusal that starts with a path outside the site: what is
     wrong with the path, and what to write instead. */
 export function outsideSite(path: string, prefix: string): string {
-  const inside = path === prefix ? `${prefix}/` : `${prefix}${path}`;
+  const rest = path.startsWith(prefix) ? path.slice(prefix.length) : path;
+  // the home page, without the slash that belongs to its URL
+  const isHome = rest === '' || /^[?#]/.test(rest);
+  const inside = isHome ? `${prefix}/${rest}` : `${prefix}${path}`;
   return `is outside the site, which is at ${prefix}/ — write ${inside}, or a full address if it belongs to another site`;
 }
 

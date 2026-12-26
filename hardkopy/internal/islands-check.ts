@@ -9,7 +9,8 @@
    rule existed as a convention. */
 import type { Pack } from '#hardkopy/declaration/pack.ts';
 
-const CONTAINER_NAME_RE = /data-island="([^"]*)"/g;
+/** In a tag, because highlighted code can have the attribute in its text. */
+const CONTAINER_NAME_RE = /<[a-z][^<>]*\sdata-island="([^"]*)"/g;
 
 export function checkIslands(route: string, html: string, lineage: readonly Pack[]): void {
   const declaredBy = new Map<string, string>();

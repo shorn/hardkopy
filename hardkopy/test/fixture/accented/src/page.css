@@ -1,0 +1,8 @@
+/* The two pictures are over vite's assetsInlineLimit (4096 bytes, vite 8.4.6), so
+   the build emits them, and escapes the space and the brackets in these url()s.
+   The third one is written out here, and has a url() of its own in it. */
+body {
+  background-image:
+    url('./my paper.gif'), url('./hero (1).gif'),
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><rect filter="url(%23blur)"/></svg>');
+}

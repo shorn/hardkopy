@@ -13,7 +13,6 @@
    inside the host instead. */
 import { resolve } from 'node:path';
 import { createHighlighter } from 'shiki';
-import type { Plugin } from 'vite';
 import type { Feed } from '#hardkopy/declaration/feed.ts';
 import { prefixOf } from '#hardkopy/internal/address.ts';
 import { bundlePacks } from '#hardkopy/internal/bundle.ts';
@@ -105,29 +104,18 @@ export async function build(cfg: BuildOptions): Promise<void> {
   const bundleDir = resolve(cfg.root, 'out', 'bundle');
   const siteDir = resolve(cfg.root, 'out', 'site');
 
-  // One image collection per run: the plugin fills it from whichever Vite
-  // instance meets an image module (internal/image-modules.ts), compose
-  // drains it into the artifact.
-  const images: ImageCollection = new Map();
-  const imagePlugin = imageModulesPlugin(cfg.root, images, prefix);
-  const compiled = await compileSite(cfg, prefix, bundleDir, imagePlugin);
-  const { pages, notFound, packs, feeds, routes } = compiled;
-
+  const { packs, ...site } = await compileSite(cfg, prefix, bundleDir);
   await compose({
-    pages,
-    notFound,
+    ...site,
     root: cfg.root,
     bundleDir,
     siteDir,
-    images,
     canonicalBase: cfg.canonicalBase,
     robots: cfg.robots,
-    feeds,
-    routes,
   });
   // A pack that starts nothing has no script, and is its stylesheets.
   const shipped = [...packs.values()].flatMap((r) => (r.script === null ? r.stylesheets : [r.script]));
-  console.log(`\nBuilt ${pages.length} pages. Packs: ${[...new Set(shipped)].join(', ') || 'none'}`);
+  console.log(`\nBuilt ${site.pages.length} pages. Packs: ${[...new Set(shipped)].join(', ') || 'none'}`);
   warnOfDevelopmentScripts(packs);
 }
 
@@ -148,14 +136,20 @@ async function compileSite(
   cfg: BuildOptions,
   prefix: string,
   bundleDir: string,
-  imagePlugin: Plugin,
 ): Promise<{
   pages: RenderedPage[];
   notFound: RenderedPage | null;
   packs: Map<string, ResolvedPack>;
   feeds: readonly Feed[];
   routes: RouteTable<unknown>;
+  images: ImageCollection;
+  isAsset: (file: string) => boolean;
 }> {
+  // One image collection per run: the plugin fills it from whichever Vite
+  // instance meets an image module (internal/image-modules.ts), compose
+  // drains it into the artifact.
+  const images: ImageCollection = new Map();
+  const imagePlugin = imageModulesPlugin(cfg.root, images, prefix);
   const host = await createHost(cfg.root, prefix, 'warn', [imagePlugin]);
   try {
     const sitemap = await loadSitemap(host, cfg.sitemap);
@@ -169,7 +163,15 @@ async function compileSite(
       const opts = { highlight, resolvePack: resolverFor(packs), routes };
       const pages = routes.entries.map((entry) => prerenderPage(sitemap, entry, opts));
       const notFound = prerenderNotFound(sitemap, opts);
-      return { pages, notFound, packs, feeds: sitemap.feeds ?? [], routes };
+      return {
+        pages,
+        notFound,
+        packs,
+        feeds: sitemap.feeds ?? [],
+        routes,
+        images,
+        isAsset: host.config.assetsInclude,
+      };
     } finally {
       dispose();
     }

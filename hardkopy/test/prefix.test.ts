@@ -136,7 +136,10 @@ test.describe('a typed URL without the prefix fails the build', () => {
         `/: ${url} in the ${place} is outside the site, which is at /docs/ — write /docs${url},`,
       );
     }
+    // the home page itself, without its slash
+    expect(refusal).toContain('/: /docs?sent=1 in the action of <form> is outside the site, which is at /docs/ — write /docs/?sent=1,');
     expect(refusal).not.toContain('/etc/hosts');
+    expect(refusal).not.toContain('/api');
   });
 
   /* The same page at the root of a domain, where every one of those is right. */

@@ -6,6 +6,7 @@
 - [heading](/café#crème-brûlée)
 - [folder with a space](<./my notes/>)
 - [folder with a space, escaped](./my%20notes/)
+- [folder with a %](<./50%off now/index.tsx>)
 - [public file with a space](</price list.txt>)
 - [reference][café]
 

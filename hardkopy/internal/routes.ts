@@ -18,12 +18,13 @@
    so one module-level slot set around it cannot be observed half-set. Why not
    React context or a threaded parameter: decisions.md. */
 import { existsSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 import type { Page, Redirect, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import {
   decodePath,
+  encodePath,
   fullAddress,
   outsideSite,
   prefixOf,
@@ -143,11 +144,14 @@ const derivedRoute = (root: string, pagesDir: string | null, dir: string, dirRel
 };
 
 const checkRouteShape = (route: string, at: string): void => {
-  if (!ROUTE_SHAPE.test(route)) {
+  const name = decodePath(route);
+  if (!ROUTE_SHAPE.test(name)) {
     throw new Error(
       `${at}: ${route} is not a route — it has to be '/' or '/segments', with no space, ? or # in it and no slash at the end`,
     );
   }
+  // its file would have the escapes in its name, and no address leads there
+  if (name !== route) throw new Error(`${at}: ${route} has escapes in it — write it as ${name}`);
 };
 
 function checkRedirects(redirects: readonly Redirect[], routes: ReadonlySet<string>): void {
@@ -245,6 +249,13 @@ export function buildRoutes<Metadata>(
     prefix,
   };
 }
+
+/** What to write to get at a file that isn't a page's. `file` is its place in
+    the project. */
+export const adviceForFile = (file: string, prefix: string): string =>
+  file.startsWith('public/')
+    ? `its address on the site is ${prefix}${encodePath(file.slice('public'.length))}`
+    : `put it in public/, and write the address it then has: ${prefix}/${encodePath(basename(file))}`;
 
 /* ---- the leaf-first hint ----------------------------------------------- */
 
@@ -344,8 +355,15 @@ export function hrefForFile(rootRel: string, context: string): string {
   const key = rootRel.replace(/\/$/, '');
   const route = table.byFile.get(key);
   if (route !== undefined) return `${table.prefix}${route}`;
-  const dirRoute = table.byFile.get(normalizePath(dirname(key)));
-  const hint = dirRoute === undefined ? '' : `; its directory is the page at ${dirRoute}`;
+  const isFile = statSync(join(table.root, key), { throwIfNoEntry: false })?.isFile() ?? false;
+  // such as a PDF, and not a file that a page is made of
+  if (isFile && !/\.(?:[cm]?[jt]sx?|md)$/i.test(key)) {
+    throw new Error(
+      `[prerender] ${context}: ${key} is a file and not a page — ${adviceForFile(key, table.prefix)}`,
+    );
+  }
+  const dirRoute = isFile ? table.byFile.get(normalizePath(dirname(key))) : undefined;
+  const hint = dirRoute === undefined ? '' : ` — link its folder, which is the page at ${dirRoute}`;
   throw new Error(`[prerender] ${context}: ${key} is not in the sitemap's list of pages${hint}`);
 }
 

@@ -1,8 +1,9 @@
 /* One deliberate defect, in every place that it can be. Each URL on this page
    starts with `/`, and none has a prefix. That is right for a site at the root of
    its domain, and the test builds this one for https://site.example/docs.
-   internal/link-audit.ts refuses at compose, and lists them all, but not the
-   description, which only looks like a URL. */
+   internal/link-audit.ts refuses at compose, and lists them all, but not two of
+   the <meta> tags. The description only looks like a URL, and the other one is
+   for a script of the site's own. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 
@@ -19,6 +20,7 @@ const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
       <meta property="og:image" content="/share.png" />
       <meta httpEquiv="refresh" content="0;url=/next" />
       <meta name="description" content="/etc/hosts" />
+      <meta name="api-url" content="/api" />
     </head>
     <body>{body}</body>
   </html>
@@ -29,6 +31,7 @@ const Home = () => (
     <img src="/photo.png" srcSet="/photo-large.png 2x" alt="" />
     <video poster="/poster.png" />
     <div style={{ backgroundImage: "url('/paper.png')" }} />
+    <form action="/docs?sent=1" />
     <form action="/send">
       <button formAction="/send-draft">Send as a draft</button>
     </form>

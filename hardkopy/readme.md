@@ -70,7 +70,9 @@ Named for the phase they implement:
   lineage pack, and no name is declared twice), `build-only-check` (no pack
   takes code to the browser that only works in a build), `link-audit` (every
   emitted `<a href>` resolves in the artifact; fragments land on ids; ids are
-  unique; no typed URL lacks the site's prefix)
+  unique; no typed URL lacks the site's prefix; no page has the address of a
+  project file that the site doesn't have), `html` (finds the links and ids in a
+  finished page)
 - content — `md-ast`, `md-transform`, `heading-id` (the ids of markdown
   headings), `image-kind` (the kinds of picture that Hardkopy publishes),
   `image-modules` (image refs as typed modules, filling the per-run collection

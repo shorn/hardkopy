@@ -44,6 +44,9 @@ export interface ComposeInputs {
   /** Every image that a loaded module imports, shown on a page or not: path
       inside the site -> absolute source file (internal/image-modules.ts). */
   images: ReadonlyMap<string, string>;
+  /** Whether an import of a file gives its address, which Vite decides by the
+      name (`config.assetsInclude`). */
+  isAsset: (file: string) => boolean;
   canonicalBase: string | undefined;
   /** robots.txt content (BuildOptions.robots — the reference). */
   robots: string | undefined;
@@ -423,6 +426,7 @@ export async function compose(inputs: ComposeInputs): Promise<void> {
     [...pages, ...(notFound === null ? [] : [notFound])],
     routes,
     new Set(served.map(([path]) => path)),
+    inputs.isAsset,
   );
 
   await rm(siteDir, { recursive: true, force: true });

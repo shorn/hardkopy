@@ -105,7 +105,7 @@ re-derived one by one, not grandfathered.
     the prefix to it, the source would say one thing and the page another
   - serves: the failure contract
   - enforcement: the build refuses a typed URL that lacks the prefix, in
-    markdown (internal/routes.ts) and everywhere else on a page
+    markdown (internal/routes.ts) and in the attributes of a page's elements
     (internal/link-audit.ts)
 
 - inside the typed world, references are never strings; bootstrap strings

@@ -12,19 +12,23 @@
    link found one build at a time is the failure contract on an instalment
    plan.
 
-   Every other '/'-rooted URL on a page, such as an image's src or a form's
-   action, is refused in two cases. Both work in dev and break once the site is
-   published:
+   Every other '/'-rooted URL in an element's attributes, such as an image's src
+   or a form's action, is refused in two cases:
    - it lacks the site's prefix (internal/address.ts)
    - it names a file of the project that the site doesn't have, such as
-     /src/clip.mp4. That is what an import gives for a kind of file that Hardkopy
-     doesn't publish
-   Whether anything else is there is not checked. The host can have it, and for a
-   form's action it usually does. */
+     /src/clip.mp4. That works in dev, and it is what an import gives for a kind
+     of file that Hardkopy doesn't publish. An island's props are searched for
+     these too
+   Whether anything else is there is not checked, because the host can have it. A
+   form's action isn't searched for files of the project either. What answers it is
+   a program on the host, and the author can have that in the project. */
 import { statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { decodePath, outsideSite, withoutPrefix } from '#hardkopy/internal/address.ts';
+import { elementsOf, idsIn, unescapeAttr } from '#hardkopy/internal/html.ts';
+import { imageMime } from '#hardkopy/internal/image-kind.ts';
 import {
+  adviceForFile,
   isExternalRef,
   nearestName,
   nearestRoute,
@@ -33,27 +37,26 @@ import {
 } from '#hardkopy/internal/routes.ts';
 import type { RenderedPage } from '#hardkopy/internal/prerender.tsx';
 
-/* Both patterns demand a literal tag-open context, and that is what keeps a
-   code sample from polluting the audit: react-dom (19.2.7) escapes < > & " '
-   in text AND attribute values, and shiki (4.2.0) escapes highlighted code,
-   so a literal `<a ` or `<x … id="` occurs only at a real element. The href
-   must sit after whitespace, or `data-href="…"` would be read as the link.
-   What this deliberately does not see: attributes an author single-quotes
-   inside dangerouslySetInnerHTML raw HTML — the audit reads the double-quoted
-   form everything React emits. */
+/** A link's address. It must sit after whitespace, or `data-href="…"` would be
+    read as one. */
 const HREF_RE = /<a\s(?:[^<>]*?\s)?href="([^"]*)"/gi;
-const ID_RE = /<[a-z][^<>]*?\sid="([^"]*)"/gi;
 /** An element that has attributes: its name, and the attributes as text. */
 const ELEMENT_RE = /<([a-z][^\s<>/]*)(\s[^<>]*)>/gi;
 /** The attributes that hold a URL. `data` is an <object>'s, and `content` is a
     <meta>'s, which often holds something else (urlsIn). */
 const URL_ATTRIBUTE_RE =
   /\s(src|href|xlink:href|poster|srcset|imagesrcset|style|action|formaction|data|cite|content)="([^"]*)"/gi;
-/** The name of a <meta> whose content is a URL, as og:image is. Any other can
-    have a text that happens to start with a `/`. */
-const URL_META_RE = /\s(?:property|name|itemprop)="(?:[^"]*[:-])?(?:image|url|secure_url|video|audio|player|logo)"/i;
-/** The content of a <meta http-equiv="refresh">, such as `0;url=/next`. */
-const REFRESH_RE = /^\s*\d+\s*[;,]\s*url=["']?([^"']*)/i;
+/** The name of a <meta> whose content is a URL for somebody outside the site, as
+    og:image is. Any other can be for the site's own scripts, or have a text that
+    happens to start with a `/`. */
+const URL_META_RE =
+  /\s(?:property|name|itemprop)="(?:og:url|og:(?:image|video|audio)(?::(?:secure_)?url)?|twitter:(?:image(?::src)?|player)|msapplication-tileimage|image)"/i;
+/** A <meta> that sends the reader on, and its content, such as `0;url=/next`. The
+    `url=` can be left out. */
+const REFRESH_META_RE = /\shttp-equiv="refresh"/i;
+const REFRESH_RE = /^\s*\d+\s*[;,]\s*(?:url\s*=\s*)?["']?([^"']*)/i;
+/** The props of an island, as build-library/island.tsx writes them. */
+const ISLAND_PROPS_RE = /<div class="island" data-island="([^"]*)" data-props="([^"]*)"/g;
 /** One image of a srcset: a URL, and then the size it is for, if it has one. A
     comma ends the image and can also be part of its URL, as in a data: URI, so
     the URL runs to the next space and only a comma at its very end is not in
@@ -62,25 +65,11 @@ const SRCSET_IMAGE_RE = /[\s,]*(\S*[^\s,])(?:,|\s+[^,]*|$)/g;
 /** A url() in a style. */
 const STYLE_URL_RE = /url\(\s*["']?([^"')]*)/g;
 
-/** React attribute-escapes what it emits (react-dom 19.2.7); the audit
-    compares against declared routes, so the five entities come back out
-    first. */
-const unescapeAttr = (value: string): string =>
-  value
-    .replaceAll('&amp;', '&')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#x27;', "'");
-
-const matchAll = (re: RegExp, html: string): string[] =>
-  [...html.matchAll(re)].map((m) => unescapeAttr(m[1] ?? ''));
-
 /** A page's ids, with duplicates reported to `failures` — a duplicate id is
     invalid HTML that silently breaks every fragment link and aria ref to it. */
 function pageIds(page: RenderedPage, failures: string[]): Set<string> {
   const ids = new Set<string>();
-  for (const id of matchAll(ID_RE, page.html)) {
+  for (const id of idsIn(page.html)) {
     if (ids.has(id)) failures.push(`${page.route}: duplicate id "${id}" — ids must be unique within a page`);
     ids.add(id);
   }
@@ -94,8 +83,13 @@ function checkFragment(
   ids: Set<string> | undefined,
   failures: string[],
 ): void {
-  const fragment = decodePath(href.slice(href.indexOf('#') + 1));
-  if (ids === undefined || ids.has(fragment)) return;
+  // what follows `:~:` isn't for the page, but tells the browser what to highlight
+  const written = href.slice(href.indexOf('#') + 1).replace(/:~:.*$/, '');
+  const fragment = decodePath(written);
+  // a browser looks for the id as the address has it first, escapes included
+  if (ids === undefined || ids.has(written) || ids.has(fragment)) return;
+  // the top of the page, which has no id
+  if (fragment === '' || /^top$/i.test(fragment)) return;
   failures.push(
     `${page.route}: link ${href} — ${target} has no id "${fragment}"${nearestName(fragment, ids)}`,
   );
@@ -106,16 +100,16 @@ function checkFragment(
 function checkHref(
   page: RenderedPage,
   href: string,
-  { prefix, routes, redirectFroms }: RouteTable,
+  table: RouteTable,
   served: ReadonlySet<string>,
   idsByRoute: ReadonlyMap<string, Set<string>>,
   ownIds: Set<string>,
   failures: string[],
 ): void {
+  const { prefix, routes, redirectFroms } = table;
   if (href === '' || isExternalRef(href)) return;
   if (href.startsWith('#')) {
-    // bare '#' is the scroll-to-top idiom, not a fragment to look up
-    if (href !== '#') checkFragment(page, href, 'this page', ownIds, failures);
+    checkFragment(page, href, 'this page', ownIds, failures);
     return;
   }
   if (!href.startsWith('/')) return;
@@ -127,7 +121,7 @@ function checkHref(
 
   const inSite = withoutPrefix(urlPath, prefix);
   if (inSite === undefined) {
-    failures.push(`${page.route}: link ${href} ${outsideSite(urlPath, prefix)}`);
+    failures.push(`${page.route}: link ${href} ${outsideSite(href, prefix)}`);
     return;
   }
   const path = decodePath(inSite);
@@ -150,9 +144,10 @@ function checkHref(
     return;
   }
   if (served.has(path)) return;
-  failures.push(
-    `${page.route}: link ${href} matches no declared route or emitted file${nearestRoute(path, routes, prefix)}`,
-  );
+  const problem =
+    problemWithFile(path, table) ??
+    `matches no declared route or emitted file${nearestRoute(path, routes, prefix)}`;
+  failures.push(`${page.route}: link ${href} ${problem}`);
 }
 
 /** The URLs in one attribute: a list of them for srcset and style, the ones that
@@ -167,30 +162,69 @@ function urlsIn(attribute: string, value: string, attributes: string): string[] 
     case 'style':
       return listed(STYLE_URL_RE);
     case 'content': {
-      const refreshTo = REFRESH_RE.exec(value)?.[1];
-      if (refreshTo !== undefined) return [refreshTo];
-      return URL_META_RE.test(attributes) ? [value] : [];
+      if (URL_META_RE.test(attributes)) return [value];
+      const next = REFRESH_META_RE.test(attributes) ? REFRESH_RE.exec(value)?.[1] : undefined;
+      return next === undefined ? [] : [next];
     }
     default:
       return [value];
   }
 }
 
+/** Also false for a path that no file can have, such as one that is too long. */
+const isFile = (path: string): boolean => {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+};
+
+const CODE_RE = /\.(?:[cm]?[jt]sx?|css|less|s[ac]ss|styl)$/i;
+const FONT_RE = /\.(?:woff2?|ttf|otf|eot)$/i;
+
+/** What is wrong with a path that the site doesn't have, if it is the place of a
+    page or a file in the project. Undefined if there is no such thing. */
+function problemWithFile(path: string, { prefix, root, byFile }: RouteTable): string | undefined {
+  // normalize() because a browser never goes above the top with a `..`
+  const file = posix.normalize(path).slice(1);
+  const route = byFile.get(file) ?? (file.endsWith('.md') ? byFile.get(dirname(file)) : undefined);
+  if (route !== undefined) {
+    return `names a page by its place in the project — its address on the site is ${prefix}${route}`;
+  }
+  // Vite's dev URL for a file outside the project starts with /@fs/ (vite 8.4.6)
+  if (!path.startsWith('/@fs/') && !isFile(join(root, file))) return undefined;
+  if (file.startsWith('public/')) {
+    return `names a file by its place in the project — ${adviceForFile(file, prefix)}`;
+  }
+  const problem = "is a file of the project that the built site doesn't have";
+  if (imageMime(file) !== undefined) {
+    return `${problem} — import the picture, without a ?url, and use the address that the import gives`;
+  }
+  if (FONT_RE.test(file)) return `${problem} — a font gets to the browser through a stylesheet in a pack`;
+  if (CODE_RE.test(file)) {
+    return `${problem} — scripts and styles get to the browser through a pack, so import it in one`;
+  }
+  // somebody can upload another folder of the project to the host by itself
+  const otherwise = file.startsWith('src/') ? '' : ', or a full address if the host has the file anyway';
+  return `${problem} — ${adviceForFile(file, prefix)}${otherwise}`;
+}
+
+/** A URL up to its query or its fragment. */
+const withoutQuery = (url: string): string => url.replace(/[?#].*$/s, '');
+
 /** What is wrong with a '/'-rooted URL that isn't a link's, or undefined. */
 function problemWithUrl(
   url: string,
-  { prefix, root, routes }: RouteTable,
+  attribute: string,
+  table: RouteTable,
   served: ReadonlySet<string>,
 ): string | undefined {
-  const inSite = withoutPrefix(url, prefix);
-  if (inSite === undefined) return outsideSite(url, prefix);
-  const path = decodePath(inSite.replace(/[?#].*$/, ''));
-  if (served.has(path) || routes.has(path)) return undefined;
-  // Vite's dev URL for a file outside the project starts with /@fs/ (vite 8.4.6)
-  const isFile =
-    path.startsWith('/@fs/') || statSync(join(root, path), { throwIfNoEntry: false })?.isFile();
-  if (!isFile) return undefined;
-  return `is a file of the project that the built site doesn't have — put it in public/, and write the address it then has: ${prefix}/${basename(path)}`;
+  const inSite = withoutPrefix(withoutQuery(url), table.prefix);
+  if (inSite === undefined) return outsideSite(url, table.prefix);
+  const path = decodePath(inSite);
+  if (served.has(path) || table.routes.has(path) || /^(?:form)?action$/i.test(attribute)) return undefined;
+  return problemWithFile(path, table);
 }
 
 /** Refuses the wrong ones among a page's URLs, but for the href of a link, which
@@ -204,33 +238,76 @@ function checkOtherUrls(
   // One message per URL, naming the last place that has it. React writes a
   // preload <link> of its own above an <img> (react-dom 19.2.7), and the author
   // would look for that link in vain.
-  const placeByUrl = new Map<string, string>();
+  const placeByUrl = new Map<string, { attribute: string; element: string }>();
   for (const [, element = '', attributes = ''] of page.html.matchAll(ELEMENT_RE)) {
     for (const [, attribute = '', value = ''] of attributes.matchAll(URL_ATTRIBUTE_RE)) {
       if (element.toLowerCase() === 'a' && attribute.toLowerCase() === 'href') continue;
       for (const url of urlsIn(attribute, unescapeAttr(value), attributes)) {
-        if (url.startsWith('/') && !isExternalRef(url)) {
-          placeByUrl.set(url, `${attribute} of <${element}>`);
-        }
+        if (url.startsWith('/') && !isExternalRef(url)) placeByUrl.set(url, { attribute, element });
       }
     }
   }
-  for (const [url, place] of placeByUrl) {
-    const problem = problemWithUrl(url, table, served);
-    if (problem !== undefined) failures.push(`${page.route}: ${url} in the ${place} ${problem}`);
+  for (const [url, { attribute, element }] of placeByUrl) {
+    const problem = problemWithUrl(url, attribute, table, served);
+    if (problem !== undefined) {
+      failures.push(`${page.route}: ${url} in the ${attribute} of <${element}> ${problem}`);
+    }
   }
+}
+
+/** Refuses an island whose props have the address of a file that only dev serves.
+    Any other text in them can mean anything, so nothing else is checked, and only
+    the kinds of file that an import gives an address for: an island can have the
+    name of a page's own file, for a link to edit it. */
+function checkIslandProps(
+  page: RenderedPage,
+  table: RouteTable,
+  served: ReadonlySet<string>,
+  isAsset: (file: string) => boolean,
+  failures: string[],
+): void {
+  for (const [, island = '', props = ''] of page.html.matchAll(ISLAND_PROPS_RE)) {
+    for (const text of textsInJson(unescapeAttr(props))) {
+      if (!text.startsWith('/')) continue;
+      const inSite = withoutPrefix(withoutQuery(text), table.prefix);
+      if (inSite === undefined || !isAsset(inSite)) continue;
+      const path = decodePath(inSite);
+      const problem = served.has(path) ? undefined : problemWithFile(path, table);
+      if (problem !== undefined) {
+        failures.push(`${page.route}: ${text} in the props of the island ${island} ${problem}`);
+      }
+    }
+  }
+}
+
+/** Every string in some JSON, however deep. None if it isn't JSON, which is for the
+    browser to complain about (browser/activate.ts). */
+function textsInJson(json: string): string[] {
+  const texts: string[] = [];
+  try {
+    JSON.parse(json, (_key, value: unknown) => {
+      if (typeof value === 'string') texts.push(value);
+      return value;
+    });
+  } catch {
+    return [];
+  }
+  return texts;
 }
 
 /** Audit every page Hardkopy is about to emit (the notFound page included —
     its links break like any other page's). `served` is every file the
     artifact serves beside the routes, as a path inside the site; the pages'
     own .html files, redirect stubs and 404.html are deliberately not in it —
-    none is a thing the site's own links may point at. */
+    none is a thing the site's own links may point at. `isAsset` says whether an
+    import of a file gives its address. */
 export function auditLinks(
-  pages: readonly RenderedPage[],
+  rendered: readonly RenderedPage[],
   table: RouteTable,
   served: ReadonlySet<string>,
+  isAsset: (file: string) => boolean,
 ): void {
+  const pages = rendered.map((page) => ({ ...page, html: elementsOf(page.html) }));
   const failures: string[] = [];
   const idsByRoute = new Map<string, Set<string>>();
   const ids = pages.map((page) => {
@@ -240,10 +317,11 @@ export function auditLinks(
   });
 
   pages.forEach((page, i) => {
-    for (const href of matchAll(HREF_RE, page.html)) {
-      checkHref(page, href, table, served, idsByRoute, ids[i]!, failures);
+    for (const [, href = ''] of page.html.matchAll(HREF_RE)) {
+      checkHref(page, unescapeAttr(href), table, served, idsByRoute, ids[i]!, failures);
     }
     checkOtherUrls(page, table, served, failures);
+    checkIslandProps(page, table, served, isAsset, failures);
   });
 
   if (failures.length > 0) {

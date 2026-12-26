@@ -483,6 +483,31 @@ test('an imported file that the site would lack fails the build', async () => {
       `/: ${url} in the ${place} is a file of the project that the built site doesn't have — put it in public/, and write the address it then has: ${instead}`,
     );
   }
+  expect(refusal).toContain(
+    'write the address it then has: /tour.mp4, or a full address if the host has the file anyway',
+  );
+  expect(refusal).toContain(
+    '/: /public/logo.svg in the src of <img> names a file by its place in the project — its address on the site is /logo.svg',
+  );
+  expect(refusal).toContain(
+    "/: /src/menu.ts in the src of <script> is a file of the project that the built site doesn't have — scripts and styles get to the browser through a pack, so import it in one",
+  );
+  expect(refusal).toContain(
+    "/: link /src/price-list.pdf is a file of the project that the built site doesn't have — put it in public/, and write the address it then has: /price-list.pdf",
+  );
+  expect(refusal).toContain(
+    "/: /src/clip.mp4 in the props of the island Player is a file of the project that the built site doesn't have",
+  );
+  expect(refusal).toContain(
+    '/: link /src/sitemap.tsx names a page by its place in the project — its address on the site is /',
+  );
+  expect(refusal).toContain(
+    "/: /src/team.png in the src of <img> is a file of the project that the built site doesn't have — import the picture",
+  );
+  expect(refusal).toContain('— a font gets to the browser through a stylesheet in a pack');
+  expect(refusal).not.toContain('/api/');
+  expect(refusal).not.toContain('/chart/');
+  expect(refusal).not.toContain('/src/menu.ts in the props');
 });
 
 test('a picture is published only if the site shows it', async () => {
@@ -631,10 +656,12 @@ test('a link is found whether or not its address is escaped', async () => {
     '/café#crème-brûlée',
     '/my-notes', // folder with a space
     '/my-notes', // folder with a space, escaped
+    '/offer', // folder with a %
     '/price list.txt',
     '/café', // reference
     '/café', // typed in TSX
     '/café', // typed in TSX, escaped
+    '/offer#déjà-vu', // id with escapes
   ]);
 });
 
@@ -894,6 +921,18 @@ test('a feed entry linking an undeclared route is refused', async () => {
 test('a derived route is shape-checked like a declared one', async () => {
   await expect(buildFixture('derived-route-shape')).rejects.toThrow(
     `page src/bad name/: /bad name is not a route — it has to be '/' or '/segments', with no space, ? or # in it and no slash at the end`,
+  );
+});
+
+test('a route with escapes in it is refused, saying how to write it', async () => {
+  await expect(buildFixture('escaped-route')).rejects.toThrow(
+    'redirect /caf%C3%A9 -> /: /caf%C3%A9 has escapes in it — write it as /café',
+  );
+});
+
+test('a template with a backslash that takes its text away is refused', async () => {
+  await expect(buildFixture('template-bad-escape')).rejects.toThrow(
+    /md template: a backslash in it starts an escape .* write the backslash twice/,
   );
 });
 
