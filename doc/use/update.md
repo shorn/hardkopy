@@ -90,7 +90,7 @@ With that line, npm 12 still blocks the install scripts of packages that aren't
 under `allowScripts`. But an older npm then runs the scripts of all your
 packages.
 
-Bun and Yarn 1 don't compile Hardkopy either, and say that everything went fine.
-pnpm stops, and tells you what to add to its settings. What you add has the
-commit in it, so you have to change it for every update. Hardkopy is only tested
-with npm.
+Bun and Yarn 1 don't compile Hardkopy either, and Yarn says that everything went
+fine. pnpm stops, and tells you what to add to its settings. What you add has
+the commit in it, so you have to change it for every update. Hardkopy is only
+tested with npm.

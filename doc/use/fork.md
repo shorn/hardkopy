@@ -20,9 +20,10 @@ npm run watch
 
 Leave that running. It compiles Hardkopy each time you save a file.
 
-The code is in there, in another folder that's also called `hardkopy`. The
-functions that your scripts call are in `hardkopy/tooling/`, so you can start
-reading at `dev()` in `hardkopy/tooling/dev.ts`, for example. [How it
+Your copy has another folder in it that's also called `hardkopy`, and all the
+code is in there. The functions that the files in your `script` folder call are
+in `hardkopy/tooling/`. So you can start reading at `dev()` in
+`hardkopy/tooling/dev.ts`, for example. [How it
 works](../maintain/how-it-works.md) helps you find the rest.
 
 In another terminal, in your project, run this:

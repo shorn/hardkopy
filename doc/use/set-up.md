@@ -222,6 +222,9 @@ npm install
 npm run dev
 ```
 
+(If npm stops with the error `EALLOWGIT`, although you have the `.npmrc`, your
+version of npm has a bug. `npm install --global npm` gets you a newer one.)
+
 Open <http://localhost:5173>. Then change the heading and save the file, and the
 browser shows the new one.
 

@@ -20,7 +20,7 @@ Playwright (which runs the tests), and whatever only a test uses.
 
 If Hardkopy needs a package that's only in the inner folder's `package.json`,
 `npm run check` and the tests still pass, because your machine has it. On
-everybody else's, the install fails. So [install your commit in a
+everybody else's machine, the install fails. So [install your commit in a
 site](./make-a-change.md) before you push.
 
 An npm workspace would save you one of the two `npm install`s. But when that was
@@ -29,10 +29,11 @@ tried, everybody who installed Hardkopy got eslint and Playwright as well.
 ## React and Vite
 
 React and Vite belong to the site. They're in `peerDependencies`, with a range
-of versions, and Hardkopy uses the copies that the site has. The versions in the
-top folder's `package-lock.json` are only the ones that you test with. In the
-top folder, these commands run the tests with the newest versions, and then go
-back to the ones in the lock file:
+of versions, and Hardkopy uses the copies that the site has. (In a site that's
+linked to your clone, it uses the clone's Vite.) The versions in the top
+folder's `package-lock.json` are only the ones that you test with. In the top
+folder, these commands run the tests with the newest versions, and then go back
+to the ones in the lock file:
 
 ```
 npm install --no-save vite@latest react@latest react-dom@latest

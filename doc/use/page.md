@@ -201,5 +201,6 @@ this in it, below the text:
 />
 ```
 
-It first asks if there's a page at the other URL. Without that, the script and
-GitHub Pages could send somebody back and forth forever.
+It first asks if there's a page at the other URL. If there's only a folder with
+that name, GitHub Pages puts the slash back, and without the question that would
+go on forever.

@@ -16,17 +16,26 @@ These turned up while testing what the new docs say. Each one was run on `main` 
 - With two packs in one file, the islands of the one that isn't the default export never start.
 - A file in `public/` is replaced if the build writes one of the same name, such as `index.html` or `sitemap.xml`. Only
   `robots.txt` and redirects are checked.
+- A picture on a page that isn't in the list is published anyway, if something imports the page. A blog's draft is like that.
+- A typed URL in a form's `action`, in `<object data>`, in `cite` or in a `<meta>` tag isn't checked, and doesn't stop the build
+  when the site is in a folder and the URL leaves the folder out.
 - If `NODE_ENV` is set to anything but `production`, a site gets React's development version, which is twice the size.
 
 ## Dev and preview
 
 - `preview` crashes on an address that's badly escaped, such as `/%E0%A4%A`. `internal/static-server.ts` decodes it without
   a `try`. `internal/dev-server.ts` has one.
+- `preview` answers 404 for an `.html` file from `public/`, such as one that a search engine asks for. A real host serves it.
 - `preview` also serves files from a folder next to `out/site/` whose name starts with `site`, at `/..%2fsite-old%2fx.txt`.
 - After a change to `vite.config.ts`, dev no longer refreshes pages. `wireLiveReload` in `internal/dev-server.ts` stays
   attached to the file watcher that Vite has replaced.
 - With two dev servers running, the second one doesn't refresh its pages, because both use port 24678.
 - A missing `/asset-root/` image leaves dev stuck on the error until it's restarted.
+
+## Missing
+
+- Headings in markdown have no ids. To link to one, a site has to split its `.md` file around the heading. That's what the user
+  docs say, and it's the part of them that test readers liked least.
 
 ## Messages
 

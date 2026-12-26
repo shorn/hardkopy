@@ -8,7 +8,8 @@ React 191 kB.
 
 Every framework has a function that turns a component into HTML without a
 browser, and another one that brings that HTML to life in the browser. Your page
-calls the first one, and your pack calls the second one.
+calls the first one, and the page's pack calls the second one, just as [with
+React](./interactive.md).
 
 As with React, the props have to be plain data: strings, numbers, booleans, and
 arrays and objects of those. A `<style>` in a Svelte or Vue component works.

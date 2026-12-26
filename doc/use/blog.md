@@ -84,7 +84,8 @@ export const body = () => (
 ```
 
 (The link uses `routeTo(page.src)` and not `route`, so that it's also right
-[when your site is in a folder](./publish.md).)
+[when your site is in a folder of its domain](./publish.md), such as
+`https://acme.github.io/my-site`.)
 
 All of these pages also have to be in `src/sitemap.tsx`, along with the ones
 that you have already:

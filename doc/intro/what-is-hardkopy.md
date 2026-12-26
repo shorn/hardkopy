@@ -41,10 +41,11 @@ export const body = () => (
 );
 ```
 
-So if you delete the pricing page, your editor and tsc point at every link to it,
-and you find the dead links before your visitors do. Your editor can jump from a
-link to the page, too, because it's an import like any other. And if you type
-`/pricng` by hand after all, the build stops and asks if you meant `/pricing`.
+So if you delete the pricing page, your editor and tsc point at every link like
+this one, and you find the dead links before your visitors do. Your editor can
+jump from a link to the page, too, because it's an import like any other. And if
+you type `/pricng` by hand after all, the build stops and asks if you meant
+`/pricing`.
 
 `routeTo` gets the URL from `src/sitemap.tsx`, which is your list of pages. (It
 isn't the `sitemap.xml` that search engines read.)
@@ -103,15 +104,15 @@ that. Hardkopy already has:
 - A `sitemap.xml`, an Atom feed, redirects, a 404 page and syntax highlighting.
 
 You [switch them on](../use/set-up.md) as you need them. Most take a few lines.
-Markdown takes two small files that you copy.
+Markdown takes two small files that you copy from the same page.
 
 ## When to use something else
 
 - The text is written by people who don't program. There's no admin screen, so
   they'd be editing files in your git repo.
 - You want hundreds of pages from one template, such as one for each product.
-  Hardkopy can't do that. Every page in the list needs a folder and a file of its
-  own.
+  Hardkopy isn't made for that. Every page is meant to have a folder and a file
+  of its own.
 - You're writing a big manual. Hardkopy's markdown is basic: it has no tables,
   and you can't link to a heading. There's no search either.
 - You want something ready-made. There are no themes, and you set the project up
@@ -125,7 +126,8 @@ Markdown takes two small files that you copy.
 ## Try it
 
 You need git, and node 26. (Older versions work too, back to 22.18, but npm
-prints a warning.) This takes about half a minute:
+prints a warning. If npm stops with the error `EALLOWGIT`, you need a newer
+npm.) This takes about half a minute:
 
 ```
 git clone https://github.com/shorn/hardkopy
@@ -139,5 +141,5 @@ the comments in the code say what each part is for. Start with
 `src/sitemap.tsx`. When you want a site of your own,
 [set one up](../use/set-up.md).
 
-There are other tools for this, such as Astro.
-[Here's why Shorn wrote another one](./why-i-wrote-it.md).
+There are other tools for this, such as Astro. [Here's why Shorn wrote another
+one](./why-i-wrote-it.md).

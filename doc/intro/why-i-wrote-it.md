@@ -40,7 +40,7 @@ export default {
 ```
 
 I can follow those in my editor, and if I delete the pricing page, tsc shows me
-everything that still uses it.
+every file that still imports it.
 
 A link to a page is made from the same import:
 
@@ -50,9 +50,9 @@ A link to a page is made from the same import:
 
 (Every page exports a `src`, which says what file it's in.)
 
-If you type a URL by hand, such as `/pricing`, the build checks that there's a
-page there. It doesn't check relative ones yet, such as `./pricing`, or links
-that are only put on the page in the browser.
+If you type a link by hand, such as `<a href="/pricing">`, the build checks that
+there's a page there. It doesn't check relative ones yet, such as `./pricing`,
+or links that a script adds to the page in the browser.
 
 I used to think that TSX was one more special language, and dismissed React
 because of it. Then I went looking for a way to do in TypeScript what ScalaTags

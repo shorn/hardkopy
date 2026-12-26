@@ -36,9 +36,10 @@ export const body = () => (
 export { default as pack } from './pack.ts';
 ```
 
-The last line gives the page a pack, which is a file that says what the page
-loads in the browser. This one, `src/page/counter/pack.ts`, has a function with
-the same name as the `Island`:
+The last line gives the page a pack of its own. That's a file like
+`src/pack.ts`, which every page loads, but this one is only for this page. It's
+`src/page/counter/pack.ts`, and it has a function with the same name as the
+`Island`:
 
 ```ts
 import { pack } from 'hardkopy/declaration/pack';

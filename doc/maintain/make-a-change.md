@@ -5,8 +5,8 @@ won't do. The tests run the TypeScript source, and a site runs JavaScript that
 npm compiled from the source. So it can happen that all the tests pass, and no
 site can even install Hardkopy.
 
-If you don't have a site, use the documentation site. It's in the clone, in
-`website/doc`.
+If you don't have a site, [set one up](../use/set-up.md), or use the
+documentation site. It's in the clone, in `website/doc`.
 
 ## Get it running
 
@@ -81,11 +81,14 @@ npm run watch
 ```
 
 It compiles Hardkopy each time that you save a file. In another terminal, run
-`npm run dev` in the site. Then
-[find the code that you need](./how-it-works.md), and change it. What you do to
-see the change depends on where the code is in the inner folder:
+`npm run dev` in the site. (The documentation site is then at
+<http://localhost:5173/hardkopy/>.) Then [find the code that you
+need](./how-it-works.md), and change it. What you do to see the change depends
+on where the code is in the inner folder:
 
-- In `browser/`: nothing. The page reloads by itself.
+- In `browser/`: nothing. The page reloads by itself. (The documentation site
+  uses nothing from `browser/`. You need a site with [something
+  interactive](../use/interactive.md) in it.)
 - In `build-library/`, or in the file `internal/prerender.tsx`: reload the page.
 - Anywhere else: stop `npm run dev`, and start it again.
 
@@ -112,9 +115,9 @@ diff -r out/before out/site
 To see the built site in a browser, run `npm run preview`.
 
 Then run `npm run check` and the tests again, in the top folder. (Without
-Docker, stop `npm run dev` first, because the tests need the same ports.) Some
-mistakes get past the tests, so
-[look up your kind of change](./what-tests-miss.md) too.
+Docker, stop `npm run dev` and `npm run preview` first, because the tests need
+the same ports.) Some mistakes get past the tests, so [look up your kind of
+change](./what-tests-miss.md) too.
 
 ## Install it the way others will
 
@@ -136,10 +139,12 @@ name of the branch. npm 12 needs `--allow-git=all` to install from git. Ignore
 the warning about the install script here too. Whatever the warning says, npm
 has compiled Hardkopy.
 
-`diff` should show the same as it did with the link. If your change is missing,
-it isn't in the commit. The other commands don't tell you, because they work
-with the old code too. If one of them fails, mend your change, commit again, and
-run all of this again.
+`diff` should show the same as it did with the link. (The names and sizes of
+scripts can differ too, if the site's Vite is another version than your clone's.
+A linked site uses the clone's.) If your change is missing, it isn't in the
+commit. The other commands don't tell you, because they work with the old code
+too. If one of them fails, mend your change, commit again, and run all of this
+again.
 
 When you're done, run `npm ci` in the site to get the site's own Hardkopy back.
 Don't rely on `npm install` for that. `npm install` replaces a link, but when
@@ -155,4 +160,5 @@ If you push to `main` of the original Hardkopy, your change is released. There
 are no version numbers, and nothing on GitHub runs the tests. A new site gets
 whatever is on `main` that day, and an older site gets your change when somebody
 updates Hardkopy there. To update the documentation site, run
-`npm run update-hardkopy` in `website/doc`, and commit the lock file.
+`npm run update-hardkopy` in `website/doc`, and commit the lock file. Then start
+the workflow "Deploy the documentation site" on GitHub.

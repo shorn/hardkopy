@@ -1,8 +1,8 @@
 # What the tests don't notice
 
 The tests are good at what a build writes, and at the mistakes that a build
-refuses. Everything on this page has been broken on purpose, and all the tests
-still passed.
+refuses. To see what they miss, each thing on this page was broken on purpose,
+and all the tests still passed.
 
 Read the first part, and then the part about your kind of change. If your kind
 of change isn't here, the tests can still miss a mistake in it. So look at the
@@ -15,10 +15,9 @@ the inner folder.)
 ## Any change
 
 The tests run the TypeScript source. They never use the compiled code in
-`dist/`, or the two files that npm compiles it with, which are the top folder's
-`package.json` and `tsconfig.json`. A site depends on all of those. So commit
-your change, and [install the commit in a site](./make-a-change.md). That's
-where you find out that:
+`dist/`, and they don't notice a mistake in the top folder's `package.json`. A
+site depends on both. So commit your change, and [install the commit in a
+site](./make-a-change.md). That's where you find out that:
 
 - you used a package that's only in the inner folder's `package.json`
 - you made a new folder that sites import from, and forgot to add it to
@@ -66,9 +65,9 @@ says how to open that page.
 - The page's script should be about 190 kB. If it's 390 kB, it has React's
   development version in it. The first line of `build()` prevents that, by
   setting `NODE_ENV` before Vite does.
-- The console should be empty. If it says `hydration recovered`, the HTML from
-  the build wasn't what React expected, and React has made the HTML again. The
-  page still works, so no test fails.
+- The console should only say that there's no `favicon.ico`. If it says
+  `hydration recovered`, the HTML from the build wasn't what React expected, and
+  React has made the HTML again. The page still works, so no test fails.
 
 If you changed `internal/bundle.ts`, look at the styles too, in a site with two
 packs. (A pack is a file in a site that says what a page loads in the browser.)

@@ -4,15 +4,15 @@ All the code is in the `hardkopy` folder inside the folder that you cloned.
 Paths on this page, such as `tooling/build.ts`, start in that inner folder.
 
 Start with the function `build()`, in `tooling/build.ts`. With the details left
-out, this is what it does:
+out, such as most of the arguments, this is what it does:
 
 ```ts
 const host = await createHost();                      // internal/host.ts
 const sitemap = await loadSitemap(host);              // internal/host.ts
 const routes = buildRoutes(sitemap);                  // internal/routes.ts
 const packs = await bundlePacks(sitemap);             // internal/bundle.ts
-const { prerenderPage } = await loadPrerender(host);  // internal/prerender.tsx
-const pages = routes.map((route) => prerenderPage(route, packs));
+const { prerenderPage } = await loadPrerender(host);  // internal/host.ts
+const pages = routes.map((route) => prerenderPage(route, packs));  // internal/prerender.tsx
 await compose(pages);                                 // internal/compose.ts
 ```
 
@@ -62,7 +62,7 @@ A site calls three more functions:
 - `dev()` goes through the steps above for one page at a time, whenever the
   browser asks for a page. It leaves out `bundlePacks()`, because Vite gives the
   browser the source files, and it leaves out `compose()`. So `dev()` doesn't
-  notice a link with a mistyped URL, but a build does. The code is in
+  notice a mistyped URL in a TSX page, but a build does. The code is in
   `internal/dev-server.ts`.
 - `prepare()` runs before `build()` and `dev()`. It writes a small type file for
   each `.md`, `.css` and image, so that tsc knows what an import of that file
@@ -79,6 +79,7 @@ don't, the names of the folders help:
 
 - `tooling/` has the functions that a site's scripts call, and their options.
 - `declaration/` has the types of what a site writes, such as a page or a feed.
+  (`pack.ts` in there also has code that runs in the browser.)
 - `build-library/` has what the pages import, such as `routeTo()`.
 - `browser/` has the code that runs in a visitor's browser. Keep that code
   small.
@@ -88,8 +89,9 @@ Two things aren't where you'd look first. `sitemap.xml`, `robots.txt` and the
 feeds are in `internal/compose.ts`. The `<script>` and `<link>` tags aren't in
 Hardkopy at all, because the site's shell writes them.
 
-Comments in the code name files such as `rules.md` and `goal.md`. Those are
+Comments in the code name other docs. `rules.md`, `goal.md` and the like are
 notes on the design, in `website/doc/src/page/design/` in your clone.
+`doc/code/` and `doc/todo.md` are in the inner folder.
 
 ## Some files are loaded twice
 
@@ -105,9 +107,10 @@ Both node and Vite need `routes.ts`, `entries.ts` (which lists the packs),
 each of these four files in memory, and a variable in one copy has nothing to do
 with the same variable in the other copy. That's why these two things go wrong:
 
-- You have `build()` set a variable at the top of `routes.ts`, and a page read
-  it. The page reads the one in Vite's copy, and `build()` has set the one in
-  node's copy. Pass the value to `prerenderPage()` as an argument instead.
+- You make `build()` set a variable at the top of `routes.ts`, and read the
+  variable in a page. The page reads the one in Vite's copy, and `build()` has
+  set the one in node's copy. Pass the value to `prerenderPage()` as an argument
+  instead.
 - You replace `loadPrerender()` with an ordinary import of `prerender.tsx`,
   because that looks simpler. Then `prerender.tsx` uses node's copy of
   `routes.ts`, and every `routeTo()` in the site fails.
