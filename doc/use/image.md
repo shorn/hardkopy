@@ -29,7 +29,8 @@ The build copies the image to your site as it is. So if it's a 5 MB photo, make
 it smaller first. The copy gets a new name whenever you change the image, so
 nobody sees an old one.
 
-This works for `.png`, `.jpg` and `.gif`. If you have a `.jpeg`, rename it.
+This works for `.png`, `.jpg` and `.gif`, in small letters. If you have a
+`.jpeg` or a `.JPG`, rename it.
 
 ## A logo in SVG, or any other kind of image
 
@@ -41,10 +42,10 @@ TSX page, or in [your shell](./shell.md):
 ```
 
 Don't import an SVG or a WebP. It looks fine in `npm run dev`, but on your
-published site it's a broken image. Your editor and `npm run check` complain
-about the import, and they're right. (If you add `vite/client` to
-`tsconfig.json`, as Vite's docs suggest, they stop complaining, and the image is
-still broken.)
+published site it's a broken image. (An SVG of less than 4 KB does work, until
+somebody makes it bigger.) Your editor and `npm run check` complain about the
+import, and they're right. (If you add `vite/client` to `tsconfig.json`, as
+Vite's docs suggest, they stop complaining, and the image is still broken.)
 
 None of that works in markdown, which only takes a `.png`, `.jpg` or `.gif`. So
 put the `<img>` in the page's `index.tsx`, between two pieces of markdown. It's

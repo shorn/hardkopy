@@ -73,11 +73,12 @@ And `tsconfig.json`:
 }
 ```
 
-That's for your editor and for `npm run check`. The build doesn't read it.
-`allowArbitraryExtensions` and `rootDirs` are there because you're going to
-import stylesheets, markdown and images, and TypeScript doesn't know what those
-are. Hardkopy writes a small type file for each of them in `out/sidecar`, and
-these two settings tell TypeScript to look there.
+That's for your editor and for `npm run check`. The build only takes `jsx` from
+it, and leaves the checking to them. `allowArbitraryExtensions` and `rootDirs`
+are there because you're going to import stylesheets, markdown and images, and
+TypeScript doesn't know what those are. Hardkopy writes a small type file for
+each of them in `out/sidecar`, and these two settings tell TypeScript to look
+there.
 
 There's no `hardkopy` command either. Hardkopy is a few functions, and you call
 them from scripts of your own. The scripts share their settings, in

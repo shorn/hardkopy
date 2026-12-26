@@ -6,8 +6,8 @@ returns the whole document. So what you add there is on every page.
 ## A menu
 
 Here's a `src/shell.tsx` with a menu that shows which page you're on. The new
-parts are the imports of the pages, `menu`, `Menu`, and the line with `<Menu` in
-the body. Put your own pages in the imports and in `menu`:
+parts are the imports of `routeTo` and the pages, `menu`, `Menu`, and the line
+with `<Menu` in the body. Put your own pages in the imports and in `menu`:
 
 ```tsx
 import { routeTo } from 'hardkopy/build-library/route';

@@ -110,5 +110,7 @@ Sass works after `npm install --save-dev sass`. But tsc doesn't know what a
 `.scss` file is, so you also need `"noUncheckedSideEffectImports": false` in the
 `compilerOptions` in `tsconfig.json`.
 
-CSS modules don't work. The elements on the page get the class names, but the
-styles don't get to the browser.
+CSS modules don't work in a page. The elements get the class names, but the
+styles don't get to the browser. In [a React component that runs in the
+browser](./interactive.md) they do work, but `npm run check` complains about the
+import.

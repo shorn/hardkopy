@@ -18,8 +18,8 @@ first.)
 
 It's plain CommonMark, without the things that GitHub adds. So there are no
 tables, no `~~strikethrough~~`, no `- [ ]` task lists and no footnotes. You
-don't get an error for those. The characters that you typed just show up on the
-page.
+usually don't get an error for those. The characters that you typed just show up
+on the page.
 
 - A bare URL isn't a link. Write `<https://example.com>`.
 - There's no front matter. The title and so on are in the page's `index.tsx`.
@@ -119,11 +119,11 @@ from `../../md-vocabulary.tsx`, and write
 themes and languages:
 
 ```
-node -e "import('shiki').then((s) => console.log(Object.keys(s.bundledThemes), Object.keys(s.bundledLanguages)))"
+node -e "import('shiki').then((s) => console.log(Object.keys(s.bundledThemes).join(' ') + '\n\n' + Object.keys(s.bundledLanguages).join(' ')))"
 ```
 
-There can only be one theme. If your site has a dark mode, the colours of the
-code stay the same.
+`highlight` only takes one theme. So if your site has a dark mode, the colours
+of the code stay the same.
 
 ## A bit of markdown in a TSX page
 
@@ -162,5 +162,5 @@ For images, add an `image` function there, next to `link`:
   image: ({ src, alt, title }) => <img src={src} alt={alt} title={title} loading="lazy" />,
 ```
 
-You can't change the HTML for anything else, such as headings and lists. Those
-are plain `<h2>` and `<ul>`, for [your styles](./style.md) to deal with.
+There's no function for anything else, such as headings and lists. Those are
+plain `<h2>` and `<ul>`, for [your styles](./style.md) to deal with.

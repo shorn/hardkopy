@@ -67,9 +67,9 @@ here](./shell.md).
 ## To a heading
 
 You can only link to something that has an id. In TSX, you can give a heading an
-id, but in markdown you can't. So a heading that you want to link to has to be
-in the page's `index.tsx`, and the markdown before and after it goes in two
-files. If your help page has a heading "Refunds", replace `help.md` with
+id, but markdown has no way to do that. So a heading that you want to link to
+has to be in the page's `index.tsx`, and the markdown before and after it goes
+in two files. If your help page has a heading "Refunds", replace `help.md` with
 `start.md` and `refunds.md`, and write this in `src/page/help/index.tsx`:
 
 ```tsx

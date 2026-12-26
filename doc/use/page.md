@@ -128,12 +128,14 @@ warning about it, and the build doesn't.
 
 A page is ordinary TypeScript that runs in node when you build your site. So it
 can read a file, or fetch something. `body` can't be async, so do your waiting
-at the top of the file:
+at the top of the file. This page shows the version number from a file
+`release.json`, which is next to `package.json` and has `{ "version": "1.4.0" }`
+in it:
 
 ```tsx
 import { readFile } from 'node:fs/promises';
 
-const { version } = JSON.parse(await readFile('package.json', 'utf8')) as { version: string };
+const { version } = JSON.parse(await readFile('release.json', 'utf8')) as { version: string };
 
 export const src = import.meta;
 
@@ -188,9 +190,16 @@ this in it, below the text:
 ```tsx
 <script
   dangerouslySetInnerHTML={{
-    __html: `if (location.pathname.endsWith('/')) {
-      location.replace(location.pathname.slice(0, -1) + location.search + location.hash);
-    }`,
+    __html: `
+      if (location.pathname.endsWith('/')) {
+        const url = location.pathname.replace(/[/]+/g, '/').slice(0, -1);
+        fetch(url, { method: 'HEAD' }).then((answer) => {
+          if (answer.ok) location.replace(url + location.search + location.hash);
+        });
+      }`,
   }}
 />
 ```
+
+It first asks if there's a page at the other URL. Without that, the script and
+GitHub Pages could send somebody back and forth forever.
