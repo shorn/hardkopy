@@ -77,8 +77,8 @@ re-derived one by one, not grandfathered.
     in one module would share one graph and one URL, silently merging what
     ships
   - serves: "a page ships only its lineage's declared packs"
-  - enforcement: bundle fails a module whose default export is not its own
-    pack
+  - enforcement: a pack that isn't its module's default export is refused as
+    the sitemap loads (internal/host.ts), at build and in dev
 
 - every page is a directory, and a directory is one page's identity: the
   page module exports the same line everywhere — `export const src =

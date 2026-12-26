@@ -32,6 +32,22 @@ test('a dangling css url() fails the build', async () => {
   );
 });
 
+test("a pack that isn't its file's default export fails the build", async () => {
+  await expect(buildFixture('two-packs-in-one-file')).rejects.toThrow(
+    /a pack in src\/pack\.ts is not that file's default export, so its islands would never start/,
+  );
+});
+
+/* The whole way there, because the import to change is in the middle of it. */
+test('a pack with build-only code fails the build, naming every file on the way', async () => {
+  await expect(buildFixture('build-only-in-pack')).rejects.toThrow(
+    'src/pack.ts takes code to the browser that only works while the site is being built: ' +
+      'src/pack.ts → src/Widget.tsx → src/about/index.tsx → src/about/about.md → ' +
+      'src/md-vocabulary.tsx → #hardkopy/build-library/markdown.ts — ' +
+      'use it in the page, and give the island the result as a prop',
+  );
+});
+
 test('an island name two lineage packs declare fails the build', async () => {
   await expect(buildFixture('duplicate-island-name')).rejects.toThrow(
     /\[prerender] \/: island "Widget" is declared by two packs in this page's lineage/,

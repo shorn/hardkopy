@@ -14,6 +14,7 @@
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build as viteBuild, type Plugin } from 'vite';
+import { buildOnlyCheckPlugin } from '#hardkopy/internal/build-only-check.ts';
 import { assertCssRefsResolve } from '#hardkopy/internal/css-refs.ts';
 import { packEntryPlugin, type PackEntry } from '#hardkopy/internal/entries.ts';
 import type { ResolvedPack } from '#hardkopy/internal/prerender.tsx';
@@ -44,7 +45,7 @@ export async function bundlePacks(
     // host has the same one (internal/host.ts).
     base: `${prefix}/`,
     logLevel: 'warn',
-    plugins: [packEntryPlugin(root), ...plugins],
+    plugins: [packEntryPlugin(root), buildOnlyCheckPlugin(root), ...plugins],
     // Always the consumer-project's own React. A consumer-project that links to a
     // local Hardkopy folder can also reach the copy of React installed in that
     // folder, and React breaks when one page mixes two copies.

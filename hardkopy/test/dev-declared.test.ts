@@ -1,9 +1,10 @@
 /* Dev serves the declared fallbacks the artifact would — the notFound page
    for an unknown route (status 404, real page body), a redirect's stub for a
-   retired URL — and re-checks an md link when its target file moves. All
-   visible only from a running dev server (doc/code/testing.md). The first two
-   edit nothing, so their committed fixtures are driven in place; the rename
-   test edits source and drives a workingCopy.
+   retired URL — re-checks an md link when its target file moves, and shows what
+   is wrong with a pack that the build would refuse. All visible only from a
+   running dev server (doc/code/testing.md). Only the rename test edits source,
+   so it drives a workingCopy, and the others drive their committed fixtures in
+   place.
 
    One server at a time: the file's fixtures share the fixed dev port, so
    each describe owns its server's whole lifecycle. */
@@ -55,6 +56,20 @@ test.describe('declared redirects', () => {
     expect(html).toContain('<meta http-equiv="refresh" content="0;url=/new-place">');
     expect(html).toContain('<a href="/new-place">');
   });
+});
+
+/* The page itself renders, and it's the browser that asks for the pack. So the
+   refusal has to get from there to the overlay. */
+test('a pack with build-only code shows why its islands are dead', async ({ page }) => {
+  const server = await startDev(fixtureRoot('build-only-in-pack'));
+  try {
+    await page.goto(`${server.url}/`);
+    await expect(page.locator('vite-error-overlay')).toContainText(
+      'src/pack.ts takes code to the browser that only works while the site is being built',
+    );
+  } finally {
+    await server.stop();
+  }
 });
 
 /** Two writes to one path inside about 50ms reach the watcher as one event

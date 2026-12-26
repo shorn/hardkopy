@@ -81,13 +81,18 @@ export function lineagePacks<Metadata>(
   return lineage;
 }
 
-/** Every pack the site declares — the bundle phase's inputs. Deduped: several
-    pages may reference one pack module. */
+/** Every pack slot that the site fills, in declaration order. */
+export const declaredPacks = <Metadata>(sitemap: Sitemap<Metadata>): Pack[] =>
+  [sitemap.pack, ...sitemap.pages.map((page) => page.pack), sitemap.notFound?.pack].filter(
+    (p) => p !== undefined,
+  );
+
+/** The site's packs, each once — the bundle phase's inputs. Several pages may
+    reference one pack module. */
 export function listPacks<Metadata>(sitemap: Sitemap<Metadata>): Pack[] {
   const packs: Pack[] = [];
-  const declared = [sitemap.pack, ...sitemap.pages.map((page) => page.pack), sitemap.notFound?.pack];
-  for (const p of declared) {
-    if (p && !packs.some((seen) => seen.url === p.url)) packs.push(p);
+  for (const p of declaredPacks(sitemap)) {
+    if (!packs.some((seen) => seen.url === p.url)) packs.push(p);
   }
   return packs;
 }

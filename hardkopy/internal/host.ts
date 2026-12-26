@@ -9,10 +9,12 @@
    `ssrLoadModule` is Vite's name for the mechanism, not a claim about the
    output — the artifact needs no server. */
 import type { Server } from 'node:http';
+import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, normalizePath, type LogLevel, type Plugin, type ViteDevServer } from 'vite';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { packEntryPlugin } from '#hardkopy/internal/entries.ts';
+import { buildOnlyCheckPlugin } from '#hardkopy/internal/build-only-check.ts';
+import { declaredPacks, packEntryPlugin } from '#hardkopy/internal/entries.ts';
 import type { prerenderNotFound, prerenderPage } from '#hardkopy/internal/prerender.tsx';
 
 /** The prerender module's surface, as the host hands it back. */
@@ -57,13 +59,14 @@ export function createHost(
     // dev serves the synthesized pack entries from the same plugin the bundle
     // uses, so a page's <script> url means the same thing in both; callers
     // append per-run plugins (the image collection) the same way
-    plugins: [packEntryPlugin(root), ...plugins],
+    plugins: [packEntryPlugin(root), buildOnlyCheckPlugin(root), ...plugins],
   });
 }
 
-/** Load a site's sitemap module and check its default export is one. The cast
-    is unchecked — this guard is the diagnostic tsc can no longer give across
-    the host, so it names what the module must export. */
+/** Load a site's sitemap module and check its default export is one, and that
+    each pack it names is one that the browser can start. The cast is unchecked —
+    this guard is the diagnostic tsc can no longer give across the host, so it
+    names what the module must export. */
 export async function loadSitemap(
   host: ViteDevServer,
   sitemapPath: string,
@@ -75,7 +78,25 @@ export async function loadSitemap(
       `/${sitemapPath} must default-export a Sitemap: { pages, shell } (hardkopy/declaration/sitemap.ts)`,
     );
   }
+  await checkPackExports(host, sitemap);
   return sitemap;
+}
+
+/** Refuses a pack that isn't its module's default export. The entry that starts
+    a pack imports the default one (internal/entries.ts), so the islands of any
+    other would never start, and nothing would say so. */
+async function checkPackExports(host: ViteDevServer, sitemap: Sitemap<unknown>): Promise<void> {
+  for (const pack of declaredPacks(sitemap)) {
+    // one that isn't a file is packEntry's to refuse
+    if (!/^file:/.test(pack.url)) continue;
+    const file = fileURLToPath(pack.url);
+    const mod = (await host.ssrLoadModule(normalizePath(file))) as { default?: unknown };
+    if (mod.default === pack) continue;
+    const shown = normalizePath(relative(host.config.root, file));
+    throw new Error(
+      `a pack in ${shown} is not that file's default export, so its islands would never start — a file holds one pack: export default pack(import.meta, …)`,
+    );
+  }
 }
 
 export async function loadPrerender(host: ViteDevServer): Promise<PrerenderModule> {

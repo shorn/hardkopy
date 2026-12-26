@@ -32,6 +32,7 @@ generate:
    renders), then compile every declared pack into `out/bundle/`
    - synthesize the browser entry of each pack that declares islands
    - bundle each pack's import graph: hashed output, shared chunks split
+   - refuse a pack whose graph reaches code that only works in a build
    - audit css `url()` refs: dangling is fatal
 5. prerender — render every page in the sitemap through the shell to
    complete HTML, the declared notFound page included
@@ -139,8 +140,15 @@ and importer instead).
   ([Website lifecycle](../website-lifecycle/)) — fatal, and the message gives
   the URL to write instead. `[prerender]` refuses it in a markdown link, naming
   the `.md` file. `[compose]` refuses it everywhere else on a page, in the same
-  refusal as a dangling href: in a link, and in the `src`, `href`, `srcset`,
-  `poster` or `style` of any element
+  refusal as a dangling href: in a link, and in any other attribute that holds
+  a URL, such as an image's `src` or a form's `action`
+- import of a file that isn't a picture, such as a video — dev serves it from
+  the project, and the site doesn't have it. `[compose]` refuses the page that
+  shows it, and says to put the file in `public/`
+- build-only code in a pack — `routeTo` and markdown need the list of the site's
+  pages, which a browser doesn't have, and one import of them stops every island
+  in the pack. Fatal in the bundle and on dev's overlay, naming the files from
+  the pack to the import
 - misdeclared page identity or route — fatal as the route table resolves,
   before any page renders (and on dev's first request): a page without its
   `src`, two pages claiming one directory, colliding routes, a routeless
