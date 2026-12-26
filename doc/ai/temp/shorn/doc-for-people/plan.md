@@ -1,76 +1,82 @@
-# plan: Hardkopy's docs
+# plan: documentation for people
 
-New docs for people, as plain Markdown files. They get turned into websites and other things
-later, so none of this is about layout. The current pages were written for Claude, and stay as
-they are for now.
+Hardkopy's current docs were written for Claude. This is the plan for new ones, written for
+people.
 
-Each folder is for one kind of reader.
+- The author says when to start, and isn't around after that, so nothing waits for them.
+  Whatever only they can answer goes in one short list, which they get at the end.
+- `/doc/ai/skill/plan-writing/skill.md` says how to act on a plan.
 
-`doc/intro/` is for somebody who has never heard of Hardkopy, and sells it to them.
+## the goal
 
-- `home.md`: what it is, who it's for, and why they'd want it.
-- `example.md`: hello-world, the HTML it makes, and the error you get when you delete a page
-  that something links to.
-- `why.md`: the author's philosophy, written from the author talking about it.
-- `alternative.md`: when Astro or Next.js is the better choice, and what Hardkopy doesn't have.
+Three sets of docs, each for one kind of reader, as plain Markdown under `doc/`. Which files
+there are, and what goes in each, is up to the session that writes them.
 
-`doc/use/` is for somebody building a site with it.
+- `intro/` is for somebody who has never heard of Hardkopy.
+  - It sells Hardkopy to them, honestly. It has the content of a landing page, and the
+    philosophy: why Hardkopy exists, and why it's the way it is.
+  - Afterwards, they can say what Hardkopy is, and why they would or wouldn't use it.
+- `use/` is for somebody building a site with Hardkopy.
+  - It covers getting set up, everyday work on a site, putting the site online, and how a
+    project depends on Hardkopy through git: installing it, updating it and forking it.
+  - Afterwards, they can do all of that without reading Hardkopy's source.
+- `maintain/` is for somebody changing Hardkopy itself. That's the author after some months
+  away, or somebody who forked it.
+  - Afterwards, they can find the code they need, change it without breaking anything, and see
+    the change in a real site.
 
-- `set-up.md`: a walkthrough from an empty folder to a running site.
-- `develop/`: a short file for each job, such as adding a page, writing in markdown, links,
-  images, styles and interactive parts.
-- `dependency/`: installing Hardkopy from git, updating it, using a fork, and what the npm
-  settings are for.
-- `publish/`: what a host has to do, with GitHub Pages and S3 as examples.
+## decisions
 
-`doc/maintain/` is for somebody working on Hardkopy itself.
+1. Quality matters, and quantity doesn't. This is the least documentation that meets the goal.
+2. The readers are people who don't know the project, and not LLMs.
+3. Only the content matters for now. It gets turned into websites and other things later. If
+   the content needs a certain layout, a note to the author says so.
+4. All the content comes out first, however badly it reads. An LLM can't write something and
+   judge whether it's readable at the same time. So the judging comes later, and whoever does
+   it didn't write the text. The passes after the first one are up to the session.
+5. Sub-agents are fine, and so are as many rounds as it takes. Cost is no reason to stop.
+6. The current docs stay as they are.
+7. The `doc-writing-style` skill assumes a reader who has this repo open, and asks for bullets.
+   Those two rules only suit `maintain/`. Claude chose this, and the author hasn't confirmed it.
 
-- `set-up.md`: clone it, test it, and try a change in a real site.
-- `how-it-works.md`: what happens in a build, and which file does each part.
-- `must-not-break.md`: rules that a change can break without a test failing, and the reason for
-  each.
-- `already-tried.md`: ideas that were dropped, so nobody repeats them.
+## how done is checked
 
-## how it gets done
+A fresh session, here, knows nothing except what it's given.
 
-An LLM can't write something and judge whether it's readable at the same time. So each folder
-goes through separate passes, starting with `intro/`.
+- With only `intro/`, a fresh session says what Hardkopy is, who it's for and who should use
+  something else, and gets it right.
+- With only `use/` and an empty folder, a fresh session ends up with a working site.
+- With only `maintain/` and a new clone, a fresh session changes something in Hardkopy, passes
+  the tests, and sees the change in a site.
+- Every command, code sample and error message in the docs has been run or seen.
+- A fresh session gets samples of the new docs, the current docs,
+  [hello-world](/website/example/hello-world/) and
+  [island-type-checking.md](/hardkopy/doc/island-type-checking.md), without being told which is
+  which. It puts the new docs with the last two.
 
-1. Content. Everything useful goes down as rough notes, from the code, the current pages and the
-   author. The only questions are what's wrong and what's missing. Every command and error is
-   seen by running it.
-2. Reading. A separate session, which hasn't seen any of the writing, reads it as the folder's
-   reader. It says where it got lost or bored, and changes nothing.
-3. Rewriting. The structure comes first and the sentences after that, because polishing a
-   sentence that gets cut is a waste. The writer works from the notes and from what the reader
-   said. They don't open the current pages, because the style of those would come back.
+## traps
 
-Passes 2 and 3 repeat until the reader has nothing left to say, and then the author reads it.
-What the author changes becomes a rule for the next folder.
+- An LLM will call a text readable when a person can't get through it. Claude has no trouble
+  with the current docs, and the author finds them very hard to read. So ask a reader what's
+  wrong with a text, and not whether it's good.
+- The style of the current docs is catching. They're a good source of facts, but text that's
+  written with them open comes out like them.
+- An LLM makes up opinions that sound good. The philosophy is the author's, so it has to come
+  from what they've said. Most of that is in `alternatives.md` and under `doc/ai/temp/shorn/`.
+- People turn a text down for its length, without reading it. The author did that to the first
+  version of this plan.
+- The current docs are wrong in places. Site anatomy says that the menu is the only interactive
+  part of kopi.cloud, for example, and that's out of date.
+- The kopi repo is private, so the docs can't send a reader there. The kopi.cloud website is
+  public.
+- Being able to fork Hardkopy is a big reason for installing it from git, and nobody is known to
+  have tried it.
+- Some mistakes in a site still build, so only the docs can warn about them: a page that isn't
+  in the sitemap, a stylesheet that the shell doesn't link to, a type error, a mistyped relative
+  link in TSX, and markdown that Hardkopy doesn't support.
 
-The author isn't sure yet about passes 2 and 3. `intro/` is small, so it's a cheap place to find
-out whether they work.
+## out of scope
 
-## home.md
-
-This is the content of the landing page, and of the readme. Where the layout matters, a note to
-the author says so, such as "show the code beside the HTML it makes".
-
-The reader is a TypeScript programmer who followed a link. The content has to cover:
-
-1. What Hardkopy is: you write a website as a normal TypeScript program, and it turns that into
-   plain HTML files. It's for programmers who need a website, and don't want to learn a web
-   framework to get one.
-2. The code: a page and the sitemap from hello-world, and the HTML that comes out.
-3. Why they'd want it: delete a page, and the compiler points at the links to it. Their website
-   gets checked like the rest of their code. This is what sells Hardkopy.
-4. What they won't have to deal with: a template language, an editor plugin, a server, or
-   JavaScript they didn't ask for.
-5. The catch: they need to know TypeScript and npm already, there are no themes, one person makes
-   it, and it's the wrong tool for a web app.
-6. Where to go next: trying hello-world, which takes about a minute.
-
-It leaves out how Hardkopy works inside, the pun in the name, and Kopi.
-
-It's done when a programmer who has never heard of Hardkopy can read it once, and say what it is
-and why they would or wouldn't use it.
+- Websites and layout.
+- Changes to Hardkopy. If one would make the docs simpler, it goes on the list for the author.
+- Teaching TypeScript, npm or Vite.
