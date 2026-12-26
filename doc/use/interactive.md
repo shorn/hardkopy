@@ -182,23 +182,25 @@ your visitors. That's an ordinary `<script>` in the shell:
 
 ## When it doesn't work
 
-- The build says `document is not defined`. That's because your pack uses
-  `document` outside of your functions. The build runs your pack too, and
-  there's no `document` or `window` there. In a React component, only use them
-  in `useEffect`, or when something is clicked.
+- The build says `document is not defined`, or it stops at `window` or
+  `localStorage`. That's because the build runs your pack and your React
+  components too, and none of those exist there. Only use them inside your
+  functions. In a React component, only use them in `useEffect`, or when
+  something is clicked.
 - A script works in `npm run dev`, but your published site doesn't load it.
   That's because your pack imports the script, but has no functions. From a pack
   like that, the build only takes the stylesheets. Put the code in a function,
-  such as `Counter` above.
+  such as `Counter` above, and put an `Island` with the same name on the page.
 - A page with one small function loads 200 kB. That's because its pack imports
-  something from the page's `index.tsx`, or from another page. Those files need
-  React, so all of React comes along. Put what they share in a file of its own.
+  something from a page's `index.tsx`, and that can bring all of React along.
+  Put what they share in a file of its own.
 - A React part shows up, and disappears again. That's because one of its props
   isn't plain data.
 - The browser's console says `hydration recovered`. That's because a React part
   looks different in the browser from what the build made. That happens when it
-  shows the time, a random number, or something from `localStorage`. Start with
-  a fixed value, and change it in `useEffect`.
-- The build warns you about `node:path`, and a React part does nothing. That's
-  because the part uses `routeTo` or markdown. Those only work when you build.
-  Call `routeTo` in the page, and pass the URL as a prop.
+  shows the time, or a random number. Start with a fixed value, and change it in
+  `useEffect`.
+- The build warns you about `node:path`, and your function or your React part
+  does nothing. That's because it uses `routeTo` or markdown, or imports a page
+  that does. Those only work when you build. Call `routeTo` in the page, and
+  pass the URL in the `props`.

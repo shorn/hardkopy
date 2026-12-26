@@ -5,7 +5,8 @@ prints a warning.)
 
 There's no command that makes a project for you, and the hello-world example in
 the repo is too small to start from. You copy fourteen small files into an empty
-folder instead, and most of them you won't open again.
+folder instead, and two more if you want markdown. Most of them you won't open
+again.
 
 ## The home page
 

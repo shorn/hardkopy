@@ -35,7 +35,7 @@ export { default as body } from './first-post.md';
 ```
 
 (Write `satisfies` here, and not `metadata: Metadata`. Then TypeScript knows
-that this page has a date, and the feed further down needs one.)
+that this post has a date and a description. The feed further down needs both.)
 
 The text is beside it, in `first-post.md`:
 
@@ -149,7 +149,7 @@ And add this to the `<head>` in your shell, so that feed readers find it:
 
 The feed has the title, the date and the summary of each post, and a link to it.
 Hardkopy puts the address of your site in front of the `link`. You can't put the
-whole post in.
+HTML of the whole post in.
 
 Only the build makes the feed. So it isn't there in `npm run dev`, but it is in
 `npm run preview`.
@@ -157,20 +157,23 @@ Only the build makes the feed. So it isn't there in `npm run dev`, but it is in
 ## A post that isn't finished
 
 You can keep a post out of the published site, and still see it in
-`npm run dev`. The build sets `NODE_ENV` to `production`, so `src/posts.ts` can
-look at that:
+`npm run dev`. The build sets `NODE_ENV` to `production`, unless you've set it
+to something else yourself. So `src/posts.ts` can look at that:
 
 ```ts
 import * as firstPost from './page/blog/first-post/index.tsx';
 import * as secondPost from './page/blog/second-post/index.tsx';
-import * as thirdPost from './page/blog/third-post/index.tsx';
 
 const isBuild = process.env['NODE_ENV'] === 'production';
-const drafts = [{ route: '/blog/third-post', page: thirdPost }];
+
+// With import(), the build never loads these posts. Otherwise it would publish their pictures.
+const drafts = isBuild
+  ? []
+  : [{ route: '/blog/third-post', page: await import('./page/blog/third-post/index.tsx') }];
 
 /** The blog posts, newest first. */
 export const posts = [
-  ...(isBuild ? [] : drafts),
+  ...drafts,
   { route: '/blog/second-post', page: secondPost },
   { route: '/blog/first-post', page: firstPost },
 ];

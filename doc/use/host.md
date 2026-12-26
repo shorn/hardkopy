@@ -42,6 +42,7 @@ location / {
 rewrite ^(.+)/$ $1 permanent;
 
 # A file in here gets a new name whenever it changes, so browsers can keep it for a year.
+# (So don't put a folder named assets in public.)
 location /assets/ {
     add_header Cache-Control "public, max-age=31536000, immutable";
 }
@@ -88,7 +89,7 @@ RewriteRule ^(.+)/$ /$1 [R=301,L]
 
 # /pricing is the file pricing.html
 RewriteCond %{REQUEST_FILENAME}.html -f
-RewriteRule ^(.+[^/])$ $1.html [L]
+RewriteRule ^(.*[^/])$ $1.html [L]
 ```
 
 It only works if the server has `mod_rewrite` and allows `.htaccess` files.
@@ -146,7 +147,8 @@ aws cloudfront create-invalidation --distribution-id E123EXAMPLE --paths "/*"
 don't keep other files in there. The last command makes CloudFront forget its
 copies. Otherwise it goes on sending the old ones for a day.
 
-The CloudFront function takes every URL with a dot in it for a file. So a page
-such as `/version-1.26` isn't found. And at `/pricing/`, with a slash at the
-end, people see your not-found page. If you have old links like that, [the
-not-found page can send them to the right place](./page.md).
+If the last part of a URL has a dot in it, the CloudFront function takes it for
+a file. So a page such as `/version-1.26` isn't found, and neither is a file
+with no dot in its name. And at `/pricing/`, with a slash at the end, people see
+your not-found page. If you have old links like that, [the not-found page can
+send them to the right place](./page.md).

@@ -30,9 +30,9 @@ search engines, and you can have [a feed](./blog.md).
 
 Now run `npm run check`, and then `npm run preview`, which builds your site
 again. The site is at <http://localhost:4173/my-site/> this time, so you see it
-the way your visitors will. If you typed a URL in one of your pages, such as
-`/pricing`, the build stops, and tells you what to write instead. There's more
-about that further down.
+the way your visitors will. If you typed a link to one of your pages, such as
+`<a href="/pricing">`, the build stops, and tells you what to write instead.
+There's more about that further down.
 
 ## GitHub Pages
 
@@ -71,6 +71,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: out/site
+          include-hidden-files: true
 
   publish:
     needs: build
@@ -120,8 +121,10 @@ and `/` if you ever move the site to a domain of its own:
 <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} />
 ```
 
-The build doesn't check your own browser code. So if you use a URL there, write
-it like this too, as in ``fetch(`${import.meta.env.BASE_URL}price.json`)``.
+The build only checks links and images. It doesn't check other places where you
+can type a URL, such as the `action` of a form, a `<meta>` tag, or your own
+browser code. So write the URL like this there too, as in
+``fetch(`${import.meta.env.BASE_URL}price.json`)``.
 
 Don't add the folder to the URLs in `src/sitemap.tsx`. Hardkopy does that.
 

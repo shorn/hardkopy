@@ -57,9 +57,9 @@ npm ci
 `git revert`, and then run `npm ci`.)
 
 You can also pick a commit of Hardkopy yourself. Put its full id in your
-`package.json`, in place of `main`, and run `npm install`. If you change it back
-to `main` later, you need `npm install --allow-git=all` that one time. Without
-it, npm stops with the error `EALLOWGIT`.
+`package.json`, in place of `main`, and run `npm update hardkopy`. If you change
+it back to `main` later, you need `npm update hardkopy --allow-git=all` that one
+time. Without it, npm stops with the error `EALLOWGIT`.
 
 ## After a `git pull`, use `npm ci`
 

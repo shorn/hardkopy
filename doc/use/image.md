@@ -64,7 +64,8 @@ in `src/shell.tsx`:
 ```
 
 `public` is also the place for files that people download, and for a file that
-some other service asks you to put on your site.
+some other service asks you to put on your site. (If that's an `.html` file,
+`npm run preview` doesn't find it, but your published site does.)
 
 If your site is going to be in a folder, such as
 `https://acme.github.io/my-site`, these URLs have to start with that folder.

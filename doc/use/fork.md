@@ -21,8 +21,8 @@ npm run watch
 Leave that running. It compiles Hardkopy each time you save a file.
 
 The code is in there, in another folder that's also called `hardkopy`. The
-functions that your scripts call are in its `tooling/` folder, so you can start
-reading at `dev()` in `dev.ts`, for example. [How it
+functions that your scripts call are in `hardkopy/tooling/`, so you can start
+reading at `dev()` in `hardkopy/tooling/dev.ts`, for example. [How it
 works](../maintain/how-it-works.md) helps you find the rest.
 
 In another terminal, in your project, run this:
@@ -72,10 +72,14 @@ The other one is under `allowScripts`:
 "github:your-name/hardkopy": true
 ```
 
+(If your copy is on another git server, and not on GitHub, its address looks
+like this in both lines: `git+https://git.example.com/team/hardkopy.git`. In the
+first one, `#my-change` comes after it.)
+
 Now install it, and commit both `package.json` and `package-lock.json`:
 
 ```
-npm install --allow-git=all
+npm update hardkopy --allow-git=all
 ```
 
 You need `--allow-git=all` this one time, because Hardkopy now comes from
