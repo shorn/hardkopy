@@ -352,7 +352,7 @@ export function hrefForFile(rootRel: string, context: string): string {
 
 /** A '/'-rooted href to itself, when it names something the artifact will
     serve: a route, a feed, a bundler asset (under '/assets/' — Vite's default
-    build.assetsDir, vite 8.0.16; the exact hashed name is checked at
+    build.assetsDir, vite 8.4.6; the exact hashed name is checked at
     compose), a public/ file, or sitemap.xml. A query string is not part of
     the route; a redirect `from` is refused by name; anything else is a miss
     with the nearest route. A typed href is never changed, so one that lacks the

@@ -109,14 +109,15 @@ test('an image appearing and disappearing regenerates sidecars', async () => {
 });
 
 /** Two writes to one path inside about 50ms reach the dev server's watcher as
-    a single event (vite 8.0.16, measured), so an edit made that soon after
+    a single event (vite 8.4.6, measured), so an edit made that soon after
     another is simply never seen. An author's break-then-fix cycle is seconds;
     this is that gap, made explicit rather than left to chance. */
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 300));
 
-/* The path most likely to regress silently: a module whose transform failed
-   never joined the module graph (vite 8.0.16), so the edit that fixes it
-   invalidates nothing and the cached rejection would be served forever. */
+/* The file that gets fixed here is the one that was broken, and Vite invalidates
+   that one by itself (vite 8.4.6). An error that goes away when a missing file
+   appears needs the reset in internal/dev-server.ts, and dev-reload.test.ts has
+   the test for it. */
 test('a render failure shows the overlay and clears on the fix', async () => {
   const url = `${server.url}/widget`;
   try {

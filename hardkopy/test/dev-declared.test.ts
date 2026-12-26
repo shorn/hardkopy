@@ -73,7 +73,7 @@ test('a pack with build-only code shows why its islands are dead', async ({ page
 });
 
 /** Two writes to one path inside about 50ms reach the watcher as one event
-    (vite 8.0.16, measured in dev.test.ts); the rename below is two distinct
+    (vite 8.4.6, measured in dev.test.ts); the rename below is two distinct
     paths but the same caution applies between edits. */
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 300));
 

@@ -87,7 +87,7 @@ test('a store asset reaches the page', async () => {
 
   /* Reading the mirrored copy proves the stage half outright — and pins the
      size, because the rest means nothing if vite inlines the font: a file
-     under assetsInlineLimit (4096 bytes, vite 8.0.16) becomes a data: URI in
+     under assetsInlineLimit (4096 bytes, vite 8.4.6) becomes a data: URI in
      the css instead of an emitted file, so the fixture's font is padded past
      the limit and a shrunk one fails here, by name. */
   const staged = await stat(join(root, 'out', 'asset-root', 'font', 'present.woff2'));
@@ -193,7 +193,7 @@ test('a pack identity that is not a file url fails the build', async () => {
   );
 });
 
-/* The one row with no fixture defect behind it. vite 8.0.16 writes a manifest
+/* The one row with no fixture defect behind it. vite 8.4.6 writes a manifest
    row for every input it is given, and an input it cannot resolve fails in
    rolldown first — so no site can produce a declared pack the manifest lacks.
    What the guard actually catches is Hardkopy and the bundler disagreeing

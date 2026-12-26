@@ -3,7 +3,7 @@
    routeTo and markdown look addresses up in the list of the site's pages, which
    exists only during the build, and they do it with node's modules and Vite.
    Without this check the bundler just warns, once for each node module that it
-   can't provide (vite 8.0.16). The pack then fails while it loads, and none of
+   can't provide (vite 8.4.6). The pack then fails while it loads, and none of
    its islands works, including the ones that never touch such code.
 
    The import that is wrong is often not the one in the island's own file. An

@@ -56,7 +56,7 @@ Then the upgrade is [a change like any other](./make-a-change.md).
 
 Some of Hardkopy's code relies on details of other packages, which can change in
 any version. The comment beside such code names the version, as in
-`(vite 8.0.16)`. So after you upgrade any package, Vite and React included,
+`(vite 8.4.6)`. So after you upgrade any package, Vite and React included,
 search the code for the old version number, and check that each comment is still
 true.
 

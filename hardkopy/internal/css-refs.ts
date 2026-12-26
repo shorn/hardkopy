@@ -1,7 +1,7 @@
 /* Makes a dangling css `url()` fatal.
 
    Vite resolves and emits the ones it can, but treats an unresolvable ref as a
-   warning (vite 8.0.16): it survives verbatim into the emitted css and 404s in
+   warning (vite 8.4.6): it survives verbatim into the emitted css and 404s in
    a reader's browser. goal.md's failure contract says a dangling reference is fatal at
    build, so this is the gap that has to be closed by hand. Every url() must be
    external or point at a file the bundle emitted. */

@@ -289,7 +289,7 @@ test.describe('dev, on a site whose typed URLs lack the prefix', () => {
 });
 
 /** Two writes to one path inside about 50ms reach the watcher as one event
-    (vite 8.0.16, measured in dev.test.ts). */
+    (vite 8.4.6, measured in dev.test.ts). */
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 300));
 
 /* The overlay and the reload both come from Vite's client, which dev serves

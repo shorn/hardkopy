@@ -6,8 +6,9 @@ decided on are in [vision.md](/website/doc/src/page/design/vision/vision.md).
 ## can dev-server's render-broken flag go away?
 
 `internal/dev-server.ts` carries a `RenderState` flag so the watcher knows to
-call `invalidateAll()` after a failed render: a module whose transform failed
-never joined the graph, so the edit that fixes it invalidates nothing.
+call `invalidateAll()` after a failed render: when the fix is a file that was
+missing, Vite doesn't know which module asked for it, so adding the file
+invalidates nothing.
 
 Invalidating on every `src/` edit instead would delete the flag, the parameter
 on both functions, and the branch — but it re-transforms the whole sitemap

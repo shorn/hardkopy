@@ -42,7 +42,7 @@ export function createHost(
     appType: 'custom',
     // Hot reload must share dev's own server. Left alone in middleware mode,
     // Vite opens a port for it, 24678, which is the same for every site and is
-    // open to the whole network (vite 8.0.16). Of two dev servers, only the one
+    // open to the whole network (vite 8.4.6). Of two dev servers, only the one
     // that got the port would then reload its pages.
     server: {
       middlewareMode: true,

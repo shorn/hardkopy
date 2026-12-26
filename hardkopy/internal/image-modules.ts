@@ -6,7 +6,7 @@
    packs. Neither instance alone can promise "an imported image reaches
    out/site/", so this plugin makes the promise instead: enforce 'pre' + load
    claims image ids before Vite's own asset handling in either instance
-   (verified against vite 8.0.16), answers with a module exporting the
+   (verified against vite 8.4.6), answers with a module exporting the
    published URL, and records source → URL in a per-run collection that
    compose copies into out/site/ — a byte copy, no transform, which is what
    keeps a gif byte-identical.

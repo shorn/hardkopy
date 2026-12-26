@@ -85,7 +85,7 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
     const requested = req.url ?? '/';
     const url = withoutPrefix(requested, prefix);
     // Checked before Vite sees the request: in middleware mode Vite also
-    // answers a URL that lacks its base (vite 8.0.16), and a wrong URL would
+    // answers a URL that lacks its base (vite 8.4.6), and a wrong URL would
     // then work here and nowhere else.
     if (url === undefined) {
       console.log(`[dev] ${requested} is outside the site, which is at ${prefix}/`);
@@ -157,10 +157,11 @@ function liveReloadPlugin(root: string, render: RenderState): Plugin {
         const f = normalizePath(file);
         if (!siteDirs.some((dir) => f.startsWith(`${dir}/`))) return;
         if (render.broken) {
-          // A module whose transform FAILED never joined the module graph (vite
-          // 8.0.16, verified empirically), so the edit that fixes it invalidates
-          // nothing and the cached rejection would be served forever. Reset the
-          // whole render graph instead — coarse, but dev renders per-request anyway.
+          // The fix can be a file that was missing, such as a picture. Vite
+          // doesn't know which module asked for that file (vite 8.4.6), so it
+          // invalidates nothing, and the old error would be served forever. Reset
+          // the whole render graph instead — coarse, but dev renders per-request
+          // anyway.
           ssr.moduleGraph.invalidateAll();
           render.broken = false;
         }
@@ -185,7 +186,7 @@ const URL_ELEMENT_RE =
 /** A rendered page with what Vite adds to it in dev.
 
     Vite also puts its base in front of every '/'-rooted src and href on the
-    page (vite 8.0.16), and on a site with a prefix that is always wrong. A URL
+    page (vite 8.4.6), and on a site with a prefix that is always wrong. A URL
     that Hardkopy wrote would get the prefix twice. A typed URL that lacks the
     prefix would get it here and not in the build, so it would work in dev and
     break when published. vite-ignore is Vite's own way to leave an element
@@ -333,7 +334,7 @@ ${links}
 // before it goes anywhere near a browser.
 const stripAnsi = (s: string): string => s.replace(/\x1b\[[0-9;]*m/g, '');
 
-/* Vite core's own error-middleware pattern (vite 8.0.16, and /@vite/client is
+/* Vite core's own error-middleware pattern (vite 8.4.6, and /@vite/client is
    an internal surface with no compatibility promise): a stub page that
    instantiates the red ErrorOverlay, with the error inlined in the HTML — no
    WebSocket race (the client only connects after the page loads, so a pushed

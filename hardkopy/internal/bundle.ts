@@ -91,7 +91,7 @@ function resolvePacks(
    recursively: the manifest attaches a shared (code-split) chunk's css to that
    chunk's own row only, so reading just the entry row silently drops styles a
    shared module carries (Vite's backend-integration contract requires this
-   walk; vite 8.0.16). Imported chunks' css first, the entry's own last,
+   walk; vite 8.4.6). Imported chunks' css first, the entry's own last,
    deduped. */
 function collectCss(
   manifest: Record<string, ManifestChunk>,

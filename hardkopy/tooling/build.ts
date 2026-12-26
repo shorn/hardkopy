@@ -96,7 +96,7 @@ const refuseToHighlight: HighlightFn = (_code, lang) => {
 export async function build(cfg: BuildOptions): Promise<void> {
   // The host is created BEFORE the bundle (the sitemap declares the packs to
   // bundle), and creating it sets NODE_ENV=development when unset (vite
-  // 8.0.16) — which would silently switch the client build to development
+  // 8.4.6) — which would silently switch the client build to development
   // React (~2x bundle, jsxDEV). Pin production first, exactly as `vite build`
   // itself would when NODE_ENV is unset; an explicitly set NODE_ENV still wins,
   // and warnOfDevelopmentScripts says what that does.

@@ -186,7 +186,7 @@ function problemWithUrl(
   if (inSite === undefined) return outsideSite(url, prefix);
   const path = decodePath(inSite.replace(/[?#].*$/, ''));
   if (served.has(path) || routes.has(path)) return undefined;
-  // Vite's dev URL for a file outside the project starts with /@fs/ (vite 8.0.16)
+  // Vite's dev URL for a file outside the project starts with /@fs/ (vite 8.4.6)
   const isFile =
     path.startsWith('/@fs/') || statSync(join(root, path), { throwIfNoEntry: false })?.isFile();
   if (!isFile) return undefined;
