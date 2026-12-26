@@ -18,3 +18,5 @@
 
 - This lists the packages that npm may run scripts from during `npm install`.
   Hardkopy has one such script, which is the one that compiles it.
+- npm 12.2.3 runs that script even without this. But then it prints a warning that
+  says it didn't.

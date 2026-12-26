@@ -56,15 +56,17 @@ my-project/
   `root` only allows the ones that the consumer-project lists itself, and not the
   ones that its other packages ask for.
 - `allowScripts` lists the packages whose install scripts npm may run, and one
-  such script compiles Hardkopy.
+  such script compiles Hardkopy. npm 12.2.3 runs that one even if it isn't listed,
+  and then prints a warning that it was blocked.
 - The part after `#` is a branch, tag or commit id of Hardkopy's repo. A fork is
   named the same way, on both lines.
 - `package-lock.json` records the exact commit, and the consumer-project stays on
   it. To move to the newest commit of the branch, run `npm run update-hardkopy`. To
   move to another branch, tag or commit, change the line and run the same script.
-  - A plain `npm install` stops with the error `EALLOWGIT` when the line has
-    changed, because `allow-git=root` doesn't let npm replace one commit of
-    Hardkopy with another. The script allows `all` for that one command.
+  - A plain `npm install` stops with the error `EALLOWGIT` when the line names
+    another branch, tag or fork, because `allow-git=root` doesn't let npm replace
+    one commit of Hardkopy with another. The script allows `all` for that one
+    command. npm doesn't stop if the line now names a commit by its full id.
 - The consumer-project's code imports a region by the package's name, as in
   `import { build } from 'hardkopy/tooling/build'`.
 - A consumer-project also lists `react`, `react-dom` and `vite` itself. Hardkopy

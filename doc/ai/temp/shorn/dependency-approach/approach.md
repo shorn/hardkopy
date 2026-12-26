@@ -130,7 +130,8 @@ allow-git=root
 ## changing which HK a consumer uses
 
 - For another tag or commit id, change the HK line in `package.json` and run the
-  `update-hardkopy` script. A plain `npm install` stops with an error there.
+  `update-hardkopy` script. A plain `npm install` stops with an error there,
+  unless the line names a commit by its full id.
 - A consumer that names a branch doesn't follow it by itself.
   `package-lock.json` keeps the consumer on the commit it installed, until
   the `update-hardkopy` script moves it to the branch's newest commit.
