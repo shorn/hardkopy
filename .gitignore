@@ -27,6 +27,11 @@ node_modules
 # generated site output, the test fixtures each build into their own out dir
 out/
 
+# An example only has what a person writes, and npm writes the lock file. Without
+# one, a fresh install of an example gets the newest Hardkopy, so we find out when
+# a change to Hardkopy breaks it.
+/website/example/*/package-lock.json
+
 # No tool here writes logs on purpose; this is a guard against stray ones
 # (a tool's crash log, redirected command output) getting committed.
 *.log

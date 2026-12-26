@@ -1,0 +1,22 @@
+{
+  "//": "See package.json.md",
+  "name": "hardkopy-example-hello-world",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc",
+    "build": "node script/build.ts"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.3",
+    "@types/react": "19.2.17",
+    "hardkopy": "github:shorn/hardkopy#main",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "typescript": "6.0.3",
+    "vite": "8.1.7"
+  },
+  "allowScripts": {
+    "github:shorn/hardkopy": true
+  }
+}

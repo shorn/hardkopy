@@ -1,0 +1,15 @@
+{
+  // tsc checks the consumer-project for mistakes, in your editor and in
+  // `npm run check`. For example, a page without a title is an error, because
+  // src/sitemap.tsx asks for one. tsc doesn't compile the consumer-project. Hardkopy
+  // does that with Vite, during the build.
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "module": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": ["src", "script"]
+}
