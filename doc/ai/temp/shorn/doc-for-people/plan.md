@@ -52,11 +52,14 @@ A fresh session knows nothing except what it's given.
 
 ## traps
 
+- When an LLM doesn't know something, it writes words that sound plausible, and takes that for
+  progress. Only a check that passes is progress. If you don't know something, find out from the
+  code or by running it. If that doesn't answer it, leave it out, and put it on the author's list.
+  - The philosophy is where this is most likely to happen, because it's the author's. What
+    they've said is mostly in `alternatives.md` and under `doc/ai/temp/shorn/`.
 - Claude finds the current docs readable, and the author finds them very hard to read. So ask a
   reader what's wrong with a text, and not whether it's good.
 - The current docs are a source of facts, but their style is catching, and some are out of date.
-- The philosophy is the author's, and an LLM makes up opinions that sound good. What the author
-  has said is mostly in `alternatives.md` and under `doc/ai/temp/shorn/`.
 - The kopi repo is private, so the docs can't send a reader there.
 - Forking is a big reason for installing from git, and nobody is known to have tried it.
 - These mistakes still build, so only the docs can warn about them: a page that isn't in the
