@@ -1,4 +1,4 @@
-/* The bootstrap plugin this site needs and the minimal fixture does not:
+/* The bootstrap plugin this fixture needs and the minimal one does not:
    without it a dev edit to a React island falls through to a full page reload,
    and "island edits hot-reload in place" is exactly what the dev family
    observes here. Vite's own JSX transform handles the build either way

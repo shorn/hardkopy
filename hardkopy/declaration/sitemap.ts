@@ -1,10 +1,10 @@
-/* The root declaration and the types it is built from. A site describes itself
-   in one value and default-exports it from the module the bootstrap names; the
-   tooling loads that module and reads the value.
+/* The root declaration and the types it is built from. A consumer-project
+   describes its site in one value and default-exports it from the module the
+   bootstrap names; the tooling loads that module and reads the value.
 
    These signatures are the whole boundary — Hardkopy imports nothing from a
-   site (rules.md) — so the field docs below are the reference. There are no
-   separate API docs; go-to-definition is how you read them. */
+   consumer-project (rules.md) — so the field docs below are the reference. There
+   are no separate API docs; go-to-definition is how you read them. */
 import type { FC, ReactNode } from 'react';
 import type { Feed } from '#hardkopy/declaration/feed.ts';
 import type { Pack } from '#hardkopy/declaration/pack.ts';
@@ -78,7 +78,7 @@ export type Shell<Metadata> = (body: ReactNode, metadata: Metadata, assets: Pack
     options). Single-question fields, cardinality visible in the types. */
 export interface Sitemap<Metadata> {
   /** Every route the site serves, home included — the site IS this list. Nav
-      and index derive from it in site code, never here. */
+      and index derive from it in the consumer-project's code, never here. */
   pages: readonly Page<Metadata>[];
   shell: Shell<Metadata>;
   /** The site pack, loaded by every page. Absent = the chrome ships nothing. */

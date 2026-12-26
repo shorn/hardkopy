@@ -136,13 +136,13 @@ cached-asset list as a declaration; a highlighting policy type.
   flake-prone ones — settle it. The non-browser families use it without ever
   asking for a `page` ([testing.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/code/testing.md))
 - the derived documents (sitemap.xml, Atom feeds) are compose machinery, not
-  site scripts — the node-run build script cannot load the TSX sitemap
-  ([Rules](../rules/)), so site-side emission means keeping a second route table, and
-  the protocol XML is fixed mechanism over data the declaration owns.
+  scripts in the consumer-project — the node-run build script cannot load the TSX
+  sitemap ([Rules](../rules/)), so emitting them there means keeping a second route
+  table, and the protocol XML is fixed mechanism over data the declaration owns.
   Metadata stays opaque both times:
   sitemap.xml reads only routes, and a feed's facts arrive as FeedEntry data
-  the site maps from its own metadata — which is also where the publishing
-  modes live (subsets, overridden dates, entries with no page behind them),
+  the consumer-project maps from its own metadata — which is also where the
+  publishing modes live (subsets, overridden dates, entries with no page behind them),
   as plain TypeScript rather than options. Also rejected: a field on the
   Sitemap declaration for the canonical base (deploy policy is site.ts's,
   arriving as options like `highlight`), and "item" as the row noun (RSS
@@ -174,11 +174,12 @@ cached-asset list as a declaration; a highlighting policy type.
   boundary would carry mechanism)
 - md link forms — relative = file ref (the filesystem is markdown's native
   resolver: completes, navigates, rename-updates), '/'-rooted = route ref
-  (checked at render and again at compose). Rejected: site-root-rooted
-  source paths (no two tools agree what '/' means — IDEA content root,
-  VS Code workspace, GitHub repo — so the form is never reliably native,
-  and for a site in a subfolder of its repo they all differ from the site
-  root) and route-only checking (loses the while-writing half entirely)
+  (checked at render and again at compose). Rejected: source paths rooted at
+  the consumer-project's folder (no two tools agree what '/' means — IDEA
+  content root, VS Code workspace, GitHub repo — so the form is never reliably
+  native, and for a consumer-project in a subfolder of its repo they all differ
+  from its folder) and route-only checking (loses the while-writing half
+  entirely)
 - a site's prefix, the folder of its domain that it's published in
   ([Website lifecycle](../website-lifecycle/)), is added by the build. Rejected: a
   tool that adds it to the finished output at deploy, so that one output works at
@@ -186,9 +187,9 @@ cached-asset list as a declaration; a highlighting policy type.
   right. A later tool has to find them in finished files, and in a script it
   can't tell a URL from other text. The cost, one build per address, is accepted:
   kopi.cloud already has a build for each of its environments
-- the prefix is read from `canonicalBase`, and isn't an option of its own — a site
-  already gives the build its address there, for `sitemap.xml` and the feeds. A
-  second option could disagree with it
+- the prefix is read from `canonicalBase`, and isn't an option of its own — a
+  consumer-project already gives the build the site's address there, for
+  `sitemap.xml` and the feeds. A second option could disagree with it
 - a typed URL that lacks the prefix is refused, not repaired. Rejected: adding the
   prefix silently. A link that quietly becomes another one is confusing to read,
   and makes people wonder what other hidden rules there are. Vite repairs such a
@@ -203,11 +204,11 @@ cached-asset list as a declaration; a highlighting policy type.
   302, for parity
 - the tools that test and lint Hardkopy are an npm project of their own, in
   `hardkopy/`, and not an npm workspace. A workspace would save the developer the
-  second `npm install`. But npm also installs workspaces on the machine of a site
-  that installs Hardkopy, and a site must not depend on the tools
+  second `npm install`. But npm also installs workspaces on every machine that
+  installs Hardkopy, and a consumer-project must not depend on the tools
   ([Rules](../rules/)). Also rejected: a workspace with `workspaces=false` in
   `.npmrc`. npm 12.2.3 then didn't install the tools, but it still looked them up,
-  and a tool that didn't exist stopped the site's install
+  and a tool that didn't exist stopped the consumer-project's install
 - the test suite isolates in a container, not by port plumbing. Ephemeral
   ports (`port: 0`, the verbs returning what they bound) rejected: an
   interface change and spawn-boundary plumbing to buy what a namespace gives

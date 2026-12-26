@@ -52,7 +52,7 @@ export const cloudfrontCompression: CompressionPolicy = {
 };
 
 export interface PreviewOptions {
-  /** Absolute path of the site package root — the built site lives under it
+  /** Absolute path of the consumer-project's root — the built site lives under it
       (the layout convention, rules.md). */
   root: string;
   /** The address the site was built for (BuildOptions.canonicalBase). Preview

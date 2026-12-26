@@ -19,10 +19,10 @@
    URLs are deterministic — /assets/image/<stem>-<hash8><ext>, hashed from
    the bytes, with the site's prefix in front — so dev serves the very URL
    build emits, off the same collection. The default export inlines as a data:
-   URI under the site's inline limit (vite's own semantics, applied in dev too,
-   where vite's build-only inlining would not); `url` always names an emitted
-   file, because a real-URL position (og:image) cannot take a data: URI — an
-   under-limit file is emitted regardless, so `url` cannot dangle.
+   URI under the consumer-project's inline limit (vite's own semantics, applied in
+   dev too, where vite's build-only inlining would not); `url` always names an
+   emitted file, because a real-URL position (og:image) cannot take a data: URI —
+   an under-limit file is emitted regardless, so `url` cannot dangle.
 
    Ids with a query (?url, ?raw) keep Vite's own handling, as isMdModuleId
    does for md. */

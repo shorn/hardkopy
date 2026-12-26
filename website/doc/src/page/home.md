@@ -12,9 +12,10 @@ completes, navigates and validates as you type, and the build checks it
 all again; a broken reference never reaches the artifact. Built by
 leverage, not invention: no new compiler, no bespoke build chain, and
 deliberately little Hardkopy to learn — the whole JavaScript/TypeScript
-ecosystem supported Hardkopy before it existed, because a Hardkopy site
-is ordinary TypeScript, node and Vite. Every name says which side it
-lives on: build-time in node, or runtime in the browser.
+ecosystem supported Hardkopy before it existed, because a
+consumer-project, the project that depends on Hardkopy and builds a site
+with it, is ordinary TypeScript, node and Vite. Every name says which side
+it lives on: build-time in node, or runtime in the browser.
 
 Hardkopy is for publishing websites — landing pages, documentation,
 articles, marketing sites: the things app-devs don't usually get paid
@@ -36,7 +37,7 @@ use-cases would compromise the one it serves.
 
 ## Orientation
 
-- the site declares its structure in one value: the sitemap
+- the consumer-project declares its site in one value: the sitemap
   (`src/sitemap.tsx`)
   - every page: its directory (the page's identity on disk), route —
     declared, or derived from that directory — metadata, body
@@ -79,8 +80,8 @@ src/
       tuning/  scaling/
 ```
 
-Hardkopy itself is five top-level directories. Your site's code and its
-build import from four of them — they are the interface; only Hardkopy
+Hardkopy itself is five top-level directories. Your consumer-project's code and
+its build import from four of them — they are the interface; only Hardkopy
 imports the fifth, `internal/`:
 
 - `declaration/` — types your sitemap and packs satisfy; their doc comments
@@ -91,7 +92,7 @@ imports the fifth, `internal/`:
   `preview`, `prepare`, the markdown plugin)
 - `browser/` — the sliver that ships; the build wires it in wherever a
   pack declares islands; you never operate it
-- `internal/` — everything else; a site cannot import it, because
+- `internal/` — everything else; a consumer-project cannot import it, because
   Hardkopy's `/package.json` exports only the other four
 
 ## The tools
@@ -100,8 +101,8 @@ What the shims lean on. The versions of eslint and @vitejs/plugin-react are in
 `hardkopy/package.json`, and the others are in the `package.json` at the top of
 the repo:
 
-- node — runs a site's scripts directly via native TS type-stripping; ESM
-  only, no CommonJS anywhere
+- node — runs a consumer-project's scripts directly via native TS
+  type-stripping; ESM only, no CommonJS anywhere
 - npm — installs Hardkopy from its git repo, and compiles it to JavaScript
   with tsc as it does ([Site anatomy](./design/site-anatomy/))
 - TypeScript / tsc — the checker; `.md` and `.css` imports typecheck
@@ -118,8 +119,8 @@ the repo:
   `..` ban
 - remark / rehype — parse CommonMark for the markdown machinery
 - Shiki — build-time syntax highlighting
-- per-island frameworks are the site's own dependencies (the island test
-  fixtures exercise React and Preact)
+- per-island frameworks are the consumer-project's own dependencies (the island
+  test fixtures exercise React and Preact)
 
 ## The design
 
@@ -135,8 +136,8 @@ the repo:
   failure contract
 - [Output format](./design/output-format/) — what the build output is, and
   why
-- [Site anatomy](./design/site-anatomy/) — what a site looks like: root,
-  bootstrap, pages, islands
+- [Site anatomy](./design/site-anatomy/) — what a consumer-project looks like:
+  root, bootstrap, pages, islands
 - [Rules](./design/rules/) — the mechanical rules, each with its because
 - [Decisions](./design/decisions/) — why the contested calls went the way they
   did; read before changing a name or a mechanism

@@ -5,7 +5,7 @@
 
    The store location lives in the test because it is a bootstrap reference
    (design/rules.md) — prepare reads it on bare node before the typed world
-   exists, and here the test is what stands in for the site's own
+   exists, and here the test is what stands in for a consumer-project's own
    script/prepare.ts. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

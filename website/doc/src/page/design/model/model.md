@@ -8,9 +8,10 @@ the pack mechanism. Serves the goals in [Goal](../goal/).
 The [home page](../../) states what Hardkopy is and who it serves; these are the
 premises the model builds on:
 
-- Hardkopy is a compiler toolchain: the site is a typed program describing
-  itself; `build` compiles it to a static artifact; `dev` is watch mode;
-  the browser piece is a runtime that ships as a consequence of declarations
+- Hardkopy is a compiler toolchain: a consumer-project is a typed program that
+  describes a site; `build` compiles it to a static artifact; `dev` is watch
+  mode; the browser piece is a runtime that ships as a consequence of
+  declarations
 - each mechanism is the smallest shim that makes an existing tool cover a
   website concern, extending the typed-program feel to content that isn't
   TypeScript (sidecars, typed pack imports)
@@ -38,22 +39,23 @@ premises the model builds on:
 
 The interface is four regions plus a fence; the tree shows them:
 
-- `hardkopy/declaration/` — types the site writes values of, and their
-  constructors. Test: does a site declaration file write a value satisfying
-  a type defined here? (unless the type describes shipped code — then it
-  lives beside that code in `browser/`; types are erased)
-- `hardkopy/build-library/` — the build-time library. Test: does site program code
-  import it and call it while pages prerender?
-- `hardkopy/tooling/` — the workflow surface. Test: do the site's scripts or
-  its vite.config call it to run or configure the lifecycle? Options types
-  live beside their verb
+- `hardkopy/declaration/` — types a consumer-project writes values of, and
+  their constructors. Test: does one of its declaration files write a value
+  satisfying a type defined here? (unless the type describes shipped code —
+  then it lives beside that code in `browser/`; types are erased)
+- `hardkopy/build-library/` — the build-time library. Test: does a
+  consumer-project's code import it and call it while pages prerender?
+- `hardkopy/tooling/` — the workflow surface. Test: do a consumer-project's
+  scripts or its vite.config call it to run or configure the lifecycle?
+  Options types live beside their verb
 - `hardkopy/browser/` — the page runtime. Test: does the code execute in a
   visitor's browser? The build emits references to `activate` for every
-  pack declaring islands; site code imports this region only inside packs
-- `hardkopy/internal/` — everything else. A site cannot import it, because
-  Hardkopy's `/package.json` exports only the other four; internal files are
-  named for the phase or mechanism they implement and are judged by an
-  implementer's standard
+  pack declaring islands; a consumer-project imports this region only inside
+  packs
+- `hardkopy/internal/` — everything else. A consumer-project cannot import
+  it, because Hardkopy's `/package.json` exports only the other four; internal
+  files are named for the phase or mechanism they implement and are judged by
+  an implementer's standard
 
 ```
 hardkopy/
@@ -78,6 +80,13 @@ hardkopy/
 
 Each entry closes with the v1 names it replaces:
 
+- **consumer-project** — a project that depends on the Hardkopy package: it has
+  the `package.json`, installs and imports Hardkopy, and runs the build. It is
+  always written in full, because "the project" is often Hardkopy itself
+- **site** — what a consumer-project builds: its pages, their routes, and the
+  shell around them. A consumer-project is not called a site, because it has
+  things that a site doesn't: scripts, dependencies and a folder on somebody's
+  machine
 - **declaration** — a value satisfying a Hardkopy type, handed over at the
   boundary: passed to a verb, or default-exported from the module the
   bootstrap names (v1: manifest / registry / config / contract /
@@ -93,11 +102,11 @@ Each entry closes with the v1 names it replaces:
   `/hardkopy` for `https://shorn.github.io/hardkopy`. A page's URL is the prefix
   and then the page's route. A site at the root of its domain has no prefix
   ([Website lifecycle](../website-lifecycle/))
-- **metadata** (`Metadata`) — the per-page data the site owns: opaque to
-  Hardkopy, handed to the shell untouched; drives head, nav, article
+- **metadata** (`Metadata`) — the per-page data the consumer-project owns:
+  opaque to Hardkopy, handed to the shell untouched; drives head, nav, article
   furniture (v1: meta)
-- **shell** (`Shell<Metadata>`) — the uniform frame: the site function
-  wrapping every page's body; receives metadata and pack assets
+- **shell** (`Shell<Metadata>`) — the uniform frame: the consumer-project's
+  function wrapping every page's body; receives metadata and pack assets
   (v1: wrapPage / WrapPage)
 - **level** — a scope that may declare one pack; exactly two exist: the
   site, a page (v1 jargon, now defined)
@@ -116,8 +125,8 @@ Each entry closes with the v1 names it replaces:
   activation; noun form: activation (v1: IslandActivate / activateIslands)
 - **`Island`, `reactIsland`** — the build-time island helpers: container
   emitter; React markup helper (hydratable) (v1: Island / makeReactIsland)
-- **md-vocabulary** (`MdVocabulary`) — the md construct map: which site
-  components render link, inline code, code block; the site's
+- **md-vocabulary** (`MdVocabulary`) — the md construct map: which of the
+  consumer-project's components render link, inline code, code block; its
   md-vocabulary.tsx calls `markdown()` to make its `md` and `compileMd`
   (v1: MdVocabulary kept; plugin option `runtime:` renamed)
 - **highlight** (`HighlightPolicy`) — the highlighting choice: theme +
@@ -145,8 +154,8 @@ Each entry closes with the v1 names it replaces:
   source-side tree references resolve against; `assets/` (plural, inside
   `out/site/` and `out/bundle/`) is Vite's published-output dir — an
   ecosystem convention, kept rather than fought
-- "site" unqualified is the whole program; `src/site.ts` holds its facts;
-  `out/site/` is the artifact; the site pack is the pack every page loads
+- `src/site.ts` holds the site's facts; `out/site/` is the artifact; the site
+  pack is the pack every page loads
 - "chrome" is the shell's visible furniture (nav, header, footer): the shell
   is the function, chrome is what it draws
 - suffixes: `*Island` = build-time emitter; `activate-*` / `*Activate` =
@@ -162,10 +171,10 @@ Each entry closes with the v1 names it replaces:
 - `Sitemap<Metadata>` — the fixed root shape; single-question fields,
   cardinality visible in the types:
   - `pages: readonly Page<Metadata>[]` — every route, home included; the site
-    IS this list; nav and index derive from it in site code
+    IS this list; nav and index derive from it in the consumer-project's code
   - `shell: Shell<Metadata>` —
-    `(body, metadata, assets: PackAssets) => ReactNode`; the site owns the
-    whole document, Hardkopy passes resolved pack assets in
+    `(body, metadata, assets: PackAssets) => ReactNode`; the consumer-project
+    owns the whole document, Hardkopy passes resolved pack assets in
   - `pack?: Pack` — the site pack every page loads; absent = the chrome
     ships nothing
   - `pageRoot?` — the dir routes derive from; `redirects?` — retired URLs,
@@ -193,7 +202,8 @@ Each entry closes with the v1 names it replaces:
   the pack module
 - for each pack with islands, the build synthesizes its browser entry (two
   lines: import the pack, `activate(pack.islands)`) — the crt0 pattern:
-  startup is Hardkopy's, a consequence of the declaration, not a site file
+  startup is Hardkopy's, a consequence of the declaration, not a file in the
+  consumer-project
 - a page loads at most two packs — the site's and its own, each optional;
   the cap is on declarations, not code: any module may be imported by any
   pack, and the bundler splits shared modules into common chunks
@@ -204,8 +214,8 @@ Each entry closes with the v1 names it replaces:
   date library used by one page ships to that page only; a UI framework is
   the extreme case of the same rule
 - a framework is an activation adapter, not a contract: Hardkopy ships only
-  `reactActivate` (React is already its dependency); others are site-local
-  adapters plus bundler plugin scoping in the bootstrap
+  `reactActivate` (React is already its dependency); others are the
+  consumer-project's own adapters plus bundler plugin scoping in the bootstrap
   ([Site anatomy](../site-anatomy/))
 - pack modules load in node when the sitemap loads (their graphs must stay
   inert at import time: define, never run) and are bundled for the browser;
@@ -232,5 +242,6 @@ Each entry closes with the v1 names it replaces:
 - there are no separate API docs: every interface file is a landing site
   whose types and doc comments state field meanings, defaults, cardinality
 - `browser/activate.ts` opens with its contract sentence: the build emits
-  references to this module for every pack that declares islands; site code
-  imports it only inside packs and never calls `activate` itself
+  references to this module for every pack that declares islands; a
+  consumer-project imports it only inside packs and never calls `activate`
+  itself

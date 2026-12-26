@@ -1,5 +1,5 @@
-/* One published feed and its rows. The site maps its own metadata into these —
-   Hardkopy holds no metadata (decisions.md) — so every fact an Atom
+/* One published feed and its rows. The consumer-project maps its own metadata
+   into these — Hardkopy holds no metadata (decisions.md) — so every fact an Atom
    document needs arrives here as plain data. The publishing modes are
    ordinary TypeScript, not options: publish a subset by filtering before the
    map, override a date by spreading over a mapped entry, and an entry that
@@ -14,8 +14,8 @@ export interface Feed {
   title: string;
   /** The feed-level author Atom requires. */
   author: string;
-  /** Emitted in this order — sorting is the site's own code. Empty is fatal:
-      the feed's updated is its newest entry's. */
+  /** Emitted in this order — sorting is the consumer-project's own code. Empty is
+      fatal: the feed's updated is its newest entry's. */
   entries: readonly FeedEntry[];
 }
 

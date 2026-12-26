@@ -1,9 +1,9 @@
-/* A fixture site's script/preview.ts and script/dev.ts, in one file.
+/* A fixture's script/preview.ts and script/dev.ts, in one file.
 
    Both verbs listen until the process ends, so a test that has to stop one can
    only do it by owning the process — this is what it spawns. Options arrive as
    argv because that is all a spawn boundary carries; it is the same bootstrap
-   ring a site's own scripts live in (design/rules.md).
+   ring a consumer-project's own scripts live in (design/rules.md).
 
    Run with:
      node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase] */

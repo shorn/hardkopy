@@ -16,8 +16,8 @@
    — the type half of the resolution rule that tries a reference literally
    first and falls back to the same position under out/asset-root/.
 
-   The site root is an argument. Hardkopy assumes the layout convention (src/
-   under the root) but never imports a site. */
+   The consumer-project's root is an argument. Hardkopy assumes the layout
+   convention (src/ under the root) but never imports a consumer-project. */
 import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 
@@ -26,8 +26,8 @@ const sidecarDirOf = (root: string): string => resolve(root, 'out', 'sidecar');
 export const assetDirOf = (root: string): string => resolve(root, 'out', 'asset-root');
 
 /* An image module's two exports: default — the published URL, or a data: URI
-   when the file sits under the site's inline limit; url — always an emitted
-   file's URL, for a position that needs one (og:image). */
+   when the file sits under the consumer-project's inline limit; url — always an
+   emitted file's URL, for a position that needs one (og:image). */
 const imageDecl =
   'declare const src: string;\nexport default src;\nexport declare const url: string;\n';
 
@@ -57,8 +57,8 @@ const generatedHeader = (sourceFile: string): string =>
   `// Code generated from ${basename(sourceFile)} by Hardkopy. DO NOT EDIT.\n`;
 
 /** Every file under dir whose name ends with suffix. A missing dir is empty,
-    not an error: nothing has been generated yet on a fresh clone, and a site
-    without a store has no out/asset-root/. */
+    not an error: nothing has been generated yet on a fresh clone, and a
+    consumer-project without a store has no out/asset-root/. */
 async function listFiles(dir: string, suffix: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true }).catch(() => []);
   return entries

@@ -32,8 +32,8 @@ Built, and run by `npm test`.
 
 ## It runs the source
 
-- the suite runs Hardkopy's `.ts` files. A site runs the JavaScript that tsc
-  compiled from them into `dist/`
+- the suite runs Hardkopy's `.ts` files. A consumer-project runs the JavaScript
+  that tsc compiled from them into `dist/`
   - because: `dist/` holds whatever was compiled last, so a suite that ran it
     could pass while the source is broken
 - the nearest `package.json` decides which of the two an import reaches.
@@ -82,8 +82,8 @@ Built, and run by `npm test`.
 
 ## Fixtures
 
-- a fixture is a site: its own `src/`, compiled by calling `prepare()` then
-  `build()` — the real verbs, never a test-only path
+- a fixture stands in for a consumer-project: its own `src/`, compiled by calling
+  `prepare()` then `build()` — the real verbs, never a test-only path
 - named for the site, not for the family driving it, since two families can
   want the same one
 - a committed fixture is an input no run writes into, `out/` excepted
@@ -114,8 +114,8 @@ Built, and run by `npm test`.
     guards as documentation)
 - every defect is a runtime or build-time fault
   - which is both why the check exists and why the fixtures still typecheck
-- one claim has no fixture, because nothing a site writes produces a pack the
-  bundle manifest lacks
+- one claim has no fixture, because nothing a consumer-project writes produces a
+  pack the bundle manifest lacks
   - what that guard catches is Hardkopy and the bundler disagreeing about how
     manifest rows are keyed
 
@@ -141,8 +141,8 @@ Built, and run by `npm test`.
 
 ## What this cannot prove
 
-- that the compiled package works, because the suite runs the source. A site
-  that installs Hardkopy and builds shows that
+- that the compiled package works, because the suite runs the source. A
+  consumer-project that installs Hardkopy and builds shows that
 - that a site's real host serves the site as preview does
   - preview ([static-server.ts](../../internal/static-server.ts)) makes true
     the list in
@@ -158,7 +158,7 @@ Built, and run by `npm test`.
     reproducing it ([tooling/preview.ts](../../tooling/preview.ts))
 - that tsc fails a typo'd content import
   - the suite asserts the sidecar mirror prepare writes, but no family runs
-    the checker; that half of the failure contract is exercised by a site's own
-    typecheck, when its pages import `.md` files
+    the checker; that half of the failure contract is exercised by a
+    consumer-project's own typecheck, when its pages import `.md` files
 - that a real deploy succeeds
 - anything about browsers the driver does not run

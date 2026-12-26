@@ -41,7 +41,7 @@ nothing is *first* considered too late to act on.
    [testability-guide.md](./testability-guide.md).
    - skip it and the feature ships with no place to test it, or with a test
      that passes without exercising it
-3. Shape what crosses the boundary, where a site can see it —
+3. Shape what crosses the boundary, where a consumer-project can see it —
    [interface-design-guide.md](./interface-design-guide.md).
    - skip it and the shape is permanent before anyone has read it: step 5
      cannot fix an interface that already has callers
@@ -77,7 +77,7 @@ stops.
 - [testability-guide.md](./testability-guide.md) — design time: where a claim
   becomes visible, and what it costs
 - [interface-design-guide.md](./interface-design-guide.md) — the shape of
-  options, policies and presets a site sees
+  options, policies and presets a consumer-project sees
 - [code-writing-guide.md](./code-writing-guide.md) — the cleanup pass over
   `hardkopy/`: function shape, duplication, comments
 - [testing.md](./testing.md) — the suite as built: its three families, and what

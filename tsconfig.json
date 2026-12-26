@@ -1,7 +1,8 @@
 {
-  // Compiles Hardkopy's source into dist/, which is what a site imports. npm
-  // runs this when a site installs Hardkopy. The tests have a tsconfig.json of
-  // their own, in hardkopy/test/, because they must not end up in dist/.
+  // Compiles Hardkopy's source into dist/, which is what a consumer-project
+  // imports. npm runs this when a consumer-project installs Hardkopy. The tests
+  // have a tsconfig.json of their own, in hardkopy/test/, because they must not
+  // end up in dist/.
   "compilerOptions": {
     "target": "ES2024",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
@@ -12,7 +13,8 @@
     "outDir": "dist",
     "declaration": true,
     // Tells an editor where each type is in the .ts source, so "go to
-    // definition" in a site can open the source instead of the .d.ts file
+    // definition" in a consumer-project can open the source instead of the .d.ts
+    // file
     "declarationMap": true,
     // The source imports ./x.ts, and the output has to import ./x.js
     "rewriteRelativeImportExtensions": true,
@@ -35,7 +37,8 @@
     "types": ["node"]
   },
   "include": ["hardkopy"],
-  // Both of these import test tools, and a site's machine doesn't have those.
-  // Compiling them would work here, and make a site's install fail.
+  // Both of these import test tools, which npm doesn't install for a
+  // consumer-project. Compiling them would work here, and make a
+  // consumer-project's install fail.
   "exclude": ["hardkopy/test", "hardkopy/playwright.config.ts"]
 }

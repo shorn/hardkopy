@@ -5,31 +5,31 @@ it serves, and how it is enforced (or that it is judgment); enforcement
 supersedes prose where the build can check a rule. The v1 rules were
 re-derived one by one, not grandfathered.
 
-- sites never import `internal/`
+- consumer-projects never import `internal/`
   - because: the interface is the four regions; the fence is only real if
     crossing it fails
   - serves: the region model; the author's interface-vs-internal demand
   - enforcement: structural — `exports` in Hardkopy's `/package.json` names
     only the four regions, so node, tsc and the bundler all refuse the import
 
-- Hardkopy never imports the site
-  - because: the boundary is call signatures — sites hand declarations over
-    at the boundary; an import in the other direction couples the machinery
-    to one site's internals
+- Hardkopy never imports the consumer-project
+  - because: the boundary is call signatures — consumer-projects hand
+    declarations over at the boundary; an import in the other direction
+    couples the machinery to one consumer-project's internals
   - because: the declaration types live with Hardkopy, so the boundary is
     typechecked, not policed
   - noted: Hardkopy still assumes the layout convention (src/, out/,
     public/); paths arrive as options, never as imports
   - serves: the boundary; the multi-site vision
-  - enforcement: structural — a site is a package of its own, and nothing in
-    Hardkopy's `/package.json` names one
+  - enforcement: structural — a consumer-project is a package of its own, and
+    nothing in Hardkopy's `/package.json` names one
 
-- a site gets Hardkopy as a package, and npm compiles that package from
-  Hardkopy's git repo
-  - because: Hardkopy and the site are then compiled apart, so neither one's
-    compiler settings affect the other
-  - because: a site names a branch, tag or commit of the repo, so a change to
-    Hardkopy reaches a site without being published anywhere
+- a consumer-project gets Hardkopy as a package, and npm compiles that package
+  from Hardkopy's git repo
+  - because: Hardkopy and the consumer-project are then compiled apart, so
+    neither one's compiler settings affect the other
+  - because: a consumer-project names a branch, tag or commit of the repo, so a
+    change to Hardkopy reaches it without being published anywhere
   - noted: `version` in Hardkopy's `/package.json` stays at `0.0.0`. Git already
     names the code, and a number kept by hand goes wrong across commits,
     branches and forks. The price is that npm can leave an old Hardkopy
@@ -39,12 +39,14 @@ re-derived one by one, not grandfathered.
 
 - a package that only Hardkopy's tests or lint use is listed in
   `hardkopy/package.json`, and never in the `package.json` at the top of the repo
-  - because: npm compiles Hardkopy on the site's machine, and first installs
-    everything that the one at the top lists. The site would download tools it
-    never runs, and couldn't install Hardkopy when one of them can't be installed
+  - because: npm compiles Hardkopy on the machine of whoever installs it, and
+    first installs everything that the one at the top lists. The consumer-project
+    would download tools it never runs, and couldn't install Hardkopy when one of
+    them can't be installed
   - noted: Hardkopy's source must not import such a package. The compile works for
-    a developer, who has the tools, and fails on the site's machine. Running
-    `npm ci` at the top of a fresh clone, and nothing in `hardkopy/`, shows that
+    a developer of Hardkopy, who has the tools, and fails for somebody who installs
+    it. Running `npm ci` at the top of a fresh clone, and nothing in `hardkopy/`,
+    shows that
   - serves: the boundary; the multi-site vision
   - enforcement: none (judgment)
 
@@ -148,7 +150,7 @@ re-derived one by one, not grandfathered.
 - node-run tooling files contain no JSX
   - because: the tests run the tooling's source on node directly, which strips
     types without transforming syntax; JSX needs transformation
-  - noted: a site runs the compiled copy, where JSX would work
+  - noted: a consumer-project runs the compiled copy, where JSX would work
   - serves: tests that run the source as it is now
   - enforcement: structural — node throws at first run
 
@@ -173,7 +175,7 @@ re-derived one by one, not grandfathered.
   - because: tooling runs the program; the program running its tooling is a
     layering inversion
   - serves: the lifecycle direction
-  - enforcement: an eslint rule in the site's own config
+  - enforcement: an eslint rule in the consumer-project's own config
 
 - island names are unique per page lineage, and every emitted container is
   covered by a lineage pack

@@ -72,28 +72,29 @@ Build it when a real feed wants full content.
   it answers `public/verify.html` at `/verify` and not at `/verify.html`.
 - The build's link check disagrees: it accepts a link to `/verify.html`,
   because the file ships from `public/` at that path.
-- No site has such a file today. Decide which is right when one does.
+- No consumer-project has such a file today. Decide which is right when one does.
 
 # the name "sitemap" means three things
 
-- Three things carry the name: the value in which a site declares its pages
-  (`src/sitemap.tsx`), the generated `sitemap.xml`, and a site's own
+- Three things carry the name: the value in which a consumer-project declares the
+  site's pages (`src/sitemap.tsx`), the generated `sitemap.xml`, and a site's own
   `/sitemap` page.
 - So a sentence that says "the sitemap" is ambiguous. Decide whether the
   Hardkopy concept needs a different name.
 
-# tell a site which Hardkopy commit it uses
+# tell a consumer-project which Hardkopy commit it uses
 
-- Add a function that a site's scripts can call to get the Hardkopy commit, so
-  that the site can show what it was built with. The version can't say, because
-  it is `0.0.0` for every Hardkopy.
-- Today a site has to pick the commit out of its own `package-lock.json`, so it
-  has to know how npm lays that file out. Sites install Hardkopy from git
-  because Hardkopy says to, so Hardkopy should be what knows this.
+- Add a function that a consumer-project's scripts can call to get the Hardkopy
+  commit, so that the site can show what it was built with. The version can't say,
+  because it is `0.0.0` for every Hardkopy.
+- Today a consumer-project has to pick the commit out of its own
+  `package-lock.json`, so it has to know how npm lays that file out.
+  Consumer-projects install Hardkopy from git because Hardkopy says to, so Hardkopy
+  should be what knows this.
 - kopi.cloud does it in `readPinnedHardkopyCommit()`, in the kopi repo's
   `website/kopi.cloud/script/build.ts`. The new function would replace that.
 - Decide which commit the function returns. `package-lock.json` has the one that
-  the site asked for, and an older one can still be installed
+  the consumer-project asked for, and an older one can still be installed
   ([Site anatomy](/website/doc/src/page/design/site-anatomy/site-anatomy.md)
   says when). npm's own record, `node_modules/.package-lock.json`, is no better:
   in that case it names the one asked for too.

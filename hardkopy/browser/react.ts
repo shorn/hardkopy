@@ -5,7 +5,8 @@
      reactIsland, which renders hydratable markup; hydration misaligns
      otherwise
    - Hardkopy ships this one adapter only because React is already its
-     dependency — another framework's is a few lines of ordinary site code */
+     dependency — another framework's is a few lines of ordinary code in the
+     consumer-project */
 import { createElement, type ComponentType } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import type { Activate } from './activate.ts';

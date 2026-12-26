@@ -64,7 +64,7 @@ prefix does.
     universal fact. The name changes whenever the content changes, so the
     extension cannot go stale, and an asset URL with no extension is rare
     enough to confuse a reader.
-- A file from the site's `public/` folder keeps the exact name it was
+- A file from the consumer-project's `public/` folder keeps the exact name it was
   given, such as `favicon.svg`.
 - The build also writes `sitemap.xml`, `robots.txt` and the feeds.
 - A file's extension is the only record of its type.

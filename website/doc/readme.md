@@ -13,13 +13,14 @@ documentation for Hardkopy, I think it's quite poor right now.
 Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
 `.md` files under [src/page/](./src/page/).
 
-- The site is an npm project of its own, and doesn't use anything installed at
-  the top of the repo. Run `npm install` here, and then `npm run dev`.
-- It installs Hardkopy from GitHub, as any other site does, and not from the
-  source in this repo. So the Hardkopy it uses is always an older commit than the
-  site's own.
-  - `npm run update-hardkopy` moves the site to the newest commit on Hardkopy's
-    `main` branch.
+- This folder is a consumer-project, which is a project that depends on Hardkopy.
+  It doesn't use anything installed at the top of the repo. Run `npm install` here,
+  and then `npm run dev`.
+- It installs Hardkopy from GitHub, as any other consumer-project does, and not from
+  the source in this repo. So the Hardkopy it uses is always an older commit than its
+  own.
+  - `npm run update-hardkopy` moves it to the newest commit on Hardkopy's `main`
+    branch.
   - To try a change to Hardkopy here before pushing it, link the local copy with
     `npm install --no-save ../..`.
     [Site anatomy](./src/page/design/site-anatomy/site-anatomy.md) has the details,

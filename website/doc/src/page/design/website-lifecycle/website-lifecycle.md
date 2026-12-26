@@ -52,9 +52,10 @@ whatever its content. This list is not settled.
 - That folder, `/hardkopy`, is the site's prefix. Every URL of the site starts
   with it: the home page is `/hardkopy/`, and the page `/help` is
   `/hardkopy/help`.
-- The site gives its address, folder included, to `build`, `dev` and `preview`
-  as `canonicalBase`. Write the address in `src/site.ts` and import it from the
-  three scripts, so that it's in one place.
+- The consumer-project, which is the project that builds the site, gives the site's
+  address, folder included, to `build`, `dev` and `preview` as `canonicalBase`.
+  Write the address in `src/site.ts` and import it from the three scripts, so that
+  it's in one place.
 - `dev` and `preview` serve the site under the prefix, and nothing outside it. So
   a URL that would break on the published site breaks locally too.
 - The build puts the prefix on every URL that it writes itself. Those are the

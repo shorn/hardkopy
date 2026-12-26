@@ -25,20 +25,20 @@ import { buildRoutes, type RouteTable } from '#hardkopy/internal/routes.ts';
 import type { HighlightFn } from '#hardkopy/build-library/highlight.ts';
 import type { RenderedPage, ResolvedPack } from '#hardkopy/internal/prerender.tsx';
 
-/** The site's syntax-highlighting choice: a property, not a mechanism. Typed
-    with the verbs it parameterizes. */
+/** The consumer-project's syntax-highlighting choice: a property, not a
+    mechanism. Typed with the verbs it parameterizes. */
 export interface HighlightPolicy {
   theme: string;
   langs: readonly string[];
 }
 
 export interface BuildOptions {
-  /** Absolute path of the site package root — the Vite root; src/, out/ and
+  /** Absolute path of the consumer-project's root — the Vite root; src/, out/ and
       public/ live under it (the layout convention, rules.md). */
   root: string;
-  /** The theme and languages for highlighting code. Only a site whose components
-      call useHighlight (build-library/highlight.ts) needs this, and its build
-      fails without it. */
+  /** The theme and languages for highlighting code. Only a consumer-project whose
+      components call useHighlight (build-library/highlight.ts) needs this, and its
+      build fails without it. */
   highlight?: HighlightPolicy;
   /** Root-relative module path of the site's sitemap (no leading slash),
       e.g. 'src/sitemap.tsx' — the module whose default export is the site's

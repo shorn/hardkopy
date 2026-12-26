@@ -45,9 +45,9 @@ export async function bundlePacks(
     base: `${prefix}/`,
     logLevel: 'warn',
     plugins: [packEntryPlugin(root), ...plugins],
-    // Always the site's own React. A site that links to a local Hardkopy
-    // folder can also reach the copy of React installed in that folder, and
-    // React breaks when one page mixes two copies.
+    // Always the consumer-project's own React. A consumer-project that links to a
+    // local Hardkopy folder can also reach the copy of React installed in that
+    // folder, and React breaks when one page mixes two copies.
     resolve: { dedupe: ['react', 'react-dom'] },
     build: {
       outDir: bundleDir,

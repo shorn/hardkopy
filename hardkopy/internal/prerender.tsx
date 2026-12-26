@@ -7,11 +7,11 @@
    them.
 
    The tooling loads this module through the host, which keeps its React and
-   the site's the same instance (internal/host.ts).
+   the consumer-project's the same instance (internal/host.ts).
 
    The highlighter arrives through context rather than as an argument, so a
-   site's code-block component can reach it without every component in between
-   passing it down. The route table arrives through internal/routes.ts's
+   consumer-project's code-block component can reach it without every component in
+   between passing it down. The route table arrives through internal/routes.ts's
    render slot instead (why not context: decisions.md). */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HighlightContext, type HighlightFn } from '#hardkopy/build-library/highlight.ts';

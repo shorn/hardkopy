@@ -107,7 +107,7 @@ function classifyLinkRefs(
     const file = resolve(dirname(id), path);
     const target = normalizePath(relative(root, file));
     if (target.startsWith('..')) {
-      throw new Error(`md link ref (${raw}) in ${mdFile} lies outside the site root: ${file}`);
+      throw new Error(`md link ref (${raw}) in ${mdFile} lies outside the consumer-project's root: ${file}`);
     }
     if (!existsSync(file)) {
       throw new Error(
@@ -123,9 +123,9 @@ function classifyLinkRefs(
 /** The module source a .md file transforms into, plus the link-target files
     the host should watch (a rename that breaks a link must invalidate this
     module). `vocabulary` is the import specifier of the module exporting
-    compileMd — the site's md-vocabulary binding. `root` and the absolute `id`
-    locate the file: refs resolve from its directory, and errors name it
-    root-relatively. */
+    compileMd — the consumer-project's md-vocabulary binding. `root` and the
+    absolute `id` locate the file: refs resolve from its directory, and errors name
+    it root-relatively. */
 export function mdModuleSource(
   source: string,
   vocabulary: string,

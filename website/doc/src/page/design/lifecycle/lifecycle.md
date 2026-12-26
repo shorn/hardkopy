@@ -11,11 +11,11 @@ it, from a site's source to a website.
 Ordered as the deployment workflow runs them; check may run any time after
 generate:
 
-1. stage — mirror the site's asset store into `out/asset-root/`, where stylesheet
-   `url()` refs and asset refs point
-   - the store is a folder that the site names, such as `asset-store/`.
-     Filling it is the site's own job, for example with an npm script that
-     syncs it from S3
+1. stage — mirror the consumer-project's asset store into `out/asset-root/`, where
+   stylesheet `url()` refs and asset refs point
+   - the store is a folder that the consumer-project names, such as
+     `asset-store/`. Filling it is the consumer-project's own job, for example
+     with an npm script that syncs it from S3
    - a store key is the site tree path it serves
      (`'font/Montserrat-400.woff2'` → `out/asset-root/font/…`); an absent store
      is fatal here, a missing individual asset is fatal where its reference
@@ -53,7 +53,7 @@ generate:
      declared routes and an Atom document per declared feed
    - prints the accounting: route → emitted file → pack assets
 
-The build ends at compose. Putting `out/site/` on a host is the site's job
+The build ends at compose. Putting `out/site/` on a host is the site owner's job
 and not a phase of the build:
 [Website lifecycle](../website-lifecycle/).
 
@@ -71,8 +71,8 @@ and not a phase of the build:
 - deployment workflow: clone → `npm install` → fetch the asset store → check
   → build → deploy
   - check and build each run prepare first.
-  - Fetching the asset store and deploy are the site's own steps and no
-    Hardkopy verbs.
+  - Fetching the asset store and deploy are the consumer-project's own steps
+    and no Hardkopy verbs.
 - development workflow: prepare once, then `dev` — the same compiler in
   watch mode
   - pages prerender per request; md/css edits regenerate sidecars

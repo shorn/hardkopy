@@ -34,7 +34,8 @@ import type { RenderedPage } from '#hardkopy/internal/prerender.tsx';
 export interface ComposeInputs {
   pages: RenderedPage[];
   notFound: RenderedPage | null;
-  /** Absolute site package root; public/ lives under it (rules.md layout). */
+  /** Absolute root of the consumer-project; public/ lives under it (rules.md
+      layout). */
   root: string;
   bundleDir: string;
   siteDir: string;
@@ -86,8 +87,8 @@ const SITEMAP_LINE = /^\s*sitemap\s*:/im;
 
 /** robots.txt from declared content: the content verbatim (trailing newline
     ensured) plus the one derived fact — the absolute Sitemap: line — when the
-    build carries a canonical base. The site never writes that line itself:
-    the URL is canonicalBase's, and sitemap.xml exists only with it. */
+    build carries a canonical base. The consumer-project never writes that line
+    itself: the URL is canonicalBase's, and sitemap.xml exists only with it. */
 function robotsTxt(content: string, canonicalBase: string | undefined): string {
   if (content.trim() === '') {
     throw new Error('[compose] robots content is empty — omit the option instead');
@@ -166,8 +167,8 @@ function atomEntry(
 
 /** One Atom document (RFC 4287) from one declared feed. Same stance as
     sitemap.xml above: Hardkopy holds no metadata, so every fact arrives as
-    FeedEntry data the site mapped itself. Deterministic — the feed's updated
-    is its newest entry's, never the build clock. */
+    FeedEntry data the consumer-project mapped itself. Deterministic — the feed's
+    updated is its newest entry's, never the build clock. */
 function atomXml(feed: Feed, canonicalBase: string, routes: ReadonlySet<string>): string {
   if (feed.entries.length === 0) {
     throw new Error(
@@ -349,7 +350,7 @@ export async function compose(inputs: ComposeInputs): Promise<void> {
   await rm(siteDir, { recursive: true, force: true });
   await mkdir(siteDir, { recursive: true });
 
-  // The accounting names the output dir as the site sees it, not as an
+  // The accounting names the output dir as the consumer-project sees it, not as an
   // absolute path (names that surface in output are the declared names).
   const siteLabel = relative(root, siteDir).replaceAll('\\', '/');
   await copyVerbatim(inputs, siteLabel);

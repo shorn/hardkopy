@@ -1,4 +1,4 @@
-/* Syntax highlighting for a site's own code-block component.
+/* Syntax highlighting for a consumer-project's own code-block component.
    - a context, not a module singleton, so the dependency shows up in the
      component signatures instead of hiding in an import
    - the highlighter is created once per run and async; what crosses this
@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react';
 
 export type HighlightFn = (code: string, lang: string) => string;
 
-/** The carrier the prerender phase provides; site code reads it through
+/** The carrier the prerender phase provides; a consumer-project reads it through
     useHighlight rather than touching the context itself. */
 export const HighlightContext = createContext<HighlightFn | null>(null);
 

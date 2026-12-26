@@ -1,8 +1,8 @@
-/* Locating and compiling the fixture sites under fixture/.
+/* Locating and compiling the fixtures under fixture/.
 
-   A fixture is a site, so these helpers call the two verbs its own script/
-   would — tooling/prepare.ts then tooling/build.ts. There is no test-only path
-   into Hardkopy (doc/code/testing.md). */
+   A fixture stands in for a consumer-project, so these helpers call the two verbs
+   its own script/ would — tooling/prepare.ts then tooling/build.ts. There is no
+   test-only path into Hardkopy (doc/code/testing.md). */
 import { cp, rm } from 'node:fs/promises';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,18 +11,19 @@ import { prepare } from '#hardkopy/tooling/prepare.ts';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 
-/** Absolute root of one fixture site. */
+/** Absolute root of one fixture. */
 export const fixtureRoot = (name: string): string => resolve(testDir, 'fixture', name);
 
-/** A site's stand-in for the local asset store (the real site's
+/** A fixture's stand-in for the local asset store (a real consumer-project's
     asset-store/). Only fixtures with store assets have the directory; a test
-    that wants it mirrored passes it explicitly, as the site's own script/
-    would. */
+    that wants it mirrored passes it explicitly, as a consumer-project's own
+    script/ would. */
 export const storeOf = (root: string): string => resolve(root, 'store');
 
-/** A fixture's stand-ins for the facts a real site keeps in src/site.ts. They
-    arrive from the test rather than from a fixture file because the test is
-    what stands in for the site's own script/ passing them to the verbs. */
+/** A fixture's stand-ins for the facts a real consumer-project keeps in
+    src/site.ts. They arrive from the test rather than from a fixture file because
+    the test is what stands in for the consumer-project's own script/ passing them
+    to the verbs. */
 export interface SiteFacts {
   assetStore?: string;
   highlight?: HighlightPolicy;
@@ -51,7 +52,7 @@ export async function buildSite(root: string, facts: SiteFacts = {}): Promise<vo
   });
 }
 
-/** Returns the site root, so a caller can read out/site/ off it. */
+/** Returns the fixture's root, so a caller can read out/site/ off it. */
 export async function buildFixture(name: string, facts: SiteFacts = {}): Promise<string> {
   const root = fixtureRoot(name);
   await buildSite(root, facts);

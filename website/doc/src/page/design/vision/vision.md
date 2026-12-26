@@ -23,8 +23,8 @@ Aspirations that inform the design without driving it. Commitments live in
 - hybrid authoring tech between pure TSX and pure prose — a writing-posture
   option beyond markdown
 - per-article md-vocabulary: an article declaring its own construct →
-  component mappings — the site's md-vocabulary declaration gaining a
-  per-page counterpart, as packs already have
+  component mappings — the consumer-project's md-vocabulary declaration gaining
+  a per-page counterpart, as packs already have
 - an article about Hardkopy itself: why it exists in preference to Next.js,
   Astro and the rest
   - [Alternatives](../alternatives/) is its seed — content written

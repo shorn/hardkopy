@@ -38,7 +38,7 @@ as `/design/goal`, and here the right link is `/hardkopy/design/goal`. This plan
    that is empty or plainly broken, because publishing replaces the whole live site.
    Anything that only GitHub Pages needs also belongs there, and not in HK.
 7. The deploy script is written in clear stages, like the one for kopi.cloud, HK's first
-   consumer-site (`website/kopi.cloud/script/deploy.ts` in the private repo `shorn/kopi`,
+   consumer-project (`website/kopi.cloud/script/deploy.ts` in the private repo `shorn/kopi`,
    which must not be changed): read the arguments, list the files, find every reason not to deploy,
    and only then act. The author can run it locally without publishing anything.
 

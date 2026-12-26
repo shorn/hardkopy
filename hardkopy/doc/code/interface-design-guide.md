@@ -1,6 +1,6 @@
 # Designing Hardkopy's interface
 
-Binds what crosses the boundary: the four regions a site imports —
+Binds what crosses the boundary: the four regions a consumer-project imports —
 `declaration/`, `build-library/`, `tooling/`, `browser/`. `internal/` is out of
 scope; nothing outside Hardkopy names it ([../../readme.md](../../readme.md)).
 

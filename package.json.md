@@ -8,10 +8,11 @@
 
 # `files`
 
-- These are what npm copies into a site. The site runs `dist`, and the source is
-  only there so that "go to definition" in the site can open it.
+- These are what npm copies into a consumer-project, which is a project that
+  depends on Hardkopy. The consumer-project runs `dist`, and the source is only
+  there so that "go to definition" can open it.
 - The source folders are listed one by one, because `hardkopy/` also has the docs,
-  the tests and the test tools in it, and a site doesn't need those.
+  the tests and the test tools in it, and a consumer-project doesn't need those.
 
 # `scripts`
 
@@ -23,7 +24,7 @@
 # `peerDependencies` and `devDependencies`
 
 - A tool that tests or lints Hardkopy must not be listed here, because npm
-  installs all of these packages on the machine of every site that installs
-  Hardkopy. The tools are in [hardkopy/package.json](./hardkopy/package.json).
+  installs all of these packages on every machine that installs Hardkopy. The
+  tools are in [hardkopy/package.json](./hardkopy/package.json).
 - `react`, `react-dom` and `vite` don't need a second line in
   `devDependencies`, because npm installs peer dependencies too.

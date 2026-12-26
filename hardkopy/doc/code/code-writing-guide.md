@@ -1,6 +1,6 @@
 # Writing Hardkopy code
 
-Binds `hardkopy/` — the five regions. Site code under `src/` is
+Binds `hardkopy/` — the five regions. A consumer-project's code under `src/` is
 [site-anatomy.md](/website/doc/src/page/design/site-anatomy/site-anatomy.md).
 
 Read this during a cleanup pass, not while solving the problem. Tactical code

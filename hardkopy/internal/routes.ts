@@ -41,7 +41,8 @@ export interface RouteTable<Metadata = unknown> {
   /** Redirect `from` paths — never valid link targets, refused by name. */
   redirectFroms: ReadonlyMap<string, string>;
   feedPaths: ReadonlySet<string>;
-  /** Absolute site root and its public/ dir, for rooted refs to verbatim files. */
+  /** Absolute root of the consumer-project, and its public/ dir, for rooted refs to
+      verbatim files. */
   root: string;
   publicDir: string;
   /** The site's prefix (internal/address.ts). No other path in the table has it
@@ -94,7 +95,7 @@ function srcToRootRel(src: unknown, root: string, at: string): string {
   const rel = relative(root, file);
   // win32 relative() answers a cross-drive path absolutely, not with '..'
   if (rel.startsWith('..') || isAbsolute(rel)) {
-    throw new Error(`${at}: module lies outside the site root: ${file}`);
+    throw new Error(`${at}: module lies outside the consumer-project's root: ${file}`);
   }
   return normalizePath(rel);
 }
@@ -109,7 +110,9 @@ const pageRootDir = (root: string, pageRoot: string): string => {
     );
   }
   const rel = normalizePath(relative(root, dir));
-  if (rel.startsWith('..')) throw new Error(`pageRoot lies outside the site root: ${dir}`);
+  if (rel.startsWith('..')) {
+    throw new Error(`pageRoot lies outside the consumer-project's root: ${dir}`);
+  }
   if (!existsSync(dir) || !statSync(dir).isDirectory()) {
     throw new Error(`pageRoot is not a directory: ${dir}`);
   }

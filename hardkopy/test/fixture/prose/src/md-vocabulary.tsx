@@ -1,5 +1,5 @@
-/* This site's md construct map. Each component stamps a data-md marker so the
-   contract tests can read "this construct went through the site's component"
+/* This fixture's md construct map. Each component stamps a data-md marker so the
+   contract tests can read "this construct went through the fixture's component"
    off the emitted html. */
 import { markdown } from '#hardkopy/build-library/markdown.ts';
 import { useHighlight } from '#hardkopy/build-library/highlight.ts';

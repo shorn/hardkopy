@@ -52,7 +52,8 @@ on every run for the life of the feature.
   - enforcement: none (judgment)
 
 - a test-only configuration is paid for by the claim it weakens
-  - signal: you are about to run the suite with settings the site never runs
+  - signal: you are about to run the suite with settings a consumer-project
+    never runs
   - the test: is the configuration visible to *the claim under test* — not
     merely visible to the browser. A port is not: nothing about the artifact
     depends on 4173. Transport encoding is not either: it changes the bytes on

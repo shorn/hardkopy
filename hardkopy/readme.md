@@ -7,27 +7,31 @@ How to work on HK: [doc/code/readme.md](./doc/code/readme.md).
 
 ## Regions
 
-Five directories. A site imports from four of them — they are the interface;
-only Hardkopy imports the fifth. How what crosses is shaped — options,
+A consumer-project is a project that depends on Hardkopy, and a site is what it
+builds ([model.md](/website/doc/src/page/design/model/model.md)).
+
+Five directories. A consumer-project imports from four of them — they are the
+interface; only Hardkopy imports the fifth. How what crosses is shaped — options,
 policies, presets — is
 [doc/code/interface-design-guide.md](./doc/code/interface-design-guide.md).
 
-- `declaration/` — the types a site writes values of, and their constructors
+- `declaration/` — the types a consumer-project writes values of, and their
+  constructors
   - `sitemap.ts` — `Sitemap` (the root declaration), `Page`, `Shell`,
     `PackAssets`, `Redirect`, `NotFoundPage`
   - `feed.ts` — `Feed` and `FeedEntry`: a published feed and the rows its
     Atom document is derived from
   - `pack.ts` — `Pack` and `pack(import.meta, islands)`, which records a pack
     module's own identity so the build can find it without path strings
-- `build-library/` — what a site's components import and call while pages
-  prerender
-  - `markdown.ts` — `markdown(vocabulary)` returns the site's `md` tag and the
-    `compileMd` the `.md` importer uses
+- `build-library/` — what a consumer-project's components import and call while
+  pages prerender
+  - `markdown.ts` — `markdown(vocabulary)` returns the consumer-project's `md` tag
+    and the `compileMd` the `.md` importer uses
   - `island.tsx` — `Island` and `reactIsland`: the build-time island emitters
   - `highlight.ts` — `useHighlight`, for a code-block component
   - `route.ts` — `routeTo(src)`: the typed page link — import the target
     page's identity, get its URL
-- `tooling/` — what a site's scripts and its vite.config call
+- `tooling/` — what a consumer-project's scripts and its vite.config call
   - `build.ts` — `build(options)`, with `BuildOptions` and `HighlightPolicy`
   - `dev.ts` — `dev(options)`, with `DevOptions`
   - `prepare.ts` — `prepare(options)`: stage cached assets, write sidecars
@@ -39,8 +43,8 @@ policies, presets — is
     build emits references to it for every pack that declares islands
   - `react.ts` — `reactActivate`, the React activation adapter
 - `internal/` — everything else, named for the phase or mechanism it
-  implements. A site cannot import it, because the `package.json` at the top of
-  the repo exports only the other four
+  implements. A consumer-project cannot import it, because the `package.json` at
+  the top of the repo exports only the other four
 
 `test/` sits beside the regions and is not one: nothing imports it, it may
 reach into `internal/`, and the sites it compiles are under `test/fixture/`.
@@ -79,6 +83,6 @@ site's shell, resolving each page's packs to their hashed assets; composes the
 bundles, the pages and `public/` into `out/site/`. `dev()` is the same
 compiler in watch mode, rendering per request. `prepare()` runs before either.
 
-A site's own anatomy — how it installs Hardkopy, its bootstrap files, its
-`src/` layout, how an article and its islands are written — is
+A consumer-project's own anatomy — how it installs Hardkopy, its bootstrap files,
+its `src/` layout, how an article and its islands are written — is
 [site-anatomy.md](/website/doc/src/page/design/site-anatomy/site-anatomy.md).

@@ -1,9 +1,10 @@
-/* The in-process loader for a site's own modules — Vite in middleware mode.
+/* The in-process loader for a consumer-project's own modules — Vite in middleware
+   mode.
    - build and dev use the same one, which is why a page renders identically in
      both; dev additionally uses its middlewares, HMR client and watcher
-   - it loads Hardkopy's prerender module too, so that module and the site's
-     components share one copy of React, and one copy of the Hardkopy modules
-     that hold state
+   - it loads Hardkopy's prerender module too, so that module and the
+     consumer-project's components share one copy of React, and one copy of the
+     Hardkopy modules that hold state
 
    `ssrLoadModule` is Vite's name for the mechanism, not a claim about the
    output — the artifact needs no server. */
@@ -40,11 +41,11 @@ export function createHost(
     // browser client as the address to connect to.
     server: { middlewareMode: true, hmr: { host: '127.0.0.1' } },
     logLevel,
-    // always the site's own React, for the reason given in bundle.ts
+    // always the consumer-project's own React, for the reason given in bundle.ts
     resolve: { dedupe: ['react', 'react-dom'] },
     // Vite leaves an installed package for node to load, and node would give
-    // the site's components a second copy of Hardkopy's modules. Two of those
-    // hold what prerender sets for the components to read: the highlighter
+    // the consumer-project's components a second copy of Hardkopy's modules. Two of
+    // those hold what prerender sets for the components to read: the highlighter
     // (build-library/highlight.ts) and the route table (internal/routes.ts).
     ssr: { noExternal: ['hardkopy'] },
     // dev serves the synthesized pack entries from the same plugin the bundle
@@ -73,7 +74,7 @@ export async function loadSitemap(
 
 export async function loadPrerender(host: ViteDevServer): Promise<PrerenderModule> {
   // Resolved as an import, so it finds the .tsx file when the tests run the
-  // source, and the compiled .js file when a site runs the package.
+  // source, and the compiled .js file when a consumer-project runs the package.
   const file = fileURLToPath(import.meta.resolve('#hardkopy/internal/prerender.tsx'));
   return (await host.ssrLoadModule(normalizePath(file))) as PrerenderModule;
 }

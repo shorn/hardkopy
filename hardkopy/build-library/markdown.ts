@@ -1,12 +1,13 @@
-/* "Markdown as a value". A site calls markdown() with its vocabulary — which
-   of its components render a link, an inline code span, a code block — and
-   gets back two entry points over one pipeline:
+/* "Markdown as a value". A consumer-project calls markdown() with its
+   vocabulary — which of its components render a link, an inline code span, a
+   code block — and gets back two entry points over one pipeline:
    - ``md`...` `` — an inline template; `${}` values are real JS, typed by tsc
    - `compileMd(source)` — what tooling/markdown-plugin.ts wraps a `.md` file
      in, yielding the zero-param render function its sidecar declares
 
    The vocabulary arrives as an argument, never an import: that is the boundary
-   (rules.md), and it is what lets Hardkopy stay ignorant of the site.
+   (rules.md), and it is what lets Hardkopy stay ignorant of the
+   consumer-project.
 
    All of this runs during prerender, so nothing here reaches a browser. The
    jsx runtime imported below is whatever fills the TSX-executor slot; the
@@ -23,13 +24,13 @@ import {
   splitFragment,
 } from '#hardkopy/internal/routes.ts';
 
-/** The site's md vocabulary: a component per markdown construct. Props arrive
-    possibly-undefined; the site's components choose the defaults. */
+/** The consumer-project's md vocabulary: a component per markdown construct.
+    Props arrive possibly-undefined; its components choose the defaults. */
 export interface MdVocabulary {
   /** Every md link. href arrives resolved, as image src does: a ref that
-      named a page's source file is the page's URL by the time the site sees
-      it. A '/'-rooted URL has been checked, and comes through as written, as
-      does one with a scheme.
+      named a page's source file is the page's URL by the time the
+      consumer-project sees it. A '/'-rooted URL has been checked, and comes
+      through as written, as does one with a scheme.
       title is CommonMark's `[x](dest "title")`, when written. */
   link: (props: {
     href?: string | undefined;
@@ -40,8 +41,8 @@ export interface MdVocabulary {
   inlineCode: (props: { children?: ReactNode | undefined }) => ReactNode;
   /** Fenced code blocks (language-tagged). */
   codeBlock: (props: { code?: string | undefined; lang?: string | undefined }) => ReactNode;
-  /** Every md image; a plain <img> when the site does not take it over. src
-      arrives resolved: a .md file's relative refs come through the checked
+  /** Every md image; a plain <img> when the consumer-project does not take it
+      over. src arrives resolved: a .md file's relative refs come through the checked
       ref map as published URLs (or data: URIs under the inline limit), and
       http(s) refs verbatim. */
   image?: (props: {
@@ -95,7 +96,7 @@ export function markdown(vocabulary: MdVocabulary): {
        md-ast.ts's internal encoding, not JSX intrinsics, so the components map
        needs one cast — the props each entry receives are the hast properties
        set there. The hole mechanism is machinery; link/code/codeblock/image
-       are the site's vocabulary. */
+       are the consumer-project's vocabulary. */
     const components = {
       a: ({ href, title, children }: { href?: string; title?: string; children?: ReactNode }) =>
         vocabulary.link({ href: resolveMdHref(href, links), title, children }),

@@ -1,7 +1,7 @@
-/* The browser half of the island contract. Nothing in a site calls activate:
-   the build emits an entry that does, for every pack declaring islands. Site
-   code imports this module only to name the Activate type an adapter
-   satisfies.
+/* The browser half of the island contract. Nothing in a consumer-project calls
+   activate: the build emits an entry that does, for every pack declaring
+   islands. A consumer-project imports this module only to name the Activate type
+   an adapter satisfies.
 
    An island is prerendered markup plus an activation — a plain function
    attaching behavior to the container. That is the whole contract, so a

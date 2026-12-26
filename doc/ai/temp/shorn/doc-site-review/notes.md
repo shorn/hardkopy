@@ -41,21 +41,14 @@ hasn't decided between two ideas for the structure:
   already supports sections, and separate sites would each need their own
   `package.json`, Hardkopy install and build.
 
-# note-5: say "consumer-site" where plain "site" is unclear
+# note-5: say "consumer-project" for a project that uses Hardkopy
 
-The docs mostly say "site" for a project that uses Hardkopy, and sometimes that
-misleads: `rules.md` says a compile "fails on the site's machine", which sounds
-like a web server. It means the computer of somebody who installed Hardkopy. The
-author wants the docs to say "consumer-site", because "consumer" makes the
-relationship to Hardkopy clear.
+Done: the docs, the code comments and the error messages say "consumer-project" for
+the project that depends on Hardkopy, and "site" for what that project builds. The
+model page's "Terminology" section defines both.
 
-The term needs a definition, and the model page's "Terminology" section already
-defines "site". Something like: a consumer-site is a project that installs
-Hardkopy and uses it to build a website.
-
-How widely to use it is still open. The author leans towards everywhere. Claude
-suggests the full phrase at first use in each doc, and wherever Hardkopy and the
-site are in the same sentence.
+This note used to ask for "consumer-site". That was the wrong term, because the
+project isn't a site. It builds one.
 
 # note-6: write down how Hardkopy uses npm
 
@@ -68,21 +61,21 @@ than one file.
 For somebody working on Hardkopy:
 
 - Versions are pinned because the author prefers that. It isn't advice for
-  consumer-sites.
+  consumer-projects.
 - The versions under `peerDependencies` are ranges on purpose, because the
-  consumer-site chooses those versions.
+  consumer-project chooses those versions.
 - Hardkopy is only tested with npm 12.
 
-For somebody with a consumer-site, where `hardkopy/doc/consuming-hardkopy.md` is
+For somebody with a consumer-project, where `hardkopy/doc/consuming-hardkopy.md` is
 only a TODO that the top readme already links to:
 
 - What Hardkopy's use of npm requires of them, and what they need to understand
   about it. How they manage their own versions is up to them.
 - The author leans towards requiring npm 12 in `engines`, but hasn't decided. npm
-  only warns about `engines`, unless the consumer-site sets `engine-strict=true`.
+  only warns about `engines`, unless the consumer-project sets `engine-strict=true`.
   Today `package.json.md` says that nobody is forced to upgrade from npm 11.
-- A consumer-site gets Hardkopy from git, so it can quickly switch to its own
-  fork, and relax or pin whatever it needs. Its project doesn't otherwise change,
+- A consumer-project gets Hardkopy from git, so it can quickly switch to its own
+  fork, and relax or pin whatever it needs. The project doesn't otherwise change,
   and the fork is then its own responsibility.
   - Normally, using your own version of a package means publishing it, or copying
     it into your repo (vendoring). Most people have never published an npm

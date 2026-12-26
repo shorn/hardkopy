@@ -59,12 +59,14 @@ attempt with the writing mode added.
       syntax — the file means the same thing in any renderer
   - logically pluggable per author; built single, since there is one author
 
-## A site's own checks
+## A consumer-project's own checks
 
-- The type checker is the first check on a site's code. Eslint is the
-  second: it enforces whatever a site decides to allow or forbid in its own
-  repo.
-- A site sets those checks up by writing ordinary eslint rules in its
+- A consumer-project is a project that depends on Hardkopy
+  ([Model](../model/)).
+- The type checker is the first check on a consumer-project's code. Eslint is
+  the second: it enforces whatever a consumer-project decides to allow or
+  forbid in its own repo.
+- A consumer-project sets those checks up by writing ordinary eslint rules in its
   `eslint.config.js`. Hardkopy adds no config format or rule language of its
   own.
 - This is the choice Hardkopy makes everywhere: use the tools the ecosystem
@@ -112,8 +114,8 @@ attempt with the writing mode added.
 - a site-wide pipeline for shared assets; potentially optional per-route
   pipelines under the same guarantees
 - growth path
-  - today: binaries kept outside git in the site's asset store, such as fonts
-    and screenshots, are mirrored into `out/asset-root/`, where any ref — css
+  - today: binaries kept outside git in the consumer-project's asset store, such
+    as fonts and screenshots, are mirrored into `out/asset-root/`, where any ref — css
     `url()`, TSX import, md `![]()` — reaches them checked
   - later: committed sources transformed at build (`.puml` diagrams to
     images) landing in the same `out/asset-root/` tree — the anticipated
