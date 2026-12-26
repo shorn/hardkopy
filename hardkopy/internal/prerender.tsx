@@ -20,6 +20,7 @@ import type { Pack } from '#hardkopy/declaration/pack.ts';
 import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { lineagePacks } from '#hardkopy/internal/entries.ts';
 import { withHeadingIds } from '#hardkopy/internal/heading-id.ts';
+import { withIslandIds } from '#hardkopy/internal/island-id.ts';
 import { checkIslands } from '#hardkopy/internal/islands-check.ts';
 import {
   routeToOutFile,
@@ -96,10 +97,12 @@ function renderPage<Metadata>(
   // The shell is called in here too, because it may use routeTo itself and not
   // only through a component.
   const render = (): string =>
-    renderToStaticMarkup(
-      <HighlightContext.Provider value={opts.highlight}>
-        {sitemap.shell(<Body />, metadata, assets)}
-      </HighlightContext.Provider>,
+    withIslandIds(() =>
+      renderToStaticMarkup(
+        <HighlightContext.Provider value={opts.highlight}>
+          {sitemap.shell(<Body />, metadata, assets)}
+        </HighlightContext.Provider>,
+      ),
     );
   const html = `<!doctype html>\n${withRouteTable(opts.routes, () => withHeadingIds(render))}`;
   checkIslands(route, html, lineage);

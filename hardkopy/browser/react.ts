@@ -14,6 +14,8 @@ import type { Activate } from './activate.ts';
 export function reactActivate<P>(Component: ComponentType<P>): Activate {
   return (el, props) => {
     hydrateRoot(el, createElement(Component as never, props as never), {
+      // the one that the ids in the markup were made with
+      identifierPrefix: el.dataset['idPrefix'] ?? '',
       onRecoverableError(error) {
         // Usually a hydration mismatch: React fell back to client rendering here.
         console.error('[islands] hydration recovered', error);

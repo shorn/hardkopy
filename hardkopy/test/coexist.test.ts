@@ -43,6 +43,27 @@ test("site chrome and the article's island activate beside each other", async ({
   }
 });
 
+/* Every island is rendered by itself, so without help React would give both fields
+   the same id. If the browser then makes up another one, only the console says so. */
+test('two React islands on a page have ids of their own', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto(`${server.url}/react`);
+  const change = page.getByRole('button', { name: 'Change' });
+  await change.first().click();
+  await change.click();
+  await page.getByText('Email').click();
+  await expect(page.locator('input').nth(1)).toBeFocused();
+
+  // once this answers, React has taken over the whole page
+  const counter = page.locator('[data-island="ReactCounter"]').getByRole('button');
+  await counter.click();
+  await expect(counter).toHaveText('react count: 11');
+  expect(errors.filter((text) => !text.includes('404'))).toEqual([]); // favicon.ico
+});
+
 /** A page's declared scripts, read off its built html: its lineage's packs in
     order, which is what lets the test below tell the shared site pack from
     each article's own. */

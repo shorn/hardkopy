@@ -19,6 +19,7 @@
    `<`, `>`, `&` and the line separators — the reason this uses an attribute. */
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
+import { nextIdPrefix } from '#hardkopy/internal/island-id.ts';
 
 export function Island({ name, props, children, html }: {
   name: string;
@@ -49,12 +50,16 @@ export function Island({ name, props, children, html }: {
 
 export function reactIsland<P extends object>(name: string, Component: ComponentType<P>) {
   return function ReactIsland(props: P) {
-    const inner = renderToString(createElement(Component as never, props as never));
+    const idPrefix = nextIdPrefix();
+    const inner = renderToString(createElement(Component as never, props as never), {
+      identifierPrefix: idPrefix ?? '',
+    });
     return (
       <div
         className="island"
         data-island={name}
         data-props={JSON.stringify(props ?? {})}
+        data-id-prefix={idPrefix}
         dangerouslySetInnerHTML={{ __html: inner }}
       />
     );

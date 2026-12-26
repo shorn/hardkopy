@@ -128,6 +128,15 @@ test('a pack can come from a package', async () => {
   expect(html).toMatch(/<script type="module" src="\/assets\/[^"]+\.js"/);
 });
 
+/* A site can start an island with a hydrateRoot of its own, which doesn't know about
+   the prefix. */
+test("the ids in a page's only island get no prefix", async () => {
+  const root = await buildFixture('island');
+  const html = await readFile(join(root, 'out', 'site', 'widget.html'), 'utf8');
+  expect(html).toContain('data-island="Counter"');
+  expect(html).not.toContain('data-id-prefix');
+});
+
 test('an island name two lineage packs declare fails the build', async () => {
   await expect(buildFixture('duplicate-island-name')).rejects.toThrow(
     /\[prerender] \/: island "Widget" is declared by two packs in this page's lineage/,
