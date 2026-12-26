@@ -38,9 +38,10 @@
    are `.md` modules, and what one compiles to — are readable without reading
    plugin wiring. */
 import { existsSync } from 'node:fs';
-import { dirname, extname, relative, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { normalizePath } from 'vite';
-import { imageMime } from '#hardkopy/internal/image-modules.ts';
+import { decodePath } from '#hardkopy/internal/address.ts';
+import { imageMime, imageMimeByExtension } from '#hardkopy/internal/image-kind.ts';
 import { listImageRefs, listLinkRefs } from '#hardkopy/internal/md-ast.ts';
 import { isExternalRef, splitFragment } from '#hardkopy/internal/routes.ts';
 
@@ -66,17 +67,20 @@ function classifyImageRefs(source: string, mdFile: string): MdImageRef[] {
         `root-absolute image ref in ${mdFile}: ![](${raw}) — a prose ref is relative, /asset-root/…, or http(s); nothing else`,
       );
     }
-    if (imageMime(extname(raw)) === undefined) {
+    if (imageMime(raw) === undefined) {
+      const kinds = Object.keys(imageMimeByExtension).join(', ');
       throw new Error(
-        `image ref in ${mdFile} names a format outside the pipeline: ![](${raw}) — .png, .jpg and .gif today`,
+        `image ref in ${mdFile} is not a kind that Hardkopy publishes: ![](${raw}) — it has to be one of ${kinds}`,
       );
     }
+    // the name on disk: an editor that completes a path escapes the spaces in it
+    const path = decodePath(raw);
     const specifier = assetRoot
-      ? `/out${raw}`
+      ? `/out${path}`
       : // CommonMark authors write refs with and without the ./ — an import needs it
-        raw.startsWith('./') || raw.startsWith('../')
-        ? raw
-        : `./${raw}`;
+        path.startsWith('./') || path.startsWith('../')
+        ? path
+        : `./${path}`;
     out.set(raw, { raw, specifier });
   }
   return [...out.values()];
@@ -99,7 +103,7 @@ function classifyLinkRefs(
     if (raw.startsWith('#') || raw.startsWith('/') || raw === '') continue;
     const [path] = splitFragment(raw);
     if (path === '' || Object.hasOwn(targets, path)) continue;
-    if (imageMime(extname(path)) !== undefined) {
+    if (imageMime(path) !== undefined) {
       throw new Error(
         `md link ref (${raw}) in ${mdFile} names an image — no image URL exists to link until something imports it; embed it with ![](${raw})`,
       );

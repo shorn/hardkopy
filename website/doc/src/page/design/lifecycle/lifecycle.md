@@ -156,8 +156,8 @@ and importer instead).
   trees is fatal as ambiguous, naming both candidates
 - rooted md image ref outside `/asset-root/…` — fatal at transform, naming
   the `.md` file: a prose ref is relative, `/asset-root/…`, or http(s),
-  nothing else; a format outside the pipeline (`.svg` today) is refused the
-  same way
+  nothing else; a file that isn't one of the kinds of picture that Hardkopy
+  publishes (`internal/image-kind.ts`) is refused the same way
 
 ## The build accounts for itself
 

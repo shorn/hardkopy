@@ -37,6 +37,19 @@ export function prefixOf(canonicalBase: string | undefined): string {
 export const withoutPrefix = (path: string, prefix: string): string | undefined =>
   path.startsWith(`${prefix}/`) ? path.slice(prefix.length) : undefined;
 
+/** A path as the names in it are written in the source: '/caf%C3%A9' becomes
+    '/café'. A browser escapes every address that it asks for, and a file, a
+    route or an id is never escaped, so a path has to go through here before it
+    is compared with one of those. A path with a broken escape, such as '/100%',
+    has no other form and stays as it is. */
+export function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
 /** The rest of a refusal that starts with a path outside the site: what is
     wrong with the path, and what to write instead. */
 export function outsideSite(path: string, prefix: string): string {

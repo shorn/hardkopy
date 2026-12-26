@@ -20,6 +20,7 @@
    convention (src/ under the root) but never imports a consumer-project. */
 import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { imageMime } from '#hardkopy/internal/image-kind.ts';
 
 const srcDirOf = (root: string): string => resolve(root, 'src');
 const sidecarDirOf = (root: string): string => resolve(root, 'out', 'sidecar');
@@ -31,39 +32,52 @@ export const assetDirOf = (root: string): string => resolve(root, 'out', 'asset-
 const imageDecl =
   'declare const src: string;\nexport default src;\nexport declare const url: string;\n';
 
-/* Extension → what an import of that file resolves to.
+/* Extension → what an import of that file resolves to, for every kind of file
+   but a picture. Those have a table of their own (internal/image-kind.ts).
    - .md: a compiled component
    - .css: side-effect only — importing carries the styles into that level's
-     pack
-   - .png/.jpg/.gif: an image module (internal/image-modules.ts); each
-     further format is one row when demand arrives */
+     pack */
 const KIND_DECLS: Record<string, string> = {
   '.md':
     `import type { ReactNode } from 'react';\n` +
     `declare const content: () => ReactNode;\nexport default content;\n`,
   '.css': 'export {};\n',
-  '.png': imageDecl,
-  '.jpg': imageDecl,
-  '.gif': imageDecl,
 };
 
+/** What an import of this file resolves to. Undefined for a file that needs no
+    sidecar. */
+const declarationOf = (file: string): string | undefined =>
+  imageMime(file) === undefined ? KIND_DECLS[extname(file)] : imageDecl;
+
 /** Is this a file the generate phase writes a sidecar for? The dev watcher
-    keys its regeneration on the same table. */
-export const isSidecarSource = (file: string): boolean => extname(file) in KIND_DECLS;
+    keys its regeneration on the same tables. */
+export const isSidecarSource = (file: string): boolean => declarationOf(file) !== undefined;
+
+/** The sidecar's own name: photo.png has photo.d.png.ts. tsc looks for the
+    extension exactly as the import has it, so its case is kept. */
+const sidecarName = (file: string): string => {
+  const ext = extname(file);
+  return `${file.slice(0, -ext.length)}.d${ext}.ts`;
+};
+
+/** The file that a sidecar is for, by the sidecar's name. Undefined for a file
+    that isn't named as one. */
+const sourceName = (sidecar: string): string | undefined => {
+  const [, stem, ext] = /^(.*)\.d(\.[^.]+)\.ts$/.exec(basename(sidecar)) ?? [];
+  return stem === undefined || ext === undefined ? undefined : `${stem}${ext}`;
+};
 
 /** Generated files self-identify on their first line (rules.md): tooling and
     humans sort source-of-truth from artefact by opening the file. */
 const generatedHeader = (sourceFile: string): string =>
   `// Code generated from ${basename(sourceFile)} by Hardkopy. DO NOT EDIT.\n`;
 
-/** Every file under dir whose name ends with suffix. A missing dir is empty,
-    not an error: nothing has been generated yet on a fresh clone, and a
-    consumer-project without a store has no out/asset-root/. */
-async function listFiles(dir: string, suffix: string): Promise<string[]> {
+/** Every file under dir. A missing dir is empty, not an error: nothing has been
+    generated yet on a fresh clone, and a consumer-project without a store has no
+    out/asset-root/. */
+async function listFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true }).catch(() => []);
-  return entries
-    .filter((e) => e.isFile() && e.name.endsWith(suffix))
-    .map((e) => join(e.parentPath, e.name));
+  return entries.filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 }
 
 /** Write only when the content differs, so an unchanged sidecar keeps its
@@ -76,25 +90,21 @@ async function writeIfChanged(target: string, content: string): Promise<boolean>
   return true;
 }
 
-/** Delete sidecars matching suffix that no source file claims. Nothing else
-    cleans the mirror. Returns what it removed. */
-async function pruneOrphans(
-  sidecarDir: string,
-  suffix: string,
-  expected: ReadonlySet<string>,
-): Promise<string[]> {
+/** Delete the sidecars that no source file claims. Nothing else cleans the
+    mirror. Returns what it removed. */
+async function pruneOrphans(sidecarDir: string, expected: ReadonlySet<string>): Promise<string[]> {
   const removed: string[] = [];
-  for (const orphan of await listFiles(sidecarDir, suffix)) {
-    if (expected.has(orphan)) continue;
-    await rm(orphan);
-    removed.push(orphan);
+  for (const file of await listFiles(sidecarDir)) {
+    const source = sourceName(file);
+    if (expected.has(file) || source === undefined || !isSidecarSource(source)) continue;
+    await rm(file);
+    removed.push(file);
   }
   return removed;
 }
 
-/** Regenerate the sidecar mirror for every kind in the table across both
-    walked trees, and prune sidecars whose source no longer exists. Returns
-    the paths it wrote or removed. A file present at the same position in
+/** Regenerate the sidecar mirror across both walked trees, and prune sidecars
+    whose source no longer exists. Returns the paths it wrote or removed. A file present at the same position in
     both trees claims the same sidecar twice, identically — the ambiguity
     itself is the resolver's to refuse, not the type half's.
 
@@ -106,27 +116,23 @@ async function pruneOrphans(
 export async function generateSidecars(root: string): Promise<string[]> {
   const sidecarDir = sidecarDirOf(root);
   const assetDir = assetDirOf(root);
-  const trees = [srcDirOf(root), assetDir];
+  const expected = new Set<string>();
   const changed: string[] = [];
 
-  for (const [ext, decl] of Object.entries(KIND_DECLS)) {
-    const expected = new Set<string>();
-    for (const tree of trees) {
-      for (const file of await listFiles(tree, ext)) {
-        const target = join(sidecarDir, relative(tree, file)).replace(
-          new RegExp(`\\${ext}$`),
-          `.d${ext}.ts`,
-        );
-        expected.add(target);
-        if (await writeIfChanged(target, generatedHeader(file) + decl)) changed.push(target);
-        if (tree === assetDir) {
-          const sibling = file.replace(new RegExp(`\\${ext}$`), `.d${ext}.ts`);
-          if (await writeIfChanged(sibling, generatedHeader(file) + decl)) changed.push(sibling);
-        }
+  for (const tree of [srcDirOf(root), assetDir]) {
+    for (const file of await listFiles(tree)) {
+      const declaration = declarationOf(file);
+      if (declaration === undefined) continue;
+      const content = generatedHeader(file) + declaration;
+      const target = join(sidecarDir, sidecarName(relative(tree, file)));
+      expected.add(target);
+      if (await writeIfChanged(target, content)) changed.push(target);
+      if (tree === assetDir && (await writeIfChanged(sidecarName(file), content))) {
+        changed.push(sidecarName(file));
       }
     }
-    changed.push(...(await pruneOrphans(sidecarDir, `.d${ext}.ts`, expected)));
   }
+  changed.push(...(await pruneOrphans(sidecarDir, expected)));
 
   return changed;
 }

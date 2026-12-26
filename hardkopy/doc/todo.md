@@ -54,8 +54,6 @@ decided.
 
 # image pipeline and article images
 
-## svg images committed
-
 ## puml diagrams converted to svg in pipeline
 
 

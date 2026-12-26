@@ -19,11 +19,13 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
-import { outsideSiteHtml, withoutPrefix } from '#hardkopy/internal/address.ts';
+import { decodePath, outsideSiteHtml, withoutPrefix } from '#hardkopy/internal/address.ts';
+import { imageMimeByExtension } from '#hardkopy/internal/image-kind.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',
+  ...imageMimeByExtension,
   '.js': 'text/javascript',
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json',
@@ -32,10 +34,6 @@ const MIME: Record<string, string> = {
   // CloudFront's documented compress list (aws docs, read 2026-08).
   '.atom': 'application/atom+xml',
   '.woff2': 'font/woff2',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
 };
 
@@ -130,7 +128,8 @@ async function readFirst(dir: string, candidates: readonly string[]): Promise<Se
     if (!filePath.startsWith(dir)) continue; // path-traversal guard
     const data = await readIfPresent(filePath);
     if (data === null) continue;
-    return { data, contentType: MIME[extname(filePath)] ?? 'application/octet-stream' };
+    const contentType = MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream';
+    return { data, contentType };
   }
   return null;
 }

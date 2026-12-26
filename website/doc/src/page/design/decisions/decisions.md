@@ -88,8 +88,7 @@ cached-asset list as a declaration; a highlighting policy type.
   layer, and scattered per-article dirs — store keys are tree paths
   instead, mirrored to `out/asset-root/`); per-article symlinks/junctions to
   make md preview render the clean spelling (fails seamless-on-win/osx/
-  linux); `.svg` now (the task prompt's own instruction: don't design it
-  out, don't build it). The md-preview trade: the literal `../out/asset-root/…`
+  linux). The md-preview trade: the literal `../out/asset-root/…`
   spelling renders in an IDE, the clean spellings do not, and all build
   identically
 - the asset tree is `out/asset-root/` — "root" names its function: the base

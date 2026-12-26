@@ -1,0 +1,6 @@
+![md camera.JPG](./camera.JPG)
+![md drawing](<./my drawing.svg>)
+![md drawing, escaped](./my%20drawing.svg)
+![md photo.avif](./photo.avif)
+![md photo.jpeg](./photo.jpeg)
+![md photo.webp](./photo.webp)

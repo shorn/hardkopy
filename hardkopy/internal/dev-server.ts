@@ -15,9 +15,14 @@
 import http from 'node:http';
 import { existsSync, watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { extname, resolve } from 'node:path';
-import { normalizePath, type ViteDevServer } from 'vite';
-import { outsideSiteHtml, prefixOf, withoutPrefix } from '#hardkopy/internal/address.ts';
+import { resolve } from 'node:path';
+import { normalizePath, type Plugin, type ViteDevServer } from 'vite';
+import {
+  decodePath,
+  outsideSiteHtml,
+  prefixOf,
+  withoutPrefix,
+} from '#hardkopy/internal/address.ts';
 import { packEntry, packEntryUrl } from '#hardkopy/internal/entries.ts';
 import { createHost, loadPrerender, loadSitemap } from '#hardkopy/internal/host.ts';
 import {
@@ -29,11 +34,8 @@ import {
   type RouteTable,
 } from '#hardkopy/internal/routes.ts';
 import type { PrerenderOptions } from '#hardkopy/internal/prerender.tsx';
-import {
-  imageMime,
-  imageModulesPlugin,
-  type ImageCollection,
-} from '#hardkopy/internal/image-modules.ts';
+import { imageMime } from '#hardkopy/internal/image-kind.ts';
+import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
 import { assetDirOf, generateSidecars, isSidecarSource } from '#hardkopy/internal/sidecar.ts';
 import type { HighlightFn } from '#hardkopy/build-library/highlight.ts';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -164,16 +166,8 @@ function wireLiveReload(host: ViteDevServer, root: string, render: RenderState):
 
 /** The route a request names: percent-decoded, query dropped, and nothing
     else. A page's file name (/about.html) is not a route, so it misses like
-    any unknown one, as it does in preview (internal/static-server.ts). A
-    malformed escape keeps the raw path and misses the same way. */
-const routeFor = (url: string): string => {
-  const path = url.split('?')[0] ?? '/';
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-};
+    any unknown one, as it does in preview (internal/static-server.ts). */
+const pathOf = (url: string): string => decodePath(url.split('?')[0] ?? '/');
 
 /* The elements whose URLs Vite's HTML transform changes, written as React
    writes them. A script without a src is left out, because Vite has to
@@ -219,7 +213,7 @@ async function servePage(
   try {
     const sitemap = await loadSitemap(page.host, page.sitemapPath);
     const table = buildRoutes(sitemap, page.root, page.prefix);
-    const route = routeFor(url);
+    const route = pathOf(url);
 
     const entry = table.entries.find((e) => e.route === route);
     if (entry !== undefined) {
@@ -259,13 +253,13 @@ async function serveImage(
   url: string,
   res: http.ServerResponse,
 ): Promise<boolean> {
-  const path = url.split('?')[0] ?? '';
+  const path = pathOf(url);
   const source = images.get(path);
   if (source === undefined) return false;
   try {
     const bytes = await readFile(source);
     res.statusCode = 200;
-    res.setHeader('content-type', imageMime(extname(source)) ?? 'application/octet-stream');
+    res.setHeader('content-type', imageMime(source) ?? 'application/octet-stream');
     res.end(bytes);
   } catch {
     res.statusCode = 404;
