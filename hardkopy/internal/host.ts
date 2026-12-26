@@ -84,17 +84,24 @@ export async function loadSitemap(
 
 /** Refuses a pack that isn't its module's default export. The entry that starts
     a pack imports the default one (internal/entries.ts), so the islands of any
-    other would never start, and nothing would say so. */
+    other would never start. And a page loads the styles of everything that the
+    module imports, which is right only if the module has nothing else to do. */
 async function checkPackExports(host: ViteDevServer, sitemap: Sitemap<unknown>): Promise<void> {
+  const graph = host.environments.ssr.moduleGraph;
   for (const pack of declaredPacks(sitemap)) {
     // one that isn't a file is packEntry's to refuse
     if (!/^file:/.test(pack.url)) continue;
-    const file = fileURLToPath(pack.url);
-    const mod = (await host.ssrLoadModule(normalizePath(file))) as { default?: unknown };
+    const file = normalizePath(fileURLToPath(pack.url));
+    // Loaded by whichever of the two loaded it for the sitemap, or it would be
+    // another copy: node loads an installed package, and Vite the site's files.
+    const isVites = graph.getModulesByFile(file) !== undefined;
+    const mod = (await (isVites ? host.ssrLoadModule(file) : import(pack.url))) as {
+      default?: unknown;
+    };
     if (mod.default === pack) continue;
     const shown = normalizePath(relative(host.config.root, file));
     throw new Error(
-      `a pack in ${shown} is not that file's default export, so its islands would never start — a file holds one pack: export default pack(import.meta, …)`,
+      `a pack in ${shown} is not that file's default export — a pack has a file to itself: export default pack(import.meta, …)`,
     );
   }
 }

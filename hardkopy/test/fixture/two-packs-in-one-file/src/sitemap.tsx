@@ -1,6 +1,7 @@
 /* One deliberate defect: the page's pack is a second one in the site pack's
    file. The browser starts a file's default export, so the page's island would
-   never start. internal/host.ts refuses it. */
+   never start, and the page would have the styles of both. internal/host.ts
+   refuses it. */
 import type { ReactNode } from 'react';
 import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import sitePack, { pagePack } from './pack.ts';

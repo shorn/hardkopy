@@ -48,8 +48,66 @@ test('a dangling css url() fails the build', async () => {
 
 test("a pack that isn't its file's default export fails the build", async () => {
   await expect(buildFixture('two-packs-in-one-file')).rejects.toThrow(
-    /a pack in src\/pack\.ts is not that file's default export, so its islands would never start/,
+    /a pack in src\/pack\.ts is not that file's default export — a pack has a file to itself/,
   );
+});
+
+/* The whole way there, because the import to change can be anywhere on it. */
+test.describe('an island that leads to build-only code fails the build, naming the way there', () => {
+  const refusal = (...ways: string[]): string =>
+    'an island leads to code that only works while the site is being built — ' +
+    'use it in the page, and give the island the result as a prop. ' +
+    "If the island doesn't use it, give what it does use a file of its own:\n  " +
+    ways.join('\n  ');
+
+  /** The fixture with another island. `files` are the ones that it needs beside it. */
+  const withWidget = async (source: string, files: Record<string, string> = {}): Promise<string> => {
+    const root = await workingCopy('build-only-in-pack');
+    for (const [file, text] of Object.entries({ 'Widget.tsx': source, ...files })) {
+      await writeFile(join(root, 'src', file), text, 'utf8');
+    }
+    return root;
+  };
+
+  test('routeTo', async () => {
+    await expect(buildFixture('build-only-in-pack')).rejects.toThrow(
+      refusal('src/pack.ts → src/Widget.tsx → hardkopy/build-library/route'),
+    );
+  });
+
+  test('markdown', async () => {
+    const root = await withWidget(
+      `import { md } from './md-vocabulary.tsx';\nexport const Widget = () => md\`# About\`;\n`,
+    );
+    await expect(buildSite(root)).rejects.toThrow(
+      refusal('src/pack.ts → src/Widget.tsx → src/md-vocabulary.tsx → hardkopy/build-library/markdown'),
+    );
+  });
+
+  test("the markdown of a page, which the island doesn't use", async () => {
+    const root = await withWidget(
+      `import { metadata } from './about/index.tsx';\nexport const Widget = () => <b>{metadata.title}</b>;\n`,
+    );
+    await expect(buildSite(root)).rejects.toThrow(
+      refusal(
+        'src/pack.ts → src/Widget.tsx → src/about/index.tsx → src/about/about.md → src/md-vocabulary.tsx → hardkopy/build-library/markdown',
+      ),
+    );
+  });
+
+  test('in a part that it loads later', async () => {
+    const root = await withWidget(
+      `import { lazy } from 'react';\nexport const Widget = lazy(() => import('./Later.tsx'));\n`,
+      {
+        'Later.tsx':
+          `import { routeTo } from '#hardkopy/build-library/route.ts';\n` +
+          `export default () => <a href={routeTo(import.meta)}>Later</a>;\n`,
+      },
+    );
+    await expect(buildSite(root)).rejects.toThrow(
+      refusal('src/pack.ts → src/Widget.tsx → src/Later.tsx → hardkopy/build-library/route'),
+    );
+  });
 });
 
 /* The whole way there, because the import to change is in the middle of it. */
@@ -60,6 +118,24 @@ test('a pack with build-only code fails the build, naming every file on the way'
       'src/md-vocabulary.tsx → #hardkopy/build-library/markdown.ts — ' +
       'use it in the page, and give the island the result as a prop',
   );
+});
+
+test('a pack can come from a package', async () => {
+  const root = await workingCopy('pack-from-package');
+  const installed = join(root, 'node_modules', 'acme-consent');
+  await mkdir(installed, { recursive: true });
+  const manifest = { name: 'acme-consent', type: 'module', exports: { './pack': './pack.js' } };
+  await writeFile(join(installed, 'package.json'), JSON.stringify(manifest), 'utf8');
+  // what pack() returns, because the name #hardkopy/ means nothing to a package
+  await writeFile(
+    join(installed, 'pack.js'),
+    `export default { url: import.meta.url, islands: { Consent: () => {} } };\n`,
+    'utf8',
+  );
+  await buildSite(root);
+  const html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
+  expect(html).toMatch(/<link rel="stylesheet" href="\/assets\/[^"]+\.css"/);
+  expect(html).toMatch(/<script type="module" src="\/assets\/[^"]+\.js"/);
 });
 
 test('an island name two lineage packs declare fails the build', async () => {
