@@ -637,6 +637,19 @@ test('feeds without a canonical base fail the build', async () => {
   );
 });
 
+test('a feed whose path is not one of a file fails the build', async () => {
+  const root = await workingCopy('feed');
+  const sitemap = join(root, 'src', 'sitemap.tsx');
+  const source = await readFile(sitemap, 'utf8');
+  expect(source).toContain(`path: '/feed/site.atom'`);
+  for (const path of ['/feed/', '', '/feed/..']) {
+    await writeFile(sitemap, source.replace('/feed/site.atom', path), 'utf8');
+    await expect(buildSite(root, { canonicalBase: 'https://feed.example' })).rejects.toThrow(
+      `the path of the feed "Feed fixture" isn't one of a file: "${path}" — e.g. /blog.atom`,
+    );
+  }
+});
+
 test('a feed with no entries fails the build', async () => {
   await expect(
     buildFixture('feed-empty', { canonicalBase: 'https://feed.example' }),

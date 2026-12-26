@@ -25,6 +25,7 @@ import { fullAddress } from '#hardkopy/internal/address.ts';
 import { IMAGE_URL_PREFIX } from '#hardkopy/internal/image-modules.ts';
 import { auditLinks } from '#hardkopy/internal/link-audit.ts';
 import {
+  feedPath,
   nearestRoute,
   redirectStubHtml,
   routeToOutFile,
@@ -181,7 +182,7 @@ function atomXml(feed: Feed, canonicalBase: string, routes: ReadonlySet<string>)
       `[compose] feed ${feed.path} has no entries — the feed's updated is its newest entry's`,
     );
   }
-  const feedUrl = fullAddress(feed.path, canonicalBase);
+  const feedUrl = fullAddress(feedPath(feed), canonicalBase);
   const updated = feed.entries
     .map((entry) => atomDate(feed, entry, 'updated', entry.updated))
     .reduce((a, b) => (new Date(a).getTime() >= new Date(b).getTime() ? a : b));
@@ -390,7 +391,7 @@ function derivedDocuments({
       );
     }
     documents.push({
-      path: feed.path,
+      path: feedPath(feed),
       content: atomXml(feed, canonicalBase, routes.routes),
       owner: `the feed "${feed.title}"`,
       summary: `${feed.path}: ${feed.entries.length} entries`,

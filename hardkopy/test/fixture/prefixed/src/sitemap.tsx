@@ -8,7 +8,8 @@
      it: the icon, here and in the widget's island
    - written by the build: routeTo's links, the relative link in help/prose.md,
      the photo, both packs' files, the css url(), what the widget's island
-     loads, the redirect, the feed and the notFound page's link */
+     loads, the redirect, the feed and the notFound page's link. The feed's path
+     is without the slash at its start, which a site can leave out */
 import type { ReactNode } from 'react';
 import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { routeTo } from '#hardkopy/build-library/route.ts';
@@ -72,7 +73,7 @@ export default {
   redirects: [{ from: '/old-help', to: '/help' }],
   feeds: [
     {
-      path: '/feed.atom',
+      path: 'feed.atom',
       title: 'Prefixed',
       author: 'Fixture Author',
       entries: [{ title: 'Help', link: '/help', updated: '2026-01-05' }],

@@ -21,6 +21,7 @@ import { existsSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
+import type { Feed } from '#hardkopy/declaration/feed.ts';
 import type { Page, Redirect, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import {
   decodePath,
@@ -174,6 +175,16 @@ function checkRedirects(redirects: readonly Redirect[], routes: ReadonlySet<stri
   }
 }
 
+/** Where a feed is, as a path inside the site. A site can leave out the '/' at
+    the start of the path that it declares. */
+export function feedPath({ path, title }: Feed): string {
+  const inSite = path.startsWith('/') ? path : `/${path}`;
+  if (inSite.endsWith('/') || posix.normalize(inSite) !== inSite) {
+    throw new Error(`the path of the feed "${title}" isn't one of a file: "${path}" — e.g. /blog.atom`);
+  }
+  return inSite;
+}
+
 /** Resolve and validate every page's route. Fatal here, not at render: a
     misdeclared sitemap should stop a build before any page renders, and give
     dev its overlay on the first request. */
@@ -243,7 +254,7 @@ export function buildRoutes<Metadata>(
     byFile,
     redirects,
     redirectFroms: new Map(redirects.map((r) => [r.from, r.to])),
-    feedPaths: new Set((sitemap.feeds ?? []).map((f) => f.path)),
+    feedPaths: new Set((sitemap.feeds ?? []).map(feedPath)),
     root,
     publicDir: resolve(root, 'public'),
     prefix,
