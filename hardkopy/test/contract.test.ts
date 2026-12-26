@@ -813,7 +813,7 @@ test('a feed entry linking an undeclared route is refused', async () => {
 
 test('a derived route is shape-checked like a declared one', async () => {
   await expect(buildFixture('derived-route-shape')).rejects.toThrow(
-    /page src\/bad name\/: \/bad name is not a route — '\/' or '\/segments', no trailing slash/,
+    `page src/bad name/: /bad name is not a route — it has to be '/' or '/segments', with no space, ? or # in it and no slash at the end`,
   );
 });
 

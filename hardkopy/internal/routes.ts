@@ -144,7 +144,9 @@ const derivedRoute = (root: string, pagesDir: string | null, dir: string, dirRel
 
 const checkRouteShape = (route: string, at: string): void => {
   if (!ROUTE_SHAPE.test(route)) {
-    throw new Error(`${at}: ${route} is not a route — '/' or '/segments', no trailing slash`);
+    throw new Error(
+      `${at}: ${route} is not a route — it has to be '/' or '/segments', with no space, ? or # in it and no slash at the end`,
+    );
   }
 };
 
