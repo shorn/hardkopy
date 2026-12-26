@@ -49,11 +49,11 @@ an error, because that code runs earlier, when `loadSitemap()` loads the page.
 not-found page. So if you change what `shell()` gets, remember that this page
 has no route.
 
-`compose()` gets the HTML of all the pages, before any of it is written. First,
-`internal/link-audit.ts` checks the links in the HTML. The check has to wait
-until now, because a link to `/help#refunds` is only right if the finished help
-page has something with the id `refunds`. Then `compose()` empties `out/site/`,
-and writes everything. So when a link is broken, your last good build is still
+`compose()` gets the HTML of all the pages, before any of it is written.
+`internal/link-audit.ts` checks the links in there. That has to wait until now,
+because a link to `/help#refunds` is only right if the finished help page has
+something with the id `refunds`. Then `compose()` empties `out/site/`, and
+writes everything. So when a link is broken, your last good build is still
 there.
 
 A site calls three more functions:

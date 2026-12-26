@@ -29,8 +29,9 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
   [src/page-table.ts](./src/page-table.ts).
 - A link from one page to another names the other page's directory, as in
   `[Rules](../rules/)`. The build then checks it, and it also works on GitHub.
-- A link to a heading isn't possible, because Hardkopy doesn't give headings an
-  id. The build refuses such a link.
+- A link to a heading isn't possible yet. The Hardkopy in this site's lock file
+  doesn't give headings an id, so the build refuses such a link. A newer one
+  does.
 
 ## Deploying
 

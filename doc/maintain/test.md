@@ -30,9 +30,8 @@ npm run test:host
 ```
 
 Before you run `test:host`, stop `npm run dev` and `npm run preview`. The tests
-need ports 4173, 5173 and 5174, and don't check if those are free. If
-`npm run preview` has your own site on port 4173, the tests look at your site,
-and the errors make no sense.
+need ports 4173, 5173 and 5174. If your own site is on one of those, some of the
+tests look at your site, and their errors make no sense.
 
 A lot of the output looks bad, because many tests break a site on purpose. Only
 the end counts, where it says how many tests passed, and which ones failed.

@@ -132,8 +132,8 @@ cached-asset list as a declaration; a highlighting policy type.
 - Playwright as the test runner, not Vitest — they are not alternatives:
   Vitest is a runner, Playwright is a browser driver that ships one. The only
   fork is which runner, and the browser tests — the highest-value and the only
-  flake-prone ones — settle it. The non-browser families use it without ever
-  asking for a `page` ([testing.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/code/testing.md))
+  flake-prone ones — settle it. The tests that need no browser use it without
+  ever asking for a `page` ([testing.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/code/testing.md))
 - the derived documents (sitemap.xml, Atom feeds) are compose machinery, not
   scripts in the consumer-project — the node-run build script cannot load the TSX
   sitemap ([Rules](../rules/)), so emitting them there means keeping a second route

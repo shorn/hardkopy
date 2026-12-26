@@ -1,6 +1,6 @@
 /* The one runner for all three test families — contract, artifact and dev
-   (hardkopy/doc/code/testing.md). Only the artifact family and one dev test
-   ask for a `page`; the rest never launch a browser.
+   (hardkopy/doc/code/testing.md). Only the artifact family and some dev
+   tests ask for a `page`; the rest never launch a browser.
 
    Serial by choice, not by inheritance: fixtures build in place, so parallel
    workers would race on the shared fixture out/ dirs (compose and bundle both

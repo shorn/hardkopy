@@ -903,7 +903,28 @@ test('a dangling md link ref fails at transform, naming the md file', async () =
 
 test('an md link to a file no page claims fails, naming the dir\u2019s page', async () => {
   await expect(buildFixture('md-link-not-a-page')).rejects.toThrow(
-    /\[prerender] md link \(\.\/notes\.md\) in src\/prose\.md: src\/notes\.md is not in the sitemap's list of pages; its directory is the page at \/$/,
+    /\[prerender] md link \(\.\/notes\.md\) in src\/prose\.md: src\/notes\.md is not in the sitemap's list of pages — link its folder, which is the page at \/$/,
+  );
+});
+
+/* The folder is in the folder of another page, which isn't the one that was meant. */
+test('an md link to the folder of a page that is not in the list says only that', async () => {
+  const root = await workingCopy('md-link-not-a-page');
+  for (const folder of ['email', 'v1.2']) {
+    await mkdir(join(root, 'src', folder), { recursive: true });
+    await writeFile(join(root, 'src', 'prose.md'), `[That](./${folder})`, 'utf8');
+    await expect(buildSite(root)).rejects.toThrow(
+      new RegExp(`src/${folder} is not in the sitemap's list of pages$`),
+    );
+  }
+});
+
+test('an md link to a file such as a PDF is refused, saying where to put it', async () => {
+  const root = await workingCopy('md-link-not-a-page');
+  await writeFile(join(root, 'src', 'price list.pdf'), '%PDF', 'utf8');
+  await writeFile(join(root, 'src', 'prose.md'), '[Prices](<./price list.pdf>)', 'utf8');
+  await expect(buildSite(root)).rejects.toThrow(
+    'src/price list.pdf is a file and not a page — put it in public/, and write the address it then has: /price%20list.pdf',
   );
 });
 

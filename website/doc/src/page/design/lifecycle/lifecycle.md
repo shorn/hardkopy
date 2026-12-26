@@ -32,7 +32,7 @@ generate:
    renders), then compile every declared pack into `out/bundle/`
    - synthesize the browser entry of each pack that declares islands
    - bundle each pack's import graph: hashed output, shared chunks split
-   - refuse a pack whose graph reaches code that only works in a build
+   - refuse a pack whose islands lead to code that only works in a build
    - audit css `url()` refs: dangling is fatal
 5. prerender — render every page in the sitemap through the shell to
    complete HTML, the declared notFound page included
@@ -44,13 +44,16 @@ generate:
      ([Website lifecycle](../website-lifecycle/))
    - run the islands check
 6. compose — assemble bundles + pages + `public/` into `out/site/`
-   - first, audit every emitted `<a href>` against everything about to be
-     served: raw string hrefs, fragments against target-page ids, duplicate
-     ids, and typed URLs that lack the site's prefix — all fatal before a byte
-     is written
-   - refuse two files at one path, such as a page and a file from `public/`
-   - publish the pictures that the site shows, and not one that only an
-     unlisted page has
+   - refuse the site before a byte is written, so that the last good one stays:
+     - for two files at one path, such as a page and a file from `public/`, or
+       a file where another one needs a folder
+     - for what the audit finds in the finished pages: a raw string href that
+       leads nowhere, a fragment that isn't an id in the target page, a
+       duplicate id, a typed URL that lacks the site's prefix, and the address
+       of a project file that the site doesn't have
+   - publish an imported picture only if its address is in something that the
+     site has, and name the others in the output. The picture of a draft is one of
+     those, because a site imports the draft to leave it out
    - emit a meta-refresh stub per declared redirect, and the notFound page
      as 404.html — both outside sitemap.xml
    - with a canonical base in the options, derives sitemap.xml from the
@@ -132,11 +135,11 @@ and importer instead).
   artifact serves, before anything is written: a miss is fatal with the
   leaf-first hint, a link to a redirect's `from` is fatal naming the real
   target, a link to a page's own file (`/about.html`) is fatal naming the
-  page's URL, a `#fragment` must be an id in the target page's HTML, and a
-  duplicate id within one page is fatal. All failures are collected and
-  reported in one refusal. Scope is rooted hrefs: a scheme is external by
-  definition, and a relative href has no meaning to hold it to, because it
-  resolves against whatever URL the page was reached by
+  page's URL, a `#fragment` must be an id in the target page's HTML (or `#top`,
+  which a browser knows), and a duplicate id within one page is fatal. All
+  failures are collected and reported in one refusal. Scope is rooted hrefs: a
+  scheme is external by definition, and a relative href has no meaning to hold
+  it to, because it resolves against whatever URL the page was reached by
   - a heading written in markdown has an id, made from its words by the rule
     that GitHub and VS Code use
   - a heading gets a number at the end of its id, as in `price-1`, when something
@@ -145,16 +148,25 @@ and importer instead).
 - typed URL without the site's prefix, on a site in a folder of its domain
   ([Website lifecycle](../website-lifecycle/)) — fatal, and the message gives
   the URL to write instead. `[prerender]` refuses it in a markdown link, naming
-  the `.md` file. `[compose]` refuses it everywhere else on a page, in the same
-  refusal as a dangling href: in a link, and in any other attribute that holds
-  a URL, such as an image's `src` or a form's `action`
-- import of a file that isn't a picture, such as a video — dev serves it from
-  the project, and the site doesn't have it. `[compose]` refuses the page that
-  shows it, and says to put the file in `public/`
-- build-only code in a pack — `routeTo` and markdown need the list of the site's
-  pages, which a browser doesn't have, and one import of them stops every island
-  in the pack. Fatal in the bundle and on dev's overlay, naming the files from
-  the pack to the import
+  the `.md` file. `[compose]` refuses it in a link in TSX, in the same refusal as
+  a dangling href, and in the other attributes that a browser takes a URL from,
+  such as an image's `src` or a form's `action`. internal/link-audit.ts has the
+  whole list. A URL inside a script, a `<style>` or a `srcdoc` isn't checked
+- address of a project file that the site doesn't have, such as `/src/clip.mp4` —
+  that is what an import gives for anything but a picture, and dev serves it.
+  `[compose]` refuses the page that has it, also if it is in the props of an
+  island, and says to put the file in `public/`
+  - a form's action isn't searched for one. What answers a form is a program on
+    the host, and the author can have that in the project
+- build-only code in an island — `routeTo` and markdown need the list of the
+  site's pages, which a browser doesn't have. Fatal in the bundle, naming the
+  files from the pack to it. dev doesn't bundle, so there the overlay shows it
+  when the island uses it
+  - it is fatal even if the island doesn't use that code, as when it only takes a
+    title from the file of a page that has markdown. The page has to give it the
+    title as a prop. So the text of a page never ends up in a script
+  - a pack without islands can lead there, because the build doesn't publish its
+    script. No browser would run it
 - misdeclared page identity or route — fatal as the route table resolves,
   before any page renders (and on dev's first request): a page without its
   `src`, two pages claiming one directory, colliding routes, a routeless

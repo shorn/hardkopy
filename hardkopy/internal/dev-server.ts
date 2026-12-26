@@ -148,8 +148,9 @@ function watchSidecars(root: string): void {
    plugin-react in vite.config.ts) dead-end into Vite's own full reload.
    Only the site's own files count: src/, and out/asset-root/, where a picture
    that was missing can appear. That is a decision, not an oversight: reload
-   serves site authoring, not framework work — Hardkopy edits (the prerender
-   module included) take effect on manual refresh.
+   serves site authoring, not framework work. An edit to Hardkopy takes a manual
+   refresh if Vite loaded the file, as it does with build-library/, browser/ and
+   prerender.tsx, and a restart of dev if node did.
    This is a plugin because Vite answers a change to vite.config.ts by making a
    new server with a watcher of its own, and calls the hook again for it. */
 function liveReloadPlugin(root: string, render: RenderState): Plugin {
@@ -189,9 +190,9 @@ const URL_ELEMENT_RE =
 
 /** A rendered page with what Vite adds to it in dev.
 
-    Vite also puts its base in front of every '/'-rooted src and href on the
-    page (vite 8.4.6), and on a site with a prefix that is always wrong. A URL
-    that Hardkopy wrote would get the prefix twice. A typed URL that lacks the
+    Vite also puts its base in front of the '/'-rooted URLs in these elements
+    (vite 8.4.6), and on a site with a prefix that is always wrong. A URL that
+    Hardkopy wrote would get the prefix twice. A typed URL that lacks the
     prefix would get it here and not in the build, so it would work in dev and
     break when published. vite-ignore is Vite's own way to leave an element
     alone, and Vite takes the attribute off again. */

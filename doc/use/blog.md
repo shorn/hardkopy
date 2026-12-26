@@ -168,7 +168,7 @@ import * as firstPost from './page/blog/first-post/index.tsx';
 import * as secondPost from './page/blog/second-post/index.tsx';
 import * as thirdPost from './page/blog/third-post/index.tsx';
 
-const isBuild = process.env['NODE_ENV'] === 'production';
+const isBuild = process.env.NODE_ENV === 'production';
 
 /** The blog posts, newest first. */
 export const posts = [

@@ -59,7 +59,7 @@ because of it. Then I went looking for a way to do in TypeScript what ScalaTags
 does in Scala, where HTML is typed function calls. TSX turned out to be just that.
 
 I didn't want to invent anything that's already there. So tsc, Vite and React do
-the work, and Hardkopy is the 2,500 lines or so that join them up. There's no
+the work, and Hardkopy is the 3,500 lines or so that join them up. There's no
 `hardkopy` command, only functions like `build()`, which you call from a script
 of your own.
 

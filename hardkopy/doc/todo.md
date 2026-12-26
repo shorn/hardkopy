@@ -23,7 +23,7 @@ functions are small. The shape that earns one is a pure function whose input is
 a plain value — a hand-written manifest is data, not a mock. `collectCss`
 (`internal/bundle.ts`) is the strongest candidate: a recursive walk with dedup
 and a cycle guard that silently drops stylesheets when wrong. Others: `dedent`,
-`splitOnSentinels`, `pathOf`, `candidatePaths`, `routeToOutFile`.
+`splitOnSentinels`, `pathOf`, `routeToOutFile`.
 
 Settle this first: almost none of them are exported. Testing them means
 widening the module surface for the test's sake, or reaching them through the

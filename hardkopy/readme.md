@@ -74,9 +74,10 @@ Named for the phase they implement:
   project file that the site doesn't have), `html` (finds the links and ids in a
   finished page)
 - content — `md-ast`, `md-transform`, `heading-id` (the ids of markdown
-  headings), `image-kind` (the kinds of picture that Hardkopy publishes),
-  `image-modules` (image refs as typed modules, filling the per-run collection
-  compose emits), and `sidecar` (a type for each content file)
+  headings), `island-id` (keeps the ids apart that React makes up in the islands
+  of a page), `image-kind` (the kinds of picture that Hardkopy publishes),
+  `image-modules` (image refs as typed modules, collected for compose), and
+  `sidecar` (a type for each content file)
 - local servers — `dev-server`, `static-server`
 
 ## What a build does

@@ -73,8 +73,8 @@ hardkopy/
                  react.ts (reactActivate)
   internal/      host, address, routes, bundle, entries, prerender, compose, css-refs,
                  islands-check, build-only-check, link-audit, md-ast, md-transform,
-                 heading-id, image-kind, image-modules, sidecar, stage, dev-server,
-                 static-server
+                 heading-id, island-id, html, image-kind, image-modules,
+                 sidecar, stage, dev-server, static-server
 ```
 
 ## Terminology

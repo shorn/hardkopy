@@ -89,9 +89,9 @@ so you don't notice that other people can open your site.
 
 ## An error
 
-About a third of the errors have no test. If you've changed something near an
-error, search the inner folder's `test/` for the words of the error. If they
-aren't there, make the mistake in a site, and see if the build still stops.
+Some of the errors have no test. If you've changed something near an error,
+search the inner folder's `test/` for the words of the error. If they aren't
+there, make the mistake in a site, and see if the build still stops.
 
 ## A path
 
