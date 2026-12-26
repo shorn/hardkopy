@@ -103,7 +103,7 @@ that. Hardkopy already has:
 - A `sitemap.xml`, an Atom feed, redirects, a 404 page and syntax highlighting.
 
 You [switch them on](../use/set-up.md) as you need them. Most take a few lines.
-Markdown takes three small files and a few settings.
+Markdown takes two small files that you copy.
 
 ## When to use something else
 
