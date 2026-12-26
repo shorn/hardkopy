@@ -12,8 +12,8 @@ Three sets of docs, as plain Markdown under `doc/`. Which files there are is up 
 that writes them.
 
 - `intro/` sells Hardkopy, honestly, to somebody who has never heard of it. It has the content
-  of a landing page, and the philosophy. Afterwards, they can say what Hardkopy is, and why they
-  would or wouldn't use it.
+  of a landing page, and the philosophy: why Hardkopy exists, and why it's the way it is.
+  Afterwards, they can say what it is, and why they would or wouldn't use it.
 - `use/` is for somebody building a site. Afterwards, they can set one up, work on it, put it
   online, and install, update or fork Hardkopy through git, all without reading its source.
 - `maintain/` is for somebody changing Hardkopy: the author after some months away, or somebody
@@ -22,7 +22,9 @@ that writes them.
 
 ## decisions
 
-1. Quality matters most, and length is bad. Longer is worse, in these docs and in all writing.
+1. Quality matters most. A doc is as long as it has to be, and no longer. Longer is worse, and
+   so is compressed. To shorten a doc, take points out, and don't squeeze words out of the
+   points that stay.
 2. Only the content matters for now. It gets turned into websites and other things later. If it
    needs a certain layout, a note to the author says so.
 3. All the content comes out first, however long or badly written. An LLM can't write something
@@ -46,7 +48,7 @@ A fresh session knows nothing except what it's given.
   [island-type-checking.md](/hardkopy/doc/island-type-checking.md), and not with the current
   docs.
 - Every command, code sample and error message has been run or seen.
-- Nothing more can be cut without failing one of these.
+- No point can be taken out without failing one of these.
 
 ## traps
 
