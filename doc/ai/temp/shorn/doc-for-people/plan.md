@@ -1,48 +1,63 @@
 # plan: Hardkopy's docs
 
-A few docs that a person would want to read replace the current pages, which were written for
-Claude. Each doc is for one kind of reader. What a doc says is agreed before it's written, one
-step at a time.
+New docs for people, as plain Markdown files. They get turned into websites and other things
+later, so none of this is about layout. The current pages were written for Claude, and stay as
+they are for now.
 
-## the steps
+Each folder is for one kind of reader.
 
-1. Home page and readme, for somebody who has never heard of Hardkopy. It has a minute to sell
-   it. It's first because it's short, so it's the cheapest place to find out how these docs
-   should read.
-2. Set up a site, for somebody who has decided to try it. A walkthrough from nothing to a
-   running site, with a starter project to copy, because hello-world is too small to build on.
-3. Install, update and fork, for the same person. Why Hardkopy comes from GitHub and not from
-   npm, what the npm settings are for, and how to move to a newer commit or their own copy.
-4. Work on a site, for somebody who has one running. How to add a page, link to it, add images
-   and styles, make something interactive, and put the site online.
-5. Why Hardkopy, for somebody who's interested and asks "why not Astro?". It's the author's
-   philosophy, written from the author talking about it.
-6. Work on Hardkopy, for somebody who wants to change it. How to run it, test it and find
-   their way around the code. It stays in the repo, away from the others.
+`doc/intro/` is for somebody who has never heard of Hardkopy, and sells it to them.
 
-Each doc starts from what its reader needs, and not from the old pages. The author edits it by
-hand, and what they change becomes the rule for the next one.
+- `home.md`: what it is, who it's for, and why they'd want it.
+- `example.md`: hello-world, the HTML it makes, and the error you get when you delete a page
+  that something links to.
+- `why.md`: the author's philosophy, written from the author talking about it.
+- `alternative.md`: when Astro or Next.js is the better choice, and what Hardkopy doesn't have.
 
-## step 1 in detail
+`doc/use/` is for somebody building a site with it.
 
-The reader is a TypeScript programmer who followed a link. This is what they get, in order.
+- `set-up.md`: a walkthrough from an empty folder to a running site.
+- `develop/`: a short file for each job, such as adding a page, writing in markdown, links,
+  images, styles and interactive parts.
+- `dependency/`: installing Hardkopy from git, updating it, using a fork, and what the npm
+  settings are for.
+- `publish/`: what a host has to do, with GitHub Pages and S3 as examples.
 
-- 1.1 It opens by saying what Hardkopy is: you write a website as a normal TypeScript program,
-  and it turns that into plain HTML files. It's for programmers who need a website, and don't
-  want to learn a web framework to get one.
-- 1.2 Then it shows the code: the page and sitemap from hello-world, and the HTML that comes
-  out. That's about twenty lines, and tells a programmer more than a description would.
-- 1.3 Then it shows why they'd want it. Delete a page, and the compiler points at the links to
-  it. The home page shows the real error. This is what sells Hardkopy: their website gets
-  checked like the rest of their code.
-- 1.4 It says what they won't have to deal with: a template language, an editor plugin, a
-  server, or JavaScript they didn't ask for.
-- 1.5 It's honest about the catch: they need to know TypeScript and npm already, there are no
-  themes, one person makes it, and it's the wrong tool for a web app.
-- 1.6 It ends by sending them to hello-world, which takes about a minute to build.
+`doc/maintain/` is for somebody working on Hardkopy itself.
 
-It leaves out how Hardkopy works inside, the pun in the name, and Kopi. The readme gets the same
-text.
+- `set-up.md`: clone it, test it, and try a change in a real site.
+- `how-it-works.md`: what happens in a build, and which file does each part.
+- `must-not-break.md`: rules that a change can break without a test failing, and the reason for
+  each.
+- `already-tried.md`: ideas that were dropped, so nobody repeats them.
+
+## how it gets done
+
+- One file at a time, and `intro/` first. What a file says is agreed before it's written.
+- A file starts from what its reader needs, and not from the current pages.
+- The author edits it by hand, and those edits become the rules for the next one.
+- Every command and error is seen by running it before it's written down.
+
+## home.md
+
+This is the content of the landing page, and of the readme. Where the layout matters, a note to
+the author says so, such as "show the code beside the HTML it makes".
+
+The reader is a TypeScript programmer who followed a link. In order, they get:
+
+1. What Hardkopy is: you write a website as a normal TypeScript program, and it turns that into
+   plain HTML files. It's for programmers who need a website, and don't want to learn a web
+   framework to get one.
+2. The code: a page and the sitemap from hello-world, and the HTML that comes out.
+3. Why they'd want it: delete a page, and the compiler points at the links to it. Their website
+   gets checked like the rest of their code. This is what sells Hardkopy.
+4. What they won't have to deal with: a template language, an editor plugin, a server, or
+   JavaScript they didn't ask for.
+5. The catch: they need to know TypeScript and npm already, there are no themes, one person makes
+   it, and it's the wrong tool for a web app.
+6. Where to go next: trying hello-world, which takes about a minute.
+
+It leaves out how Hardkopy works inside, the pun in the name, and Kopi.
 
 It's done when a programmer who has never heard of Hardkopy can read it once, and say what it is
 and why they would or wouldn't use it.
