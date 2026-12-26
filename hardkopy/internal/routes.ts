@@ -345,11 +345,8 @@ export function hrefForFile(rootRel: string, context: string): string {
   const route = table.byFile.get(key);
   if (route !== undefined) return `${table.prefix}${route}`;
   const dirRoute = table.byFile.get(normalizePath(dirname(key)));
-  const hint =
-    dirRoute === undefined
-      ? ' — no page claims it'
-      : ` — no page claims it; its directory is the page at ${dirRoute}`;
-  throw new Error(`[prerender] ${context}: ${key} is not a page${hint}`);
+  const hint = dirRoute === undefined ? '' : `; its directory is the page at ${dirRoute}`;
+  throw new Error(`[prerender] ${context}: ${key} is not in the sitemap's list of pages${hint}`);
 }
 
 /** A '/'-rooted href to itself, when it names something the artifact will

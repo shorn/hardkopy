@@ -657,7 +657,7 @@ test('a dangling md link ref fails at transform, naming the md file', async () =
 
 test('an md link to a file no page claims fails, naming the dir\u2019s page', async () => {
   await expect(buildFixture('md-link-not-a-page')).rejects.toThrow(
-    /\[prerender] md link \(\.\/notes\.md\) in src\/prose\.md: src\/notes\.md is not a page — no page claims it; its directory is the page at \/$/,
+    /\[prerender] md link \(\.\/notes\.md\) in src\/prose\.md: src\/notes\.md is not in the sitemap's list of pages; its directory is the page at \/$/,
   );
 });
 
@@ -669,7 +669,7 @@ test('a dangling rooted md link fails while the page renders', async () => {
 
 test('routeTo on a module no page claims fails, naming the module', async () => {
   await expect(buildFixture('route-to-unknown')).rejects.toThrow(
-    /\[prerender] routeTo: src\/helper\/thing\.tsx is not a page — no page claims it/,
+    /\[prerender] routeTo: src\/helper\/thing\.tsx is not in the sitemap's list of pages/,
   );
 });
 
