@@ -31,8 +31,9 @@ that writes them.
    didn't write it. The passes after the first are up to the session.
 4. Sub-agents are fine, and so are as many rounds as it takes. Cost is no reason to stop.
 5. The current docs stay as they are.
-6. `doc-writing-style` asks for bullets, and assumes a reader who has this repo open. Neither
-   applies to `intro/` and `use/`. Claude chose this, and the author hasn't confirmed it.
+6. The session works out its own writing style. The author's writing and chat skills, such as
+   `doc-writing-style`, don't apply to these docs. The author worries that they only swap the
+   usual slop for writing that's too compressed to read.
 
 ## how done is checked
 
