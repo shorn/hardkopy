@@ -1,6 +1,7 @@
-/* A typed sidecar per content file, so a content import typechecks.
+/* A typed sidecar per content file, so a content import typechecks, and "Go to
+   definition" on the imported name opens the content file.
 
-   Every sidecar of a kind is byte-identical, which invites collapsing them
+   Every sidecar of a kind has the same declaration, which invites collapsing them
    into one `declare module '*.md'`. That is the thing to not do: a wildcard
    matches import strings without touching the disk, so a typo'd path would
    typecheck and fail at build instead of in the editor — per-file sidecars
@@ -19,7 +20,7 @@
    The consumer-project's root is an argument. Hardkopy assumes the layout
    convention (src/ under the root) but never imports a consumer-project. */
 import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { imageMime } from '#hardkopy/internal/image-kind.ts';
 
 const srcDirOf = (root: string): string => resolve(root, 'src');
@@ -72,6 +73,31 @@ const sourceName = (sidecar: string): string | undefined => {
 const generatedHeader = (sourceFile: string): string =>
   `// Code generated from ${basename(sourceFile)} by Hardkopy. DO NOT EDIT.\n`;
 
+/** The last line of a sidecar: a source map that leads every place in it to the
+    top of the content file, which is how an editor gets from the import to the
+    prose or the picture. It is the map that tsc writes for a .d.ts file, and
+    tsserver needs its `file` (typescript 6.0.3).
+    It has one mapping before the declaration and one after it. tsserver goes by
+    the next mapping from a place, and a source map is normally read by the one
+    before. */
+function mapToSource(sidecar: string, sourceFile: string, lines: number): string {
+  const map = {
+    version: 3,
+    file: basename(sidecar),
+    sources: [relative(dirname(sidecar), sourceFile).split(sep).join('/')],
+    names: [],
+    mappings: `AAAA${';'.repeat(lines)}AAAA`,
+  };
+  const json = Buffer.from(JSON.stringify(map)).toString('base64');
+  return `//# sourceMappingURL=data:application/json;charset=utf-8;base64,${json}\n`;
+}
+
+/** The whole text of one sidecar. */
+function sidecarText(sidecar: string, sourceFile: string, declaration: string): string {
+  const text = generatedHeader(sourceFile) + declaration;
+  return text + mapToSource(sidecar, sourceFile, text.split('\n').length - 1);
+}
+
 /** Every file under dir. A missing dir is empty, not an error: nothing has been
     generated yet on a fresh clone, and a consumer-project without a store has no
     out/asset-root/. */
@@ -123,12 +149,10 @@ export async function generateSidecars(root: string): Promise<string[]> {
     for (const file of await listFiles(tree)) {
       const declaration = declarationOf(file);
       if (declaration === undefined) continue;
-      const content = generatedHeader(file) + declaration;
-      const target = join(sidecarDir, sidecarName(relative(tree, file)));
-      expected.add(target);
-      if (await writeIfChanged(target, content)) changed.push(target);
-      if (tree === assetDir && (await writeIfChanged(sidecarName(file), content))) {
-        changed.push(sidecarName(file));
+      const mirrored = join(sidecarDir, sidecarName(relative(tree, file)));
+      expected.add(mirrored);
+      for (const target of tree === assetDir ? [mirrored, sidecarName(file)] : [mirrored]) {
+        if (await writeIfChanged(target, sidecarText(target, file, declaration))) changed.push(target);
       }
     }
   }
