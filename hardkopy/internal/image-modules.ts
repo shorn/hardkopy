@@ -22,9 +22,10 @@
    whatever the file's is, because some hosts work out a file's type from the
    exact extension. The default export inlines as a data:
    URI under the consumer-project's inline limit (vite's own semantics, applied in
-   dev too, where vite's build-only inlining would not); `url` always names an
-   emitted file, because a real-URL position (og:image) cannot take a data: URI —
-   an under-limit file is emitted regardless, so `url` cannot dangle.
+   dev too, where vite's build-only inlining would not); `url` always names a
+   file, because a real-URL position (og:image) cannot take a data: URI. compose
+   emits the files whose URL a page has, under the limit or not, so `url` cannot
+   dangle.
 
    Ids with a query (?url, ?raw) keep Vite's own handling, as isMdModuleId
    does for md. */
@@ -36,7 +37,7 @@ import { imageMime } from '#hardkopy/internal/image-kind.ts';
 
 /** The image's path inside the site (internal/address.ts) → normalizePath'd
     absolute source path. Filled by load() in whichever instance meets the
-    module, drained by compose and the dev server. One per run, created where
+    module, read by compose and the dev server. One per run, created where
     both instances are reachable (tooling/build.ts, internal/dev-server.ts). */
 export type ImageCollection = Map<string, string>;
 

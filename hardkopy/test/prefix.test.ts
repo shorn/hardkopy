@@ -123,11 +123,25 @@ test.describe('a typed URL without the prefix fails the build', () => {
       ['/photo-large.png', 'srcSet of <img>'],
       ['/poster.png', 'poster of <video>'],
       ['/paper.png', 'style of <div>'],
+      ['/preload.png', 'imageSrcSet of <link>'],
+      ['/share.png', 'content of <meta>'],
+      ['/next', 'content of <meta>'],
+      ['/send', 'action of <form>'],
+      ['/send-draft', 'formAction of <button>'],
+      ['/map.pdf', 'data of <object>'],
+      ['/source', 'cite of <blockquote>'],
+      ['/icons.svg#star', 'xlink:href of <use>'],
     ]) {
       expect(refusal).toContain(
         `/: ${url} in the ${place} is outside the site, which is at /docs/ — write /docs${url},`,
       );
     }
+    expect(refusal).not.toContain('/etc/hosts');
+  });
+
+  /* The same page at the root of a domain, where every one of those is right. */
+  test('and the same site builds at the root of a domain', async () => {
+    await buildFixture('unprefixed-urls', { canonicalBase: 'https://site.example' });
   });
 });
 

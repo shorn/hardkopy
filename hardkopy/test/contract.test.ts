@@ -7,7 +7,8 @@
      as documentation)
    - rendering claims: fixtures that must build clean, read off the emitted
      html and the other files the verbs write */
-import { access, readFile, rm, stat } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { access, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
@@ -398,8 +399,57 @@ test('empty robots content fails the build', async () => {
    it would have compose overwrite one with the other. */
 test('declared robots beside a public robots.txt fails the build', async () => {
   await expect(buildFixture('minimal', { robots: 'User-agent: *\nDisallow:' })).rejects.toThrow(
-    /\[compose] robots is declared and public\/robots\.txt exists — the file has one owner/,
+    '[compose] two things want to be the same file — drop one of them:\n' +
+      '  out/site/robots.txt: public/robots.txt and the robots option',
   );
+});
+
+test('a public/ file that the build would replace fails the build, naming both', async () => {
+  await expect(
+    buildFixture('file-with-two-owners', { canonicalBase: 'https://owner.example' }),
+  ).rejects.toThrow(
+    '[compose] two things want to be the same file — drop one of them:\n' +
+      '  out/site/sitemap.xml: public/sitemap.xml and the one that the build makes from canonicalBase\n' +
+      '  out/site/news.atom: public/news.atom and the feed "News"\n' +
+      '  out/site/index.html: public/index.html and the page /',
+  );
+});
+
+/* An author who sees a build fail still has the site from before. The refusal
+   here is the last one that compose makes about its own documents. */
+test('a refused build leaves the last good site in place', async () => {
+  const root = await workingCopy('linked');
+  await buildSite(root);
+  const kept = join(root, 'out', 'site', 'kept.txt');
+  await writeFile(kept, 'from the last good build', 'utf8');
+  await expect(buildSite(root, { robots: '\n' })).rejects.toThrow('robots content is empty');
+  await access(kept);
+});
+
+/* Pictures are what Hardkopy publishes from an import. Anything else that Vite
+   can import works in dev, and would be missing from the site. */
+test('an imported file that the site would lack fails the build', async () => {
+  const refusal = await buildFixture('unpublished-file').then(
+    () => 'nothing was refused',
+    (err: Error) => err.message,
+  );
+  for (const [url, place, instead] of [
+    ['/src/clip.mp4', 'src of <video>', '/clip.mp4'],
+    ['/src/price-list.pdf', 'data of <object>', '/price-list.pdf'],
+  ]) {
+    expect(refusal).toContain(
+      `/: ${url} in the ${place} is a file of the project that the built site doesn't have — put it in public/, and write the address it then has: ${instead}`,
+    );
+  }
+});
+
+test('a picture is published only if the site shows it', async () => {
+  const root = await buildFixture('draft');
+  const published = await readdir(join(root, 'out', 'site', 'assets', 'image'));
+  expect(published.sort()).toEqual([
+    expect.stringMatching(/^Q&A-[0-9a-f]{8}\.png$/),
+    expect.stringMatching(/^late-[0-9a-f]{8}\.gif$/),
+  ]);
 });
 
 /* The other derived document (declaration/feed.ts): entry data the fixture
@@ -708,7 +758,7 @@ test('a rooted md link in a template is checked like a file link', async () => {
 
 test('a redirect stub colliding with a served file is refused', async () => {
   await expect(buildFixture('redirect-overwrites-file')).rejects.toThrow(
-    /\[compose] redirect \/old would overwrite out\/site\/old\.html/,
+    '  out/site/old.html: public/old.html and the redirect from /old',
   );
 });
 

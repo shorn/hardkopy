@@ -1,21 +1,23 @@
-/* Assembles the one output dir: bundled packs, rendered pages, collected
-   images, public/ verbatim — and the derived documents: sitemap.xml from the
+/* Assembles the one output dir: bundled packs, rendered pages, the images they
+   show, public/ verbatim — and the derived documents: sitemap.xml from the
    routes and an Atom document per declared feed when the build carries a
    canonical base, robots.txt from declared content. The bundler's `.vite/`
    manifest is filtered out — it was internal to the bundle phase and would
    otherwise ship.
 
-   Before anything is written, every page's emitted links are audited against
-   everything compose is about to serve (internal/link-audit.ts): compose is
-   the one point that holds all the rendered HTML and the whole served-file
-   set at once, so it is where the last unchecked reference class dies.
+   Everything that can refuse the site does so before anything is written, so a
+   refused build leaves the last good site in place. That includes auditing every
+   page's emitted links against everything compose is about to serve
+   (internal/link-audit.ts): compose is the one point that holds all the rendered
+   HTML and the whole served-file set at once, so it is where the last unchecked
+   reference class dies.
 
    The accounting it prints as it goes (route -> file -> what that page ships)
    is how the build answers "what did my declaration become". Without it the
    only answer is reading the output tree, which is exactly the inspection the
    design is trying to make unnecessary. */
 import { existsSync } from 'node:fs';
-import { copyFile, cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { normalizePath } from 'vite';
 import type { Feed, FeedEntry } from '#hardkopy/declaration/feed.ts';
@@ -39,7 +41,8 @@ export interface ComposeInputs {
   root: string;
   bundleDir: string;
   siteDir: string;
-  /** Path inside the site -> absolute source file (internal/image-modules.ts). */
+  /** Every image that a loaded module imports, shown on a page or not: path
+      inside the site -> absolute source file (internal/image-modules.ts). */
   images: ReadonlyMap<string, string>;
   canonicalBase: string | undefined;
   /** robots.txt content (BuildOptions.robots — the reference). */
@@ -206,33 +209,82 @@ async function servedPaths(dir: string, skip?: string): Promise<string[]> {
     .sort();
 }
 
+/** The collected images that the site shows: the ones whose hash is somewhere in
+    what is about to be written. The others came from a module that something
+    imports and no page renders, such as a draft that the blog's list leaves out,
+    and publishing them would give the draft away.
+    The hash and not the whole URL, because a page can escape the rest of it. */
+async function shownImages(
+  { pages, notFound, bundleDir, images }: ComposeInputs,
+  documents: readonly DerivedDocument[],
+): Promise<Map<string, string>> {
+  const bundled = (await servedPaths(bundleDir, '/.vite/')).filter((p) => /\.(?:js|css)$/.test(p));
+  const written = [
+    ...pages.map((page) => page.html),
+    notFound?.html ?? '',
+    ...documents.map((document) => document.content),
+    ...(await Promise.all(bundled.map((p) => readFile(join(bundleDir, p), 'utf8')))),
+  ];
+  const isShown = (path: string): boolean => {
+    const hash = path.slice(path.lastIndexOf('-'), path.lastIndexOf('.'));
+    return written.some((text) => text.includes(hash));
+  };
+  return new Map([...images].filter(([path]) => isShown(path)));
+}
+
+/** A file that the artifact will have: its path inside the site, and what puts
+    it there, as a message names it. */
+type OwnedFile = readonly [path: string, owner: string];
+
 /** Everything the artifact serves beside the routes, each at its own path
-    inside the site (internal/address.ts): the bundle, public/, collected
-    images, feeds, and sitemap.xml when it will exist. The pages' own .html
-    files, redirect stubs and 404.html are deliberately absent — none of them is
-    a URL, and the audit refuses links to all three. */
-async function servedFileSet({
-  root,
-  bundleDir,
-  images,
-  canonicalBase,
-  robots,
-  feeds,
-}: ComposeInputs): Promise<Set<string>> {
-  return new Set([
-    ...(await servedPaths(bundleDir, '/.vite/')),
-    ...(await servedPaths(resolve(root, 'public'))),
-    ...images.keys(),
-    ...feeds.map((feed) => feed.path),
-    ...(canonicalBase === undefined ? [] : ['/sitemap.xml']),
-    ...(robots === undefined ? [] : ['/robots.txt']),
-  ]);
+    inside the site (internal/address.ts): the bundle, public/, the images, and
+    the derived documents. The pages' own .html files, redirect stubs and
+    404.html are deliberately absent — none of them is a URL, and the audit
+    refuses links to all three. */
+async function servedFiles(
+  { root, bundleDir }: ComposeInputs,
+  images: ReadonlyMap<string, string>,
+  documents: readonly DerivedDocument[],
+): Promise<OwnedFile[]> {
+  return [
+    ...(await servedPaths(bundleDir, '/.vite/')).map((path): OwnedFile => [path, 'a pack']),
+    ...(await servedPaths(resolve(root, 'public'))).map((path): OwnedFile => [path, `public${path}`]),
+    ...[...images].map(([path, source]): OwnedFile => [path, normalizePath(relative(root, source))]),
+    ...documents.map(({ path, owner }): OwnedFile => [path, owner]),
+  ];
+}
+
+/** The files behind the site's page URLs, the ones servedFiles leaves out. */
+const pageFiles = ({ pages, notFound, routes }: ComposeInputs): OwnedFile[] => [
+  ...pages.map((page): OwnedFile => [`/${page.outFile}`, `the page ${page.route}`]),
+  ...(notFound === null ? [] : [[`/${notFound.outFile}`, 'the notFound page'] as const]),
+  ...routes.redirects.map(
+    ({ from }): OwnedFile => [`/${routeToOutFile(from)}`, `the redirect from ${from}`],
+  ),
+];
+
+/** Refuses two files at one path, because the second would replace the first
+    and nothing would say so. */
+function checkOwners(files: readonly OwnedFile[], siteLabel: string): void {
+  const ownerByPath = new Map<string, string>();
+  const clashes: string[] = [];
+  for (const [path, owner] of files) {
+    const other = ownerByPath.get(path);
+    if (other !== undefined) clashes.push(`${siteLabel}${path}: ${other} and ${owner}`);
+    ownerByPath.set(path, owner);
+  }
+  if (clashes.length > 0) {
+    throw new Error(
+      `[compose] two things want to be the same file — drop one of them:\n  ${clashes.join('\n  ')}`,
+    );
+  }
 }
 
 /** The byte-identical layer: the bundle without its internal `.vite/`
-    manifest, public/ as committed, and each collected image at its URL. */
+    manifest, public/ as committed, and each image at its URL. */
 async function copyVerbatim(
-  { root, bundleDir, siteDir, images }: ComposeInputs,
+  { root, bundleDir, siteDir }: ComposeInputs,
+  images: ReadonlyMap<string, string>,
   siteLabel: string,
 ): Promise<void> {
   await cp(bundleDir, siteDir, {
@@ -244,8 +296,8 @@ async function copyVerbatim(
   if (existsSync(resolve(root, 'public'))) {
     await cp(resolve(root, 'public'), siteDir, { recursive: true });
   }
-  // Each collected image at its URL — a byte copy: no transform exists
-  // between source and artifact, which is what keeps a gif byte-identical.
+  // Each image at its URL — a byte copy: no transform exists between source
+  // and artifact, which is what keeps a gif byte-identical.
   for (const [urlPath, source] of images) {
     const dest = join(siteDir, urlPath);
     await mkdir(dirname(dest), { recursive: true });
@@ -274,25 +326,12 @@ async function writePages(
   if (notFound !== null) await writePage(notFound, ' (notFound)');
 }
 
-/** Redirect stubs, each refused rather than overwriting anything else the
-    artifact carries — pages, 404.html, and the whole served set (bundle,
-    public/, images, feeds, derived documents), written yet or not. */
 async function writeRedirectStubs(
-  { pages, notFound, siteDir, canonicalBase, routes }: ComposeInputs,
-  served: ReadonlySet<string>,
+  { siteDir, canonicalBase, routes }: ComposeInputs,
   siteLabel: string,
 ): Promise<void> {
-  const written = new Set([
-    ...[...served].map((p) => p.slice(1)),
-    ...pages.map((page) => page.outFile),
-  ]);
-  if (notFound !== null) written.add(notFound.outFile);
   for (const { from, to } of routes.redirects) {
     const outFile = routeToOutFile(from);
-    if (written.has(outFile)) {
-      throw new Error(`[compose] redirect ${from} would overwrite ${siteLabel}/${outFile}`);
-    }
-    written.add(outFile);
     const file = join(siteDir, outFile);
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, redirectStubHtml(to, canonicalBase), 'utf8');
@@ -300,61 +339,96 @@ async function writeRedirectStubs(
   }
 }
 
+/** A file that the build works out from the site's declarations. */
+interface DerivedDocument {
+  /** Its path inside the site. */
+  path: string;
+  content: string;
+  /** What asked for it, as a message names it. */
+  owner: string;
+  /** Its line in the accounting, up to the arrow, and anything after the path. */
+  summary: string;
+  note?: string;
+}
+
 /** The derived documents: sitemap.xml when the build carries a canonical
     base, robots.txt from declared content, an Atom document per declared
     feed. */
-async function writeDerivedDocuments(
-  { pages, root, siteDir, canonicalBase, robots, feeds, routes }: ComposeInputs,
-  siteLabel: string,
-): Promise<void> {
+function derivedDocuments({
+  pages,
+  canonicalBase,
+  robots,
+  feeds,
+  routes,
+}: ComposeInputs): DerivedDocument[] {
+  const documents: DerivedDocument[] = [];
   if (canonicalBase !== undefined) {
     const routeList = pages.map((page) => page.route);
-    await writeFile(join(siteDir, 'sitemap.xml'), sitemapXml(routeList, canonicalBase), 'utf8');
-    console.log(`  sitemap.xml: ${routeList.length} urls -> ${siteLabel}/sitemap.xml`);
+    documents.push({
+      path: '/sitemap.xml',
+      content: sitemapXml(routeList, canonicalBase),
+      owner: 'the one that the build makes from canonicalBase',
+      summary: `sitemap.xml: ${routeList.length} urls`,
+    });
   }
   if (robots !== undefined) {
-    if (existsSync(resolve(root, 'public', 'robots.txt'))) {
-      throw new Error(
-        '[compose] robots is declared and public/robots.txt exists — the file has one owner; drop one of them',
-      );
-    }
-    await writeFile(join(siteDir, 'robots.txt'), robotsTxt(robots, canonicalBase), 'utf8');
-    console.log(
-      `  robots.txt -> ${siteLabel}/robots.txt${canonicalBase === undefined ? '' : ' (+ Sitemap line)'}`,
-    );
+    documents.push({
+      path: '/robots.txt',
+      content: robotsTxt(robots, canonicalBase),
+      owner: 'the robots option',
+      summary: 'robots.txt',
+      ...(canonicalBase === undefined ? {} : { note: ' (+ Sitemap line)' }),
+    });
   }
-  if (feeds.length > 0) {
+  for (const feed of feeds) {
     if (canonicalBase === undefined) {
       throw new Error(
         '[compose] feeds are declared but canonicalBase is not — Atom links must be absolute; pass it in BuildOptions',
       );
     }
-    for (const feed of feeds) {
-      const dest = join(siteDir, feed.path);
-      await mkdir(dirname(dest), { recursive: true });
-      await writeFile(dest, atomXml(feed, canonicalBase, routes.routes), 'utf8');
-      console.log(`  ${feed.path}: ${feed.entries.length} entries -> ${siteLabel}${feed.path}`);
-    }
+    documents.push({
+      path: feed.path,
+      content: atomXml(feed, canonicalBase, routes.routes),
+      owner: `the feed "${feed.title}"`,
+      summary: `${feed.path}: ${feed.entries.length} entries`,
+    });
+  }
+  return documents;
+}
+
+async function writeDerivedDocuments(
+  documents: readonly DerivedDocument[],
+  siteDir: string,
+  siteLabel: string,
+): Promise<void> {
+  for (const { path, content, summary, note = '' } of documents) {
+    const file = join(siteDir, path);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, content, 'utf8');
+    console.log(`  ${summary} -> ${siteLabel}${path}${note}`);
   }
 }
 
 export async function compose(inputs: ComposeInputs): Promise<void> {
   const { pages, notFound, root, siteDir, routes } = inputs;
-  const served = await servedFileSet(inputs);
+  // The accounting names the output dir as the consumer-project sees it, not as an
+  // absolute path (names that surface in output are the declared names).
+  const siteLabel = relative(root, siteDir).replaceAll('\\', '/');
+
+  const documents = derivedDocuments(inputs);
+  const images = await shownImages(inputs, documents);
+  const served = await servedFiles(inputs, images, documents);
+  checkOwners([...served, ...pageFiles(inputs)], siteLabel);
   auditLinks(
     [...pages, ...(notFound === null ? [] : [notFound])],
     routes,
-    served,
+    new Set(served.map(([path]) => path)),
   );
 
   await rm(siteDir, { recursive: true, force: true });
   await mkdir(siteDir, { recursive: true });
-
-  // The accounting names the output dir as the consumer-project sees it, not as an
-  // absolute path (names that surface in output are the declared names).
-  const siteLabel = relative(root, siteDir).replaceAll('\\', '/');
-  await copyVerbatim(inputs, siteLabel);
+  await copyVerbatim(inputs, images, siteLabel);
   await writePages(inputs, siteLabel);
-  await writeRedirectStubs(inputs, served, siteLabel);
-  await writeDerivedDocuments(inputs, siteLabel);
+  await writeRedirectStubs(inputs, siteLabel);
+  await writeDerivedDocuments(documents, siteDir, siteLabel);
 }

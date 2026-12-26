@@ -12,11 +12,17 @@
    link found one build at a time is the failure contract on an instalment
    plan.
 
-   On a site with a prefix (internal/address.ts), one more thing is checked:
-   every other '/'-rooted URL on a page has to start with the prefix, such as an
-   image's src or a favicon's href. One that lacks it works while the site is at
-   the root of a domain, and breaks without an error once the site is in a
-   folder. Whether its file exists is not checked, with a prefix or without. */
+   Every other '/'-rooted URL on a page, such as an image's src or a form's
+   action, is refused in two cases. Both work in dev and break once the site is
+   published:
+   - it lacks the site's prefix (internal/address.ts)
+   - it names a file of the project that the site doesn't have, such as
+     /src/clip.mp4. That is what an import gives for a kind of file that Hardkopy
+     doesn't publish
+   Whether anything else is there is not checked. The host can have it, and for a
+   form's action it usually does. */
+import { statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { decodePath, outsideSite, withoutPrefix } from '#hardkopy/internal/address.ts';
 import {
   isExternalRef,
@@ -39,8 +45,15 @@ const HREF_RE = /<a\s(?:[^<>]*?\s)?href="([^"]*)"/gi;
 const ID_RE = /<[a-z][^<>]*?\sid="([^"]*)"/gi;
 /** An element that has attributes: its name, and the attributes as text. */
 const ELEMENT_RE = /<([a-z][^\s<>/]*)(\s[^<>]*)>/gi;
-/** The attributes that a browser loads or follows a URL from. */
-const URL_ATTRIBUTE_RE = /\s(src|href|poster|srcset|style)="([^"]*)"/gi;
+/** The attributes that hold a URL. `data` is an <object>'s, and `content` is a
+    <meta>'s, which often holds something else (urlsIn). */
+const URL_ATTRIBUTE_RE =
+  /\s(src|href|xlink:href|poster|srcset|imagesrcset|style|action|formaction|data|cite|content)="([^"]*)"/gi;
+/** The name of a <meta> whose content is a URL, as og:image is. Any other can
+    have a text that happens to start with a `/`. */
+const URL_META_RE = /\s(?:property|name|itemprop)="(?:[^"]*[:-])?(?:image|url|secure_url|video|audio|player|logo)"/i;
+/** The content of a <meta http-equiv="refresh">, such as `0;url=/next`. */
+const REFRESH_RE = /^\s*\d+\s*[;,]\s*url=["']?([^"']*)/i;
 /** One image of a srcset: a URL, and then the size it is for, if it has one. A
     comma ends the image and can also be part of its URL, as in a data: URI, so
     the URL runs to the next space and only a comma at its very end is not in
@@ -142,24 +155,52 @@ function checkHref(
   );
 }
 
-/** The URLs in one attribute: a list of them for srcset and style, and the
-    whole value for any other. */
-function urlsIn(attribute: string, value: string): string[] {
+/** The URLs in one attribute: a list of them for srcset and style, the ones that
+    a <meta> has among other things, and the whole value for any other.
+    `attributes` is all of the element's. */
+function urlsIn(attribute: string, value: string, attributes: string): string[] {
   const listed = (re: RegExp): string[] => [...value.matchAll(re)].map((m) => m[1] ?? '');
   switch (attribute.toLowerCase()) {
     case 'srcset':
+    case 'imagesrcset':
       return listed(SRCSET_IMAGE_RE);
     case 'style':
       return listed(STYLE_URL_RE);
+    case 'content': {
+      const refreshTo = REFRESH_RE.exec(value)?.[1];
+      if (refreshTo !== undefined) return [refreshTo];
+      return URL_META_RE.test(attributes) ? [value] : [];
+    }
     default:
       return [value];
   }
 }
 
-/** Refuses every '/'-rooted URL that lacks the site's prefix, but for the href
-    of a link, which checkHref has refused already. A site at the root of its
-    domain has an empty prefix, which nothing lacks. */
-function checkOtherUrls(page: RenderedPage, prefix: string, failures: string[]): void {
+/** What is wrong with a '/'-rooted URL that isn't a link's, or undefined. */
+function problemWithUrl(
+  url: string,
+  { prefix, root, routes }: RouteTable,
+  served: ReadonlySet<string>,
+): string | undefined {
+  const inSite = withoutPrefix(url, prefix);
+  if (inSite === undefined) return outsideSite(url, prefix);
+  const path = decodePath(inSite.replace(/[?#].*$/, ''));
+  if (served.has(path) || routes.has(path)) return undefined;
+  // Vite's dev URL for a file outside the project starts with /@fs/ (vite 8.0.16)
+  const isFile =
+    path.startsWith('/@fs/') || statSync(join(root, path), { throwIfNoEntry: false })?.isFile();
+  if (!isFile) return undefined;
+  return `is a file of the project that the built site doesn't have — put it in public/, and write the address it then has: ${prefix}/${basename(path)}`;
+}
+
+/** Refuses the wrong ones among a page's URLs, but for the href of a link, which
+    checkHref has looked at already. */
+function checkOtherUrls(
+  page: RenderedPage,
+  table: RouteTable,
+  served: ReadonlySet<string>,
+  failures: string[],
+): void {
   // One message per URL, naming the last place that has it. React writes a
   // preload <link> of its own above an <img> (react-dom 19.2.7), and the author
   // would look for that link in vain.
@@ -167,15 +208,16 @@ function checkOtherUrls(page: RenderedPage, prefix: string, failures: string[]):
   for (const [, element = '', attributes = ''] of page.html.matchAll(ELEMENT_RE)) {
     for (const [, attribute = '', value = ''] of attributes.matchAll(URL_ATTRIBUTE_RE)) {
       if (element.toLowerCase() === 'a' && attribute.toLowerCase() === 'href') continue;
-      for (const url of urlsIn(attribute, unescapeAttr(value))) {
-        const isWrong =
-          url.startsWith('/') && !isExternalRef(url) && withoutPrefix(url, prefix) === undefined;
-        if (isWrong) placeByUrl.set(url, `${attribute} of <${element}>`);
+      for (const url of urlsIn(attribute, unescapeAttr(value), attributes)) {
+        if (url.startsWith('/') && !isExternalRef(url)) {
+          placeByUrl.set(url, `${attribute} of <${element}>`);
+        }
       }
     }
   }
   for (const [url, place] of placeByUrl) {
-    failures.push(`${page.route}: ${url} in the ${place} ${outsideSite(url, prefix)}`);
+    const problem = problemWithUrl(url, table, served);
+    if (problem !== undefined) failures.push(`${page.route}: ${url} in the ${place} ${problem}`);
   }
 }
 
@@ -201,7 +243,7 @@ export function auditLinks(
     for (const href of matchAll(HREF_RE, page.html)) {
       checkHref(page, href, table, served, idsByRoute, ids[i]!, failures);
     }
-    checkOtherUrls(page, table.prefix, failures);
+    checkOtherUrls(page, table, served, failures);
   });
 
   if (failures.length > 0) {

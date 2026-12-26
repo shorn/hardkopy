@@ -48,6 +48,9 @@ generate:
      served: raw string hrefs, fragments against target-page ids, duplicate
      ids, and typed URLs that lack the site's prefix — all fatal before a byte
      is written
+   - refuse two files at one path, such as a page and a file from `public/`
+   - publish the pictures that the site shows, and not one that only an
+     unlisted page has
    - emit a meta-refresh stub per declared redirect, and the notFound page
      as 404.html — both outside sitemap.xml
    - with a canonical base in the options, derives sitemap.xml from the
