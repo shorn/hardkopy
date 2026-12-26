@@ -99,6 +99,37 @@ Build it when a real feed wants full content.
   says when). npm's own record, `node_modules/.package-lock.json`, is no better:
   in that case it names the one asked for too.
 
+# islands are not type-checked
+
+- An island is a part of a page that does something in the reader's browser, such
+  as a button that counts clicks. A page can pass an island the wrong data, and
+  neither the editor nor the build notices: the island is just broken for the
+  reader.
+- [Islands are not type-checked](./island-type-checking.md) shows an example and a
+  possible fix. Decide whether it is worth doing.
+
+# a redirect can't start from an address that ends in `/`
+
+- Some website tools end every page's address in `/`, so a site that moves to
+  Hardkopy from one of them has old links such as `/help/`. The page is now
+  `/help`, and the old links get the not-found page.
+- `Sitemap.redirects` exists for old addresses, but the build refuses one that
+  ends in `/`. Each redirect is written as one file, named by adding `.html` to
+  the old address, and that gives no usable name for `/help/`.
+- The obvious file is `help/index.html`, which many hosts return for `/help/`.
+  Two things need an answer first.
+  - A private S3 bucket behind CloudFront, which is how kopi.cloud is hosted,
+    doesn't do that. The site's deploy step would have to store the file under
+    the name `help/`.
+  - `/help` has to keep returning `help.html` when `help/index.html` is there
+    too. Nobody has checked that on a real host.
+- kopi.cloud moved from such a site. Its not-found page suggests the right page
+  instead, in the kopi repo's `website/kopi.cloud/src/not-found/`.
+- Decide whether `redirects` should accept these addresses, or whether they stay
+  the site owner's problem, as
+  [Turning the output into a website](/website/doc/src/page/design/website-lifecycle/website-lifecycle.md)
+  says now.
+
 # documentation support
 
 What features would hk need in order to publish a documentation site of itself?
