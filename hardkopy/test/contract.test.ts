@@ -110,16 +110,6 @@ test.describe('an island that leads to build-only code fails the build, naming t
   });
 });
 
-/* The whole way there, because the import to change is in the middle of it. */
-test('a pack with build-only code fails the build, naming every file on the way', async () => {
-  await expect(buildFixture('build-only-in-pack')).rejects.toThrow(
-    'src/pack.ts takes code to the browser that only works while the site is being built: ' +
-      'src/pack.ts → src/Widget.tsx → src/about/index.tsx → src/about/about.md → ' +
-      'src/md-vocabulary.tsx → #hardkopy/build-library/markdown.ts — ' +
-      'use it in the page, and give the island the result as a prop',
-  );
-});
-
 test('a pack can come from a package', async () => {
   const root = await workingCopy('pack-from-package');
   const installed = join(root, 'node_modules', 'acme-consent');

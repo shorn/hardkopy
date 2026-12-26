@@ -67,8 +67,8 @@ Named for the phase they implement:
   `compose`, `stage`
 - checks the ecosystem does not do — `css-refs` (a dangling `url()` is fatal,
   not a warning), `islands-check` (every emitted container is covered by a
-  lineage pack, and no name is declared twice), `build-only-check` (no pack
-  takes code to the browser that only works in a build), `link-audit` (every
+  lineage pack, and no name is declared twice), `build-only-check` (no island
+  leads to code that only works in a build), `link-audit` (every
   emitted `<a href>` resolves in the artifact; fragments land on ids; ids are
   unique; no typed URL lacks the site's prefix; no page has the address of a
   project file that the site doesn't have), `html` (finds the links and ids in a

@@ -22,6 +22,8 @@ import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
     virtual id so the id stays a real project path: the bundler's manifest keys
     it as `src/pack.ts?hardkopy-entry`, and dev serves it at that same url. */
 const ENTRY_QUERY = '?hardkopy-entry';
+/** Whether a module is the entry of a pack that starts something. */
+export const isPackEntry = (id: string): boolean => id.endsWith(ENTRY_QUERY);
 /** The bundle-input form, before the plugin resolves it to a project path. */
 const ENTRY_PREFIX = 'hardkopy-entry:';
 

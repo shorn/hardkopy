@@ -1,6 +1,7 @@
-/* One deliberate defect: the island's component imports a page's title. The page
-   has markdown, so the pack takes Hardkopy's markdown code to the browser, where
-   it can't run. internal/build-only-check.ts refuses it. */
+/* One deliberate defect: the island asks for the address of a page, and a browser
+   has no list of the pages to look it up in. The test puts other islands in the
+   place of this one, which need something else that only the build has.
+   internal/build-only-check.ts refuses them all. */
 import type { ReactNode } from 'react';
 import { reactIsland } from '#hardkopy/build-library/island.tsx';
 import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';

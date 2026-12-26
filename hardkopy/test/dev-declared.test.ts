@@ -8,11 +8,11 @@
 
    One server at a time: the file's fixtures share the fixed dev port, so
    each describe owns its server's whole lifecycle. */
-import { rename, writeFile, readFile } from 'node:fs/promises';
+import { readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { buildSite, fixtureRoot, workingCopy } from './fixture.ts';
-import { startDev, type FixtureServer } from './server.ts';
+import { buildFixture, buildSite, fixtureRoot, workingCopy } from './fixture.ts';
+import { startDev, startPreview, type FixtureServer } from './server.ts';
 
 test.describe('declared notFound page', () => {
   let server: FixtureServer;
@@ -58,17 +58,42 @@ test.describe('declared redirects', () => {
   });
 });
 
-/* The page itself renders, and it's the browser that asks for the pack. So the
-   refusal has to get from there to the overlay. */
-test('a pack with build-only code shows why its islands are dead', async ({ page }) => {
+/* The page itself renders, and the island fails in the browser. React then takes it
+   off the page, and says so only in the console. */
+test('an island that needs build-only code shows why it is gone', async ({ page }) => {
   const server = await startDev(fixtureRoot('build-only-in-pack'));
   try {
     await page.goto(`${server.url}/`);
     await expect(page.locator('vite-error-overlay')).toContainText(
-      'src/pack.ts takes code to the browser that only works while the site is being built',
+      'routeTo only works while the site is being built — use it in the page',
     );
   } finally {
     await server.stop();
+  }
+});
+
+/* What internal/build-only-check.ts must leave alone, in the build and in dev. */
+test('build-only code that no browser runs is no problem', async ({ page }) => {
+  const root = await buildFixture('build-only-harmless');
+  // what the site's pack imports is in no script, because that pack is for styles
+  const assets = join(root, 'out', 'site', 'assets');
+  for (const script of (await readdir(assets)).filter((name) => name.endsWith('.js'))) {
+    expect(await readFile(join(assets, script), 'utf8')).not.toContain('We answer');
+  }
+  for (const start of [startPreview, startDev]) {
+    const server = await start(root);
+    try {
+      await page.goto(`${server.url}/signup`, { waitUntil: 'networkidle' });
+      const button = page.getByRole('button');
+      await button.click();
+      await expect(button).toHaveText('Sign up 1');
+      await expect(page.getByRole('link')).toHaveAttribute('href', '/signup/help');
+      await expect(page.locator('output')).toHaveText('from the worker');
+      await expect(page.locator('body')).toHaveCSS('color', 'rgb(102, 51, 153)');
+      await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+    } finally {
+      await server.stop();
+    }
   }
 });
 

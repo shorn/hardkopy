@@ -1,3 +1,4 @@
-import { metadata } from './about/index.tsx';
+import { routeTo } from '#hardkopy/build-library/route.ts';
+import { metadata, src } from './about/index.tsx';
 
-export const Widget = () => <button type="button">{metadata.title}</button>;
+export const Widget = () => <a href={routeTo(src)}>{metadata.title}</a>;

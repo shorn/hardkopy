@@ -23,6 +23,7 @@ interface ManifestChunk {
   file: string;
   css?: string[];
   imports?: string[];
+  dynamicImports?: string[];
 }
 
 export async function bundlePacks(
@@ -63,8 +64,42 @@ export async function bundlePacks(
     await readFile(join(bundleDir, '.vite', 'manifest.json'), 'utf8'),
   ) as Record<string, ManifestChunk>;
   const resolved = resolvePacks(manifest, entries, prefix);
+  await deleteUnloadedScripts(bundleDir, manifest, entries);
   await assertCssRefsResolve(bundleDir, prefix);
   return resolved;
+}
+
+/** Deletes the scripts of the packs without islands. No page loads them, because such
+    a pack is only there for its styles. But the bundler makes them all the same, and
+    they have the code of everything that the pack imports. That can be a page with
+    the text of a draft. */
+async function deleteUnloadedScripts(
+  bundleDir: string,
+  manifest: Record<string, ManifestChunk>,
+  entries: readonly PackEntry[],
+): Promise<void> {
+  const loaded = chunksOf(manifest, entries.filter((entry) => entry.emitsEntry));
+  for (const key of chunksOf(manifest, entries.filter((entry) => !entry.emitsEntry))) {
+    const file = manifest[key]?.file;
+    if (file === undefined || loaded.has(key)) continue;
+    await rm(join(bundleDir, file), { force: true });
+    // it has the text as well
+    await rm(join(bundleDir, `${file}.map`), { force: true });
+  }
+}
+
+/** The manifest's keys of every script that these packs load, at once or later. */
+function chunksOf(
+  manifest: Record<string, ManifestChunk>,
+  entries: readonly PackEntry[],
+): Set<string> {
+  // a Set gives out what is added while it is being walked
+  const keys = new Set(entries.map((entry) => entry.manifestKey));
+  for (const key of keys) {
+    const { imports = [], dynamicImports = [] } = manifest[key] ?? {};
+    for (const next of [...imports, ...dynamicImports]) keys.add(next);
+  }
+  return keys;
 }
 
 /** Each pack's emitted script and stylesheets, read off the manifest. A pack
