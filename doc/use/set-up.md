@@ -67,6 +67,7 @@ And `tsconfig.json`:
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "types": ["node", "vite/types/importMeta.d.ts"],
+    "skipLibCheck": true,
     "allowArbitraryExtensions": true,
     "rootDirs": ["src", "out/sidecar"]
   }
@@ -331,8 +332,7 @@ builds your site, and that finds broken links, but not type errors. So you need
 both.
 
 It then shows you the result at <http://localhost:4173>. It doesn't follow your
-edits, so after a change you have to run it again. (If `npm run dev` is still
-running, you also get a red line about a WebSocket port. Ignore that.)
+edits, so after a change you have to run it again.
 
 The files are in `out/site/`. Don't open those straight from the disk. All the
 URLs in them start with `/`, so the browser wouldn't find your styles or your

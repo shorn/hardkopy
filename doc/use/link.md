@@ -36,72 +36,41 @@ Nothing checks it.
 
 `npm run dev` doesn't notice if you type a URL wrong in TSX. The build does.
 
-## In a menu, and the error about "only while a page renders"
-
-If you call `routeTo` directly in the shell, or at the top of a file, you get
-this error:
-
-```
-routeTo resolves routes, which exist only while a page renders (prerender)
-```
-
-`routeTo` only works while React is making HTML out of a component. A page's
-`body` is a component. The shell looks like a component too, but Hardkopy calls
-it as an ordinary function, before React starts. So make a component for the
-menu, above the shell in `src/shell.tsx`:
-
-```tsx
-import { routeTo } from 'hardkopy/build-library/route';
-import { src as pricing } from './page/pricing/index.tsx';
-
-const Menu = () => (
-  <nav>
-    <a href={routeTo(pricing)}>Pricing</a>
-  </nav>
-);
-```
-
-Then put `<Menu />` in the shell, above `{body}`. [There's more about menus
-here](./shell.md).
+For links that are on every page, such as a menu, see [the
+shell](./shell.md).
 
 ## To a heading
 
-You can only link to something that has an id. In TSX, you can give a heading an
-id, but markdown has no way to do that. So a heading that you want to link to
-has to be in the page's `index.tsx`, and the markdown before and after it goes
-in two files. If your help page has a heading "Refunds", replace `help.md` with
-`start.md` and `refunds.md`, and write this in `src/page/help/index.tsx`:
+Every heading in markdown has an id. It's made from the text of the heading, in
+the same way as on GitHub. So `## How refunds work` has the id
+`how-refunds-work`, and this is a link to it on the same page:
 
-```tsx
-import Start from './start.md';
-import Refunds from './refunds.md';
-
-export const src = import.meta;
-
-export const metadata = { title: 'Help' };
-
-export const body = () => (
-  <>
-    <Start />
-    <h2 id="refunds">Refunds</h2>
-    <Refunds />
-  </>
-);
+```md
+See [how refunds work](#how-refunds-work).
 ```
 
-Now `[refunds](#refunds)` works on the same page, and
-`[refunds](../help/index.tsx#refunds)` in the markdown of another page. In TSX,
-it's this:
+This one is in the markdown of another page:
+
+```md
+See [how refunds work](../help/index.tsx#how-refunds-work).
+```
+
+And this one is in TSX:
 
 ```tsx
 import { routeTo } from 'hardkopy/build-library/route';
 import { src as help } from '../help/index.tsx';
 
-export const body = () => <a href={`${routeTo(help)}#refunds`}>refunds</a>;
+export const body = () => (
+  <a href={`${routeTo(help)}#how-refunds-work`}>How refunds work</a>
+);
 ```
 
-The build stops if there's no such id. (And yes, you have to do this for every
-heading that you want to link to.)
+(If the heading itself is in TSX, it only has an id if you give it one, as in
+`<h2 id="refunds">`.)
+
+The build stops if there's no such id. So if you change a heading, you find out
+which links went to it.
 
 ## To a file
 

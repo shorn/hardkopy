@@ -164,17 +164,13 @@ to something else yourself. So `src/posts.ts` can look at that:
 ```ts
 import * as firstPost from './page/blog/first-post/index.tsx';
 import * as secondPost from './page/blog/second-post/index.tsx';
+import * as thirdPost from './page/blog/third-post/index.tsx';
 
 const isBuild = process.env['NODE_ENV'] === 'production';
 
-// With import(), the build never loads these posts. Otherwise it would publish their pictures.
-const drafts = isBuild
-  ? []
-  : [{ route: '/blog/third-post', page: await import('./page/blog/third-post/index.tsx') }];
-
 /** The blog posts, newest first. */
 export const posts = [
-  ...drafts,
+  ...(isBuild ? [] : [{ route: '/blog/third-post', page: thirdPost }]),
   { route: '/blog/second-post', page: secondPost },
   { route: '/blog/first-post', page: firstPost },
 ];

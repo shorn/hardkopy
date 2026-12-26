@@ -23,17 +23,16 @@ npx playwright install chromium
 cd ..
 ```
 
-Then this runs the tests, in about 16 seconds:
+Then this runs the tests, in about half a minute:
 
 ```
 npm run test:host
 ```
 
-Before you run `test:host`, stop `npm run dev` in every site on your machine.
-Whatever port a site is on, its `npm run dev` also uses port 24678, and so do
-the tests. The tests also need ports 4173 and 5173, and don't check if those are
-free. If `npm run preview` has your own site on port 4173, the tests look at
-your site, and the errors make no sense.
+Before you run `test:host`, stop `npm run dev` and `npm run preview`. The tests
+need ports 4173, 5173 and 5174, and don't check if those are free. If
+`npm run preview` has your own site on port 4173, the tests look at your site,
+and the errors make no sense.
 
 A lot of the output looks bad, because many tests break a site on purpose. Only
 the end counts, where it says how many tests passed, and which ones failed.

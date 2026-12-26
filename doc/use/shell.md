@@ -6,8 +6,8 @@ returns the whole document. So what you add there is on every page.
 ## A menu
 
 Here's a `src/shell.tsx` with a menu that shows which page you're on. The new
-parts are the imports of `routeTo` and the pages, `menu`, `Menu`, and the line
-with `<Menu` in the body. Put your own pages in the imports and in `menu`:
+parts are the imports of `routeTo` and the pages, `menu`, and the `<nav>` in the
+body. Put your own pages in the imports and in `menu`:
 
 ```tsx
 import { routeTo } from 'hardkopy/build-library/route';
@@ -27,20 +27,6 @@ const menu = [
   { page: help, text: 'Help' },
 ];
 
-const Menu = ({ current }: { current: Metadata }) => (
-  <nav>
-    {menu.map(({ page, text }) => (
-      <a
-        key={text}
-        href={routeTo(page.src)}
-        aria-current={page.metadata === current ? 'page' : undefined}
-      >
-        {text}
-      </a>
-    ))}
-  </nav>
-);
-
 export const shell: Shell<Metadata> = (body, metadata, assets) => (
   <html lang="en">
     <head>
@@ -52,7 +38,17 @@ export const shell: Shell<Metadata> = (body, metadata, assets) => (
       ))}
     </head>
     <body>
-      <Menu current={metadata} />
+      <nav>
+        {menu.map(({ page, text }) => (
+          <a
+            key={text}
+            href={routeTo(page.src)}
+            aria-current={page.metadata === metadata ? 'page' : undefined}
+          >
+            {text}
+          </a>
+        ))}
+      </nav>
       {body}
       {assets.scripts.map((src) => (
         <script key={src} type="module" src={src} />
@@ -63,11 +59,8 @@ export const shell: Shell<Metadata> = (body, metadata, assets) => (
 ```
 
 The shell isn't told which page it's for. But the `metadata` that it gets is the
-very object that the page exports. So `page.metadata === current` is only true
+very object that the page exports. So `page.metadata === metadata` is only true
 for the page that you're on.
-
-The menu has to be a component, because `routeTo` only works in a component. [In
-the `shell` function itself, you'd get an error](./link.md).
 
 The link to the current page has the attribute `aria-current`, so you can give
 it a style of its own in `src/global.css`:
@@ -90,10 +83,12 @@ interactive](./interactive.md).
 
 You have one shell for all your pages, but it can look at the metadata. If your
 landing page shouldn't have the menu, add `hideMenu?: boolean` to `Metadata`,
-and write this in the shell in place of `<Menu current={metadata} />`:
+and write this around the `<nav>`:
 
 ```tsx
-{!metadata.hideMenu && <Menu current={metadata} />}
+{!metadata.hideMenu && (
+  <nav>{/* the links, as before */}</nav>
+)}
 ```
 
 Then put `hideMenu: true` in the metadata of that page.

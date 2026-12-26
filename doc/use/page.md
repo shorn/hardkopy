@@ -56,10 +56,6 @@ A page without a `route` now gets its URL from its folder. So
 `/help`. The page in the folder `legal` needs a `route` here, because it's at
 `/terms`.
 
-Name your folders with plain letters, digits, dashes, underscores and dots. If
-there's a space or an accent in the name, markdown links to that page come out
-broken, and nothing tells you.
-
 ## Change a URL, or take a page away
 
 To change a URL, change the `route` in the list, for example to

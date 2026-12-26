@@ -113,8 +113,8 @@ Markdown takes two small files that you copy from the same page.
 - You want hundreds of pages from one template, such as one for each product.
   Hardkopy isn't made for that. Every page is meant to have a folder and a file
   of its own.
-- You're writing a big manual. Hardkopy's markdown is basic: it has no tables,
-  and you can't link to a heading. There's no search either.
+- You're writing a big manual. Hardkopy's markdown is basic, without tables for
+  example, and there's no search.
 - You want something ready-made. There are no themes, and you set the project up
   yourself.
 - You need releases or support. Hardkopy is new, and it has one author, Shorn,

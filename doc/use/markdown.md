@@ -148,9 +148,8 @@ export const body = () => md`
 (`md` takes the indentation off.)
 
 A link in there has to go to a URL that starts with `/`, or to another website.
-You can't link to another page's file, as you would in a `.md` file, and you
-can't put a value in the address, as in `[ask us](${url})`. Both come out
-broken, without an error. Use TSX for a link like that, with
+If you link to another page's file, as you would in a `.md` file, the link comes
+out broken, and you don't get an error. Use TSX for a link like that, with
 [`routeTo`](./link.md): `${<a href={routeTo(contact)}>ask us</a>}`.
 
 ## Other HTML for links, code and images

@@ -121,10 +121,8 @@ and `/` if you ever move the site to a domain of its own:
 <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} />
 ```
 
-The build only checks links and images. It doesn't check other places where you
-can type a URL, such as the `action` of a form, a `<meta>` tag, or your own
-browser code. So write the URL like this there too, as in
-``fetch(`${import.meta.env.BASE_URL}price.json`)``.
+The build doesn't look at the URLs in your browser code. So write them like this
+too, as in ``fetch(`${import.meta.env.BASE_URL}price.json`)``.
 
 Don't add the folder to the URLs in `src/sitemap.tsx`. Hardkopy does that.
 

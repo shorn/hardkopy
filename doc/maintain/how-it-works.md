@@ -42,9 +42,8 @@ host would give the image a URL that only works in dev.
 which puts the HTML around the page. Then React renders the result. While React
 renders, `internal/md-ast.ts` parses the page's markdown, and `routeTo()`, the
 function for a link to another page, looks up the other page's URL. `routeTo()`
-only works while React renders. So `routeTo()` works in a component that
-`shell()` uses, but fails with an error in `shell()` itself. That's a known
-fault.
+only works during `prerenderPage()`. At the top of a page's file it fails with
+an error, because that code runs earlier, when `loadSitemap()` loads the page.
 
 `prerenderNotFound()` does the same as `prerenderPage()`, for the site's
 not-found page. So if you change what `shell()` gets, remember that this page

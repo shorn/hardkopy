@@ -201,7 +201,3 @@ your visitors. That's an ordinary `<script>` in the shell:
   looks different in the browser from what the build made. That happens when it
   shows the time, or a random number. Start with a fixed value, and change it in
   `useEffect`.
-- The build warns you about `node:path`, and your function or your React part
-  does nothing. That's because it uses `routeTo` or markdown, or imports a page
-  that does. Those only work when you build. Call `routeTo` in the page, and
-  pass the URL in the `props`.

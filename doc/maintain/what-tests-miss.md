@@ -45,15 +45,6 @@ and every site that has a page without a `route` gets a type error. So run
 Do the same if you changed `internal/sidecar.ts`. The type files that it writes
 are pieces of text in there, and your editor doesn't check text.
 
-## A kind of image
-
-A new kind of image, such as `.webp`, goes in four places:
-
-- `IMAGE_MIME` in `internal/image-modules.ts`, which does the work
-- `KIND_DECLS` in `internal/sidecar.ts`, for tsc
-- `MIME` in `internal/static-server.ts`, for `preview()`
-- the error in `internal/md-transform.ts` that lists the ones you can use
-
 ## Code that runs in the browser
 
 The tests click on things, and see if they work. The tests don't look at the
@@ -62,9 +53,8 @@ browser's console, or at the size of a script. So if you changed `browser/`,
 size yourself, on the built page of the test site `island`. [Tests](./test.md)
 says how to open that page.
 
-- The page's script should be about 190 kB. If it's 390 kB, it has React's
-  development version in it. The first line of `build()` prevents that, by
-  setting `NODE_ENV` before Vite does.
+- The page's script should be about 190 kB. If it's a lot more, something has got
+  into it that a browser doesn't need.
 - The console should only say that there's no `favicon.ico`. If it says
   `hydration recovered`, the HTML from the build wasn't what React expected, and
   React has made the HTML again. The page still works, so no test fails.
@@ -91,16 +81,11 @@ sites don't, so the tests pass without them:
 [Make a change](./make-a-change.md) says how to link a site, and how to install
 a commit.
 
-## The dev server
+## The dev server and the preview
 
-Check that a page still recovers from a mistake. In a page, import a file that
-doesn't exist, look at the error in the browser, and then make the file. The
-page should come back by itself.
-
-`127.0.0.1` in `internal/dev-server.ts`, `internal/static-server.ts` and
-`internal/host.ts` keeps other people on your network out. Without `127.0.0.1`,
-everything still works, so you don't notice that other people can open your
-site.
+`127.0.0.1` in `internal/dev-server.ts` and `internal/static-server.ts` keeps
+other people on your network out. Without `127.0.0.1`, everything still works,
+so you don't notice that other people can open your site.
 
 ## An error
 
