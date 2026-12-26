@@ -23,8 +23,7 @@ that writes them.
 ## decisions
 
 1. Quality matters most. A doc is as long as it has to be, and no longer. Longer is worse, and
-   so is compressed. To shorten a doc, take points out, and don't squeeze words out of the
-   points that stay.
+   so is compressed.
 2. Only the content matters for now. It gets turned into websites and other things later. If it
    needs a certain layout, a note to the author says so.
 3. All the content comes out first, however long or badly written. An LLM can't write something
@@ -32,8 +31,8 @@ that writes them.
    didn't write it. The passes after the first are up to the session.
 4. Sub-agents are fine, and so are as many rounds as it takes. Cost is no reason to stop.
 5. The current docs stay as they are.
-6. `doc-writing-style` asks for bullets, and assumes a reader who has this repo open. Those two
-   rules only suit `maintain/`. Claude chose this, and the author hasn't confirmed it.
+6. `doc-writing-style` asks for bullets, and assumes a reader who has this repo open. Neither
+   applies to `intro/` and `use/`. Claude chose this, and the author hasn't confirmed it.
 
 ## how done is checked
 
@@ -48,17 +47,15 @@ A fresh session knows nothing except what it's given.
   [island-type-checking.md](/hardkopy/doc/island-type-checking.md), and not with the current
   docs.
 - Every command, code sample and error message has been run or seen.
-- No point can be taken out without failing one of these.
 
 ## traps
 
 - When an LLM doesn't know something, it writes words that sound plausible, and takes that for
-  progress. Only a check that passes is progress. If you don't know something, find out from the
-  code or by running it. If that doesn't answer it, leave it out, and put it on the author's list.
+  progress. Only a check that passes is progress.
   - The philosophy is where this is most likely to happen, because it's the author's. What
     they've said is mostly in `alternatives.md` and under `doc/ai/temp/shorn/`.
-- Claude finds the current docs readable, and the author finds them very hard to read. So ask a
-  reader what's wrong with a text, and not whether it's good.
+- Claude finds the current docs readable, and the author finds them very hard to read. So a text
+  isn't readable just because Claude says it is.
 - The current docs are a source of facts, but their style is catching, and some are out of date.
 - The kopi repo is private, so the docs can't send a reader there.
 - Forking is a big reason for installing from git, and nobody is known to have tried it.
