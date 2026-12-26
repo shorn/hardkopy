@@ -18,28 +18,34 @@
 
    URLs are deterministic — /assets/image/<stem>-<hash8><ext>, hashed from
    the bytes, with the site's prefix in front — so dev serves the very URL
-   build emits, off the same collection. The extension is in small letters,
-   whatever the file's is, because some hosts work out a file's type from the
-   exact extension. The default export inlines as a data:
+   build emits, off the same collection. The default export inlines as a data:
    URI under the consumer-project's inline limit (vite's own semantics, applied in
    dev too, where vite's build-only inlining would not); `url` always names a
    file, because a real-URL position (og:image) cannot take a data: URI. compose
-   emits the files whose URL a page has, under the limit or not, so `url` cannot
-   dangle.
+   emits a file if its URL is in something that it writes, under the limit or not,
+   so `url` cannot dangle.
 
    Ids with a query (?url, ?raw) keep Vite's own handling, as isMdModuleId
    does for md. */
 import { createHash } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
-import { normalizePath, type Plugin } from 'vite';
+import { normalizePath, type Plugin, type ResolvedConfig } from 'vite';
 import { imageMime } from '#hardkopy/internal/image-kind.ts';
 
-/** The image's path inside the site (internal/address.ts) → normalizePath'd
-    absolute source path. Filled by load() in whichever instance meets the
-    module, read by compose and the dev server. One per run, created where
-    both instances are reachable (tooling/build.ts, internal/dev-server.ts). */
-export type ImageCollection = Map<string, string>;
+export interface CollectedImage {
+  /** normalizePath'd absolute path of the file. */
+  source: string;
+  /** Whether the default export is a data: URI, so that a page can show the image
+      without the file. */
+  isInline: boolean;
+}
+
+/** The images by their paths inside the site (internal/address.ts). Filled by
+    load() in whichever instance meets the module, read by compose and the dev
+    server. One per run, created where both instances are reachable
+    (tooling/build.ts, internal/dev-server.ts). */
+export type ImageCollection = Map<string, CollectedImage>;
 
 export const IMAGE_URL_PREFIX = '/assets/image/';
 
@@ -48,6 +54,9 @@ export const IMAGE_URL_PREFIX = '/assets/image/';
 const ASSET_ROOT_IMPORT = '/out/asset-root/';
 
 const exists = (p: string): Promise<boolean> => access(p).then(() => true, () => false);
+
+const moduleOf = (url: string, value = url): string =>
+  `export default ${JSON.stringify(value)};\nexport const url = ${JSON.stringify(url)};\n`;
 
 export function imageModulesPlugin(
   root: string,
@@ -58,14 +67,18 @@ export function imageModulesPlugin(
   const srcDir = resolve(root, 'src');
   const assetDir = resolve(root, 'out', 'asset-root');
   const show = (p: string): string => normalizePath(relative(root, p));
-  let inlineLimit = 4096;
+  let limit: ResolvedConfig['build']['assetsInlineLimit'] = 4096;
+
+  /** By the same limit as Vite's own assets (vite 8.4.6). */
+  const isUnderLimit = (file: string, bytes: Buffer): boolean =>
+    (typeof limit === 'function' ? limit(file, bytes) : undefined) ??
+    bytes.length < (typeof limit === 'number' ? limit : 4096);
 
   return {
     name: 'hardkopy-image-modules',
     enforce: 'pre',
     configResolved(config) {
-      const limit = config.build.assetsInlineLimit;
-      if (typeof limit === 'number') inlineLimit = limit;
+      limit = config.build.assetsInlineLimit;
     },
     async resolveId(source, importer) {
       if (importer === undefined || source.includes('?')) return null;
@@ -105,15 +118,19 @@ export function imageModulesPlugin(
       if (id.includes('?')) return null;
       const mime = imageMime(id);
       if (mime === undefined) return null;
+      // `import logo from '/logo.svg'` is a file in public/, which is published
+      // under its own name
+      if (await exists(join(root, 'public', id))) return moduleOf(`${prefix}${id}`);
       const ext = extname(id);
       const bytes = await readFile(id);
       const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
-      const path = `${IMAGE_URL_PREFIX}${basename(id, ext)}-${hash}${ext.toLowerCase()}`;
-      collection.set(path, normalizePath(id));
+      // each of these would break the address up, in a path, a srcset or a style
+      const stem = basename(id, ext).replace(/[\s#?%()'"\\,]+/g, '-');
+      const path = `${IMAGE_URL_PREFIX}${stem}-${hash}${ext}`;
+      const isInline = isUnderLimit(id, bytes);
+      collection.set(path, { source: normalizePath(id), isInline });
       const url = `${prefix}${path}`;
-      const value =
-        bytes.length <= inlineLimit ? `data:${mime};base64,${bytes.toString('base64')}` : url;
-      return `export default ${JSON.stringify(value)};\nexport const url = ${JSON.stringify(url)};\n`;
+      return moduleOf(url, isInline ? `data:${mime};base64,${bytes.toString('base64')}` : url);
     },
   };
 }

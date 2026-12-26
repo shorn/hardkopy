@@ -1,8 +1,10 @@
-/* One deliberate defect, three times: public/ has a file where the build puts
-   one of its own, for the home page, the feed and sitemap.xml. The test passes a
-   canonicalBase, which asks for the last one. internal/compose.ts refuses. */
+/* One deliberate defect, four times: public/ has a file where the build puts one
+   of its own, for the home page, the feed and sitemap.xml, and where it needs a
+   folder, for the page /blog/first. The test passes a canonicalBase, which asks
+   for sitemap.xml. internal/compose.ts refuses. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import * as first from './blog/index.tsx';
 
 interface Metadata {
   title: string;
@@ -25,6 +27,7 @@ export default {
       metadata: { title: 'File with two owners' },
       body: () => <h1>the page</h1>,
     },
+    { route: '/blog/first', ...first },
   ],
   shell,
   feeds: [

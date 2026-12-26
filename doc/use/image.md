@@ -27,8 +27,7 @@ the image arrives. In markdown, you can't give an image a size.)
 
 The build copies the image to your site as it is. So if it's a 5 MB photo, make
 it smaller first. The copy gets a new name whenever you change the image, so
-nobody sees an old one. (An image of 4 KB or less doesn't get a file. It goes
-into the HTML.)
+nobody sees an old one. (An image under 4 KB goes straight into the HTML.)
 
 An image that's on every page, such as a logo, goes next to `src/shell.tsx`, and
 you import it there.

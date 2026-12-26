@@ -519,8 +519,54 @@ test('a public/ file that the build would replace fails the build, naming both',
     '[compose] two things want to be the same file — drop one of them:\n' +
       '  out/site/sitemap.xml: public/sitemap.xml and the one that the build makes from canonicalBase\n' +
       '  out/site/news.atom: public/news.atom and the feed "News"\n' +
-      '  out/site/index.html: public/index.html and the page /',
+      '  out/site/index.html: public/index.html and the page /\n' +
+      '  out/site/blog: public/blog and a folder for the page /blog/first',
   );
+});
+
+/* The build writes to out/site/ after it has copied public/ there. If the copy
+   had a link in it, that would overwrite the author's own file. */
+test('a link in public/ is published as the file that it points to', async () => {
+  const root = await workingCopy('linked');
+  const shared = join(root, 'shared', 'robots.txt');
+  await mkdir(dirname(shared));
+  await writeFile(shared, 'from the author', 'utf8');
+  await mkdir(join(root, 'public'), { recursive: true });
+  await symlink('../shared/robots.txt', join(root, 'public', 'robots.txt'));
+
+  await symlink('.', join(root, 'public', 'all'));
+  await expect(buildSite(root)).rejects.toThrow(
+    '[compose] public/all is a link to a folder that it is in itself',
+  );
+  await unlink(join(root, 'public', 'all'));
+
+  await expect(buildSite(root, { robots: 'User-agent: *' })).rejects.toThrow(
+    '  out/site/robots.txt: public/robots.txt and the robots option',
+  );
+  await buildSite(root);
+  const published = join(root, 'out', 'site', 'robots.txt');
+  expect((await lstat(published)).isFile()).toBe(true);
+  expect(await readFile(published, 'utf8')).toBe('from the author');
+});
+
+/* The next build has to delete the folder again, and couldn't if it was read-only
+   too. */
+test('a link in public/ to a read-only folder is published as a folder that is not', async () => {
+  const root = await workingCopy('linked');
+  const shared = join(root, 'shared');
+  await mkdir(shared);
+  await writeFile(join(shared, 'font.txt'), 'from the author', 'utf8');
+  await mkdir(join(root, 'public'), { recursive: true });
+  await symlink('../shared', join(root, 'public', 'font'));
+  await chmod(shared, 0o555);
+  try {
+    await buildSite(root);
+  } finally {
+    await chmod(shared, 0o755);
+  }
+  const published = join(root, 'out', 'site', 'font');
+  expect((await stat(published)).mode & 0o200).toBe(0o200);
+  await access(join(published, 'font.txt'));
 });
 
 /* An author who sees a build fail still has the site from before. The refusal
@@ -576,12 +622,17 @@ test('an imported file that the site would lack fails the build', async () => {
   expect(refusal).not.toContain('/src/menu.ts in the props');
 });
 
-test('a picture is published only if the site shows it', async () => {
-  const root = await buildFixture('draft');
+test('a picture is published only if the site shows it, and the build says so', async () => {
+  expect(await printedByBuild('draft')).toContain(
+    '\n  not published, because nothing on the site shows it: src/draft/unfinished.webp\n',
+  );
+  const root = fixtureRoot('draft');
   const published = await readdir(join(root, 'out', 'site', 'assets', 'image'));
   expect(published.sort()).toEqual([
     expect.stringMatching(/^Q&A-[0-9a-f]{8}\.png$/),
+    expect.stringMatching(/^cover-[0-9a-f]{8}\.png$/), // the draft's, and on every page
     expect.stringMatching(/^late-[0-9a-f]{8}\.gif$/),
+    expect.stringMatching(/^share-[0-9a-f]{8}\.png$/), // in a file of public/
   ]);
 });
 

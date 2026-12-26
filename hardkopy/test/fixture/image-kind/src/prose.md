@@ -1,3 +1,4 @@
+![md 50% off #1.webp](<./50%25 off %231.webp>)
 ![md camera.JPG](./camera.JPG)
 ![md drawing](<./my drawing.svg>)
 ![md drawing, escaped](./my%20drawing.svg)

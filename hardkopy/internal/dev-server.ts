@@ -263,7 +263,7 @@ async function serveImage(
   res: http.ServerResponse,
 ): Promise<boolean> {
   const path = pathOf(url);
-  const source = images.get(path);
+  const source = images.get(path)?.source;
   if (source === undefined) return false;
   try {
     const bytes = await readFile(source);

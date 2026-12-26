@@ -1,5 +1,5 @@
-/* Assembles the one output dir: bundled packs, rendered pages, the images they
-   show, public/ verbatim — and the derived documents: sitemap.xml from the
+/* Assembles the one output dir: bundled packs, rendered pages, the site's
+   images, public/ verbatim — and the derived documents: sitemap.xml from the
    routes and an Atom document per declared feed when the build carries a
    canonical base, robots.txt from declared content. The bundler's `.vite/`
    manifest is filtered out — it was internal to the bundle phase and would
@@ -16,13 +16,13 @@
    is how the build answers "what did my declaration become". Without it the
    only answer is reading the output tree, which is exactly the inspection the
    design is trying to make unnecessary. */
-import { existsSync } from 'node:fs';
-import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createReadStream, existsSync } from 'node:fs';
+import { copyFile, mkdir, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { normalizePath } from 'vite';
 import type { Feed, FeedEntry } from '#hardkopy/declaration/feed.ts';
 import { fullAddress } from '#hardkopy/internal/address.ts';
-import { IMAGE_URL_PREFIX } from '#hardkopy/internal/image-modules.ts';
+import { IMAGE_URL_PREFIX, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
 import { auditLinks } from '#hardkopy/internal/link-audit.ts';
 import {
   feedPath,
@@ -42,9 +42,8 @@ export interface ComposeInputs {
   root: string;
   bundleDir: string;
   siteDir: string;
-  /** Every image that a loaded module imports, shown on a page or not: path
-      inside the site -> absolute source file (internal/image-modules.ts). */
-  images: ReadonlyMap<string, string>;
+  /** Every image that a loaded module imports, shown on a page or not. */
+  images: ImageCollection;
   /** Whether an import of a file gives its address, which Vite decides by the
       name (`config.assetsInclude`). */
   isAsset: (file: string) => boolean;
@@ -202,80 +201,128 @@ function atomXml(feed: Feed, canonicalBase: string, routes: ReadonlySet<string>)
 }
 
 /** Every file under a dir as sorted '/'-rooted paths — the audit's picture of
-    what ships verbatim. Sorted so failure lists read stably run to run. */
+    what ships verbatim. Sorted so failure lists read stably run to run. A link
+    counts as what it points to, because that is what gets copied. A copied link
+    would lead whatever is written to its path later out of the site, to the
+    author's own file. */
 async function servedPaths(dir: string, skip?: string): Promise<string[]> {
-  if (!existsSync(dir)) return [];
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
-  return entries
-    .filter((e) => e.isFile())
-    .map((e) => `/${normalizePath(relative(dir, join(e.parentPath, e.name)))}`)
-    .filter((p) => skip === undefined || !p.startsWith(skip))
-    .sort();
-}
-
-/** The collected images that the site shows: the ones whose hash is somewhere in
-    what is about to be written. The others came from a module that something
-    imports and no page renders, such as a draft that the blog's list leaves out,
-    and publishing them would give the draft away.
-    The hash and not the whole URL, because a page can escape the rest of it. */
-async function shownImages(
-  { pages, notFound, bundleDir, images }: ComposeInputs,
-  documents: readonly DerivedDocument[],
-): Promise<Map<string, string>> {
-  const bundled = (await servedPaths(bundleDir, '/.vite/')).filter((p) => /\.(?:js|css)$/.test(p));
-  const written = [
-    ...pages.map((page) => page.html),
-    notFound?.html ?? '',
-    ...documents.map((document) => document.content),
-    ...(await Promise.all(bundled.map((p) => readFile(join(bundleDir, p), 'utf8')))),
-  ];
-  const isShown = (path: string): boolean => {
-    const hash = path.slice(path.lastIndexOf('-'), path.lastIndexOf('.'));
-    return written.some((text) => text.includes(hash));
+  const paths: string[] = [];
+  const walk = async (folder: string, above: readonly string[]): Promise<void> => {
+    const real = await realpath(join(dir, folder));
+    if (above.includes(real)) {
+      throw new Error(
+        `[compose] ${basename(dir)}${folder} is a link to a folder that it is in itself, so there is no end to what is in it`,
+      );
+    }
+    for (const entry of await readdir(join(dir, folder), { withFileTypes: true })) {
+      const path = `${folder}/${entry.name}`;
+      if (skip !== undefined && path.startsWith(skip)) continue;
+      const target = entry.isSymbolicLink()
+        ? await stat(join(dir, path)).catch(() => undefined)
+        : entry;
+      if (target?.isDirectory()) await walk(path, [...above, real]);
+      else if (target?.isFile()) paths.push(path);
+    }
   };
-  return new Map([...images].filter(([path]) => isShown(path)));
+  if (existsSync(dir)) await walk('', []);
+  return paths.sort();
 }
 
-/** A file that the artifact will have: its path inside the site, and what puts
-    it there, as a message names it. */
-type OwnedFile = readonly [path: string, owner: string];
+/** A file that the artifact will have. */
+interface OwnedFile {
+  /** Its path inside the site (internal/address.ts). */
+  path: string;
+  /** What puts it there, as a message names it. */
+  owner: string;
+}
 
-/** Everything the artifact serves beside the routes, each at its own path
-    inside the site (internal/address.ts): the bundle, public/, the images, and
-    the derived documents. The pages' own .html files, redirect stubs and
-    404.html are deliberately absent — none of them is a URL, and the audit
-    refuses links to all three. */
-async function servedFiles(
-  { root, bundleDir }: ComposeInputs,
-  images: ReadonlyMap<string, string>,
-  documents: readonly DerivedDocument[],
-): Promise<OwnedFile[]> {
+/** One that is copied as it is. */
+interface VerbatimFile extends OwnedFile {
+  source: string;
+}
+
+/** The bundle without its internal `.vite/` manifest, and public/ as committed.
+    public/ is optional: an empty escape hatch needs no directory — the article
+    site's state once the OG image moved into the image pipeline. */
+async function verbatimFiles({ root, bundleDir }: ComposeInputs): Promise<VerbatimFile[]> {
+  const filesIn = async (dir: string, ownerOf: (path: string) => string, skip?: string) =>
+    (await servedPaths(dir, skip)).map((path) => ({
+      path,
+      owner: ownerOf(path),
+      source: join(dir, path),
+    }));
   return [
-    ...(await servedPaths(bundleDir, '/.vite/')).map((path): OwnedFile => [path, 'a pack']),
-    ...(await servedPaths(resolve(root, 'public'))).map((path): OwnedFile => [path, `public${path}`]),
-    ...[...images].map(([path, source]): OwnedFile => [path, normalizePath(relative(root, source))]),
-    ...documents.map(({ path, owner }): OwnedFile => [path, owner]),
+    ...(await filesIn(bundleDir, () => 'a pack', '/.vite/')),
+    ...(await filesIn(resolve(root, 'public'), (path) => `public${path}`)),
   ];
 }
 
-/** The files behind the site's page URLs, the ones servedFiles leaves out. */
+/** The collected images whose address is in something that the site will have. A
+    module that is loaded and not shown has the others, such as a draft that the
+    blog's list leaves out, and to publish those would give the draft away. An
+    address is told by its hash, because a page can escape the rest of it.
+
+    The site's own code can write an address to a file in public/ while the site is
+    being built, such as to a list of its pages. So `files` are read as well, but
+    only if there is an image that isn't on any page. */
+async function shownImages(
+  { pages, notFound, images }: ComposeInputs,
+  documents: readonly DerivedDocument[],
+  files: readonly VerbatimFile[],
+): Promise<ImageCollection> {
+  const hashOf = (path: string): string => path.slice(path.lastIndexOf('-'), path.lastIndexOf('.'));
+  const unseen = new Set([...images.keys()].map(hashOf));
+  const look = (text: string): void => {
+    for (const [hash] of text.matchAll(/-[0-9a-f]{8}/g)) unseen.delete(hash);
+  };
+  for (const { html } of pages) look(html);
+  if (notFound !== null) look(notFound.html);
+  for (const { content } of documents) look(content);
+  // several at a time, which all take the next file from the same list
+  const unread = files.values();
+  const readOn = async (): Promise<void> => {
+    for (const { source } of unread) {
+      if (unseen.size === 0) return;
+      // in parts, because a file can have more in it than a string can
+      let end = '';
+      for await (const part of createReadStream(source, 'latin1')) {
+        const text = `${end}${part}`;
+        look(text);
+        end = text.slice(-8);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 16 }, readOn));
+  return new Map([...images].filter(([path]) => !unseen.has(hashOf(path))));
+}
+
+/** The files behind the site's page URLs. None of them is a URL itself, so the
+    audit doesn't get them, and refuses links to them. */
 const pageFiles = ({ pages, notFound, routes }: ComposeInputs): OwnedFile[] => [
-  ...pages.map((page): OwnedFile => [`/${page.outFile}`, `the page ${page.route}`]),
-  ...(notFound === null ? [] : [[`/${notFound.outFile}`, 'the notFound page'] as const]),
-  ...routes.redirects.map(
-    ({ from }): OwnedFile => [`/${routeToOutFile(from)}`, `the redirect from ${from}`],
-  ),
+  ...pages.map((page) => ({ path: `/${page.outFile}`, owner: `the page ${page.route}` })),
+  ...(notFound === null ? [] : [{ path: `/${notFound.outFile}`, owner: 'the notFound page' }]),
+  ...routes.redirects.map(({ from }) => ({
+    path: `/${routeToOutFile(from)}`,
+    owner: `the redirect from ${from}`,
+  })),
 ];
 
 /** Refuses two files at one path, because the second would replace the first
-    and nothing would say so. */
+    and nothing would say so. A file is also refused where another one needs a
+    folder, because the build would stop there with half of the site written. */
 function checkOwners(files: readonly OwnedFile[], siteLabel: string): void {
   const ownerByPath = new Map<string, string>();
   const clashes: string[] = [];
-  for (const [path, owner] of files) {
+  for (const { path, owner } of files) {
     const other = ownerByPath.get(path);
     if (other !== undefined) clashes.push(`${siteLabel}${path}: ${other} and ${owner}`);
     ownerByPath.set(path, owner);
+  }
+  for (const { path, owner } of files) {
+    for (let folder = dirname(path); folder !== '/'; folder = dirname(folder)) {
+      const file = ownerByPath.get(folder);
+      if (file !== undefined) clashes.push(`${siteLabel}${folder}: ${file} and a folder for ${owner}`);
+    }
   }
   if (clashes.length > 0) {
     throw new Error(
@@ -284,30 +331,25 @@ function checkOwners(files: readonly OwnedFile[], siteLabel: string): void {
   }
 }
 
-/** The byte-identical layer: the bundle without its internal `.vite/`
-    manifest, public/ as committed, and each image at its URL. */
-async function copyVerbatim(
-  { root, bundleDir, siteDir }: ComposeInputs,
-  images: ReadonlyMap<string, string>,
+/** The byte-identical layer. No transform exists between source and artifact,
+    which is what keeps a gif byte-identical. */
+async function copyVerbatim(files: readonly VerbatimFile[], siteDir: string): Promise<void> {
+  const folders = new Set(files.map(({ path }) => dirname(path)));
+  await Promise.all([...folders].map((folder) => mkdir(join(siteDir, folder), { recursive: true })));
+  await Promise.all(files.map(({ path, source }) => copyFile(source, join(siteDir, path))));
+}
+
+/** The accounting of the images that pages show, and of the ones that none does. */
+function reportImages(
+  { root, images: collected }: ComposeInputs,
+  images: ImageCollection,
   siteLabel: string,
-): Promise<void> {
-  await cp(bundleDir, siteDir, {
-    recursive: true,
-    filter: (src) => basename(src) !== '.vite',
-  });
-  // public/ is optional: an empty escape hatch needs no directory — the
-  // article site's state once the OG image moved into the image pipeline.
-  if (existsSync(resolve(root, 'public'))) {
-    await cp(resolve(root, 'public'), siteDir, { recursive: true });
-  }
-  // Each image at its URL — a byte copy: no transform exists between source
-  // and artifact, which is what keeps a gif byte-identical.
-  for (const [urlPath, source] of images) {
-    const dest = join(siteDir, urlPath);
-    await mkdir(dirname(dest), { recursive: true });
-    await copyFile(source, dest);
-  }
+): void {
   if (images.size > 0) console.log(`  images: ${images.size} -> ${siteLabel}${IMAGE_URL_PREFIX}`);
+  for (const [path, { source, isInline }] of collected) {
+    if (images.has(path) || isInline) continue;
+    console.log(`  not published, because nothing on the site shows it: ${normalizePath(relative(root, source))}`);
+  }
 }
 
 /** Each page's HTML at its outFile, with the accounting line that answers
@@ -344,12 +386,8 @@ async function writeRedirectStubs(
 }
 
 /** A file that the build works out from the site's declarations. */
-interface DerivedDocument {
-  /** Its path inside the site. */
-  path: string;
+interface DerivedDocument extends OwnedFile {
   content: string;
-  /** What asked for it, as a message names it. */
-  owner: string;
   /** Its line in the accounting, up to the arrow, and anything after the path. */
   summary: string;
   note?: string;
@@ -420,19 +458,24 @@ export async function compose(inputs: ComposeInputs): Promise<void> {
   const siteLabel = relative(root, siteDir).replaceAll('\\', '/');
 
   const documents = derivedDocuments(inputs);
-  const images = await shownImages(inputs, documents);
-  const served = await servedFiles(inputs, images, documents);
+  const files = await verbatimFiles(inputs);
+  const images = await shownImages(inputs, documents, files);
+  for (const [path, { source }] of images) {
+    files.push({ path, source, owner: normalizePath(relative(root, source)) });
+  }
+  const served = [...files, ...documents];
   checkOwners([...served, ...pageFiles(inputs)], siteLabel);
   auditLinks(
     [...pages, ...(notFound === null ? [] : [notFound])],
     routes,
-    new Set(served.map(([path]) => path)),
+    new Set(served.map(({ path }) => path)),
     inputs.isAsset,
   );
 
   await rm(siteDir, { recursive: true, force: true });
   await mkdir(siteDir, { recursive: true });
-  await copyVerbatim(inputs, images, siteLabel);
+  await copyVerbatim(files, siteDir);
+  reportImages(inputs, images, siteLabel);
   await writePages(inputs, siteLabel);
   await writeRedirectStubs(inputs, siteLabel);
   await writeDerivedDocuments(documents, siteDir, siteLabel);
