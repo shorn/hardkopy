@@ -19,6 +19,7 @@ import type { FC } from 'react';
 import type { Pack } from '#hardkopy/declaration/pack.ts';
 import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { lineagePacks } from '#hardkopy/internal/entries.ts';
+import { withHeadingIds } from '#hardkopy/internal/heading-id.ts';
 import { checkIslands } from '#hardkopy/internal/islands-check.ts';
 import {
   routeToOutFile,
@@ -98,7 +99,8 @@ function renderPage<Metadata>(
     </HighlightContext.Provider>
   );
 
-  const html = `<!doctype html>\n${withRouteTable(opts.routes, () => renderToStaticMarkup(doc))}`;
+  const render = (): string => withHeadingIds(() => renderToStaticMarkup(doc));
+  const html = `<!doctype html>\n${withRouteTable(opts.routes, render)}`;
   checkIslands(route, html, lineage);
 
   return { route, outFile, html, assets };

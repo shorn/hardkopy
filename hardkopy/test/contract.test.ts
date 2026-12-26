@@ -215,7 +215,7 @@ test.describe('write mode', () => {
      match proves the construct routed through the site's vocabulary rather
      than some default rendering. */
   test("a .md file renders into the page through the site's vocabulary", () => {
-    expect(html).toContain('<h1>Write mode</h1>');
+    expect(html).toContain('<h1 id="write-mode">Write mode</h1>');
     expect(html).toContain('<a data-md="link" href="https://commonmark.org/">CommonMark</a>');
     expect(html).toContain('<code data-md="inline-code">inline code</code>');
   });
@@ -496,6 +496,52 @@ test.describe('page references', () => {
   });
 });
 
+/* An address is escaped in a page, and a file, a route or an id isn't. The
+   markdown parser escapes every address, an editor escapes the ones that it
+   completes, and an author types either. All of them name the same thing. */
+test('a link is found whether or not its address is escaped', async () => {
+  const root = await buildFixture('accented');
+  const home = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
+  const targets = [...home.matchAll(/<a href="([^"]*)"/g)].map((m) => decodeURIComponent(m[1]!));
+  expect(targets).toEqual([
+    '/café', // file
+    '/café', // folder
+    '/café', // folder, escaped
+    '/café', // address
+    '/café', // address, escaped
+    '/café#crème-brûlée',
+    '/my-notes', // folder with a space
+    '/my-notes', // folder with a space, escaped
+    '/price list.txt',
+    '/café', // reference
+    '/café', // typed in TSX
+    '/café', // typed in TSX, escaped
+  ]);
+});
+
+/* GitHub's rule, so an anchor that an editor completes in a .md file is right on
+   the site too. A page is one document however many files it is made of, so the
+   number that tells equal headings apart counts across all of them. */
+test('a heading in markdown has an id made from its words, unique on the page', async () => {
+  const root = await buildFixture('heading');
+  const html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
+  const headings = [...html.matchAll(/<h[1-6]([^>]*)>/g)].map((m) => /^ id="(.*)"$/.exec(m[1]!)?.[1]);
+  expect(headings).toEqual([
+    'getting-started',
+    'installing',
+    'the---watch-option-and-why-its-slow',
+    'example',
+    'example-1',
+    'example-1-1',
+    undefined, // '???' has no letter to make an id from
+    'version-20-notes',
+  ]);
+  // the count starts again on each page
+  const other = await readFile(join(root, 'out', 'site', 'other.html'), 'utf8');
+  expect(other).toContain('<h1 id="getting-started">');
+  expect(other).toContain('href="/#version-20-notes"');
+});
+
 test('a dangling md link ref fails at transform, naming the md file', async () => {
   await expect(buildFixture('dangling-md-link')).rejects.toThrow(
     /dangling md link ref: \(\.\/missing-notes\.tsx\) in src\/prose\.md — no file at src\/missing-notes\.tsx/,
@@ -629,6 +675,12 @@ test('a routeless page outside pageRoot is refused', async () => {
 test('an md link naming an image is refused, pointing at the embed form', async () => {
   await expect(buildFixture('md-link-to-image')).rejects.toThrow(
     /md link ref \(\.\/photo\.png\) in src\/prose\.md names an image — no image URL exists to link until something imports it; embed it with !\[]\(\.\/photo\.png\)/,
+  );
+});
+
+test("a value inside a link's address is refused, saying what to write", async () => {
+  await expect(buildFixture('md-value-in-address')).rejects.toThrow(
+    /md template: a \$\{} value landed inside <a> href — values can only be spliced into prose text and inline code spans/,
   );
 });
 

@@ -22,7 +22,13 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 import type { Page, Redirect, Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { fullAddress, outsideSite, prefixOf, withoutPrefix } from '#hardkopy/internal/address.ts';
+import {
+  decodePath,
+  fullAddress,
+  outsideSite,
+  prefixOf,
+  withoutPrefix,
+} from '#hardkopy/internal/address.ts';
 
 /** One page with its route resolved: declared, or derived from its dir. */
 export interface RouteEntry<Metadata = unknown> {
@@ -354,22 +360,23 @@ export function hrefForRooted(href: string, context: string): string {
   const { prefix, routes } = table;
   const at = href.indexOf('?');
   const clean = at === -1 ? href : href.slice(0, at);
-  const path = withoutPrefix(clean, prefix);
-  if (path === undefined) {
+  const inSite = withoutPrefix(clean, prefix);
+  if (inSite === undefined) {
     throw new Error(`[prerender] ${context}: ${clean} ${outsideSite(clean, prefix)}`);
   }
+  const path = decodePath(inSite);
   if (routes.has(path)) return href;
   const redirectTo = table.redirectFroms.get(path);
   if (redirectTo !== undefined) {
     throw new Error(
-      `[prerender] ${context}: ${clean} is a redirect, not a route — link its target ${prefix}${redirectTo} directly`,
+      `[prerender] ${context}: ${prefix}${path} is a redirect, not a route — link its target ${prefix}${redirectTo} directly`,
     );
   }
   if (table.feedPaths.has(path) || path === '/sitemap.xml') return href;
   if (path.startsWith('/assets/')) return href;
   if (existsSync(join(table.publicDir, path))) return href;
   throw new Error(
-    `[prerender] ${context}: ${clean} is not a declared route${nearestRoute(path, routes, prefix)}`,
+    `[prerender] ${context}: ${prefix}${path} is not a declared route${nearestRoute(path, routes, prefix)}`,
   );
 }
 

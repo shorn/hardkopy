@@ -17,7 +17,7 @@
    image's src or a favicon's href. One that lacks it works while the site is at
    the root of a domain, and breaks without an error once the site is in a
    folder. Whether its file exists is not checked, with a prefix or without. */
-import { outsideSite, withoutPrefix } from '#hardkopy/internal/address.ts';
+import { decodePath, outsideSite, withoutPrefix } from '#hardkopy/internal/address.ts';
 import {
   isExternalRef,
   nearestName,
@@ -81,7 +81,7 @@ function checkFragment(
   ids: Set<string> | undefined,
   failures: string[],
 ): void {
-  const fragment = href.slice(href.indexOf('#') + 1);
+  const fragment = decodePath(href.slice(href.indexOf('#') + 1));
   if (ids === undefined || ids.has(fragment)) return;
   failures.push(
     `${page.route}: link ${href} — ${target} has no id "${fragment}"${nearestName(fragment, ids)}`,
@@ -112,11 +112,12 @@ function checkHref(
     ? withoutFragment.slice(0, withoutFragment.indexOf('?'))
     : withoutFragment;
 
-  const path = withoutPrefix(urlPath, prefix);
-  if (path === undefined) {
+  const inSite = withoutPrefix(urlPath, prefix);
+  if (inSite === undefined) {
     failures.push(`${page.route}: link ${href} ${outsideSite(urlPath, prefix)}`);
     return;
   }
+  const path = decodePath(inSite);
   const redirectTo = redirectFroms.get(path);
   if (redirectTo !== undefined) {
     failures.push(

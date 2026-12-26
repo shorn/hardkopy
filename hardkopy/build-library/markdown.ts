@@ -15,7 +15,9 @@
 import type { ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { toJsxRuntime, type Components } from 'hast-util-to-jsx-runtime';
-import type { Root } from 'hast';
+import type { Element, Root } from 'hast';
+import { decodePath } from '#hardkopy/internal/address.ts';
+import { headingId, textOf } from '#hardkopy/internal/heading-id.ts';
 import { joinTemplate, mdFileToHast, mdTemplateToHast } from '#hardkopy/internal/md-ast.ts';
 import {
   hrefForFile,
@@ -56,7 +58,7 @@ type Lookup = (name: string) => ReactNode;
 type RefMap = Readonly<Record<string, string>>;
 
 /** Where a .md file's links resolve from: the file (for error messages) and
-    its checked relative targets, ref-as-written → root-relative path
+    its checked relative targets, ref without its escapes → root-relative path
     (md-transform.ts builds it). A template has none: its relative links have
     no file to resolve against and pass through, like its image refs. */
 export interface MdLinkContext {
@@ -67,20 +69,29 @@ export interface MdLinkContext {
 /** An md href as the artifact serves it: rooted refs checked as URLs of the
     site, relative refs mapped file → page → URL, everything with a scheme (and
     a bare `#fragment`) verbatim. Runs while the page renders, which is when the
-    route table exists (internal/routes.ts). The hasOwn lookup keeps a path
-    named like an Object.prototype member ('constructor') a miss, not a
-    function. */
+    route table exists (internal/routes.ts). `raw` arrives escaped, whether the
+    author wrote it like that or not, because remark-rehype escapes every
+    address (remark-rehype 11.1.2). */
 function resolveMdHref(raw: string | undefined, links: MdLinkContext | undefined): string | undefined {
   if (raw === undefined || raw === '' || raw.startsWith('#')) return raw;
   if (isExternalRef(raw)) return raw;
   const [path, fragment] = splitFragment(raw);
-  const context = `md link (${raw}) in ${links?.file ?? 'an md template'}`;
+  const context = `md link (${decodePath(raw)}) in ${links?.file ?? 'an md template'}`;
   if (raw.startsWith('/')) return hrefForRooted(path, context) + fragment;
-  const target =
-    links !== undefined && Object.hasOwn(links.targets, path) ? links.targets[path] : undefined;
-  if (target === undefined) return raw;
-  return hrefForFile(target, context) + fragment;
+  // a template's relative link has no file to resolve against (MdLinkContext)
+  if (links === undefined) return raw;
+  const key = decodePath(path);
+  // hasOwn, because a page can be named like a member of Object.prototype
+  if (!Object.hasOwn(links.targets, key)) {
+    throw new Error(`${context}: nothing looked this link up — that is a fault in Hardkopy`);
+  }
+  return hrefForFile(links.targets[key]!, context) + fragment;
 }
+
+/** The words that a `${}` value puts in a heading. An element has none here,
+    because its text is only known once it has rendered. */
+const textOfValue = (value: ReactNode): string =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 
 export function markdown(vocabulary: MdVocabulary): {
   md: (strings: TemplateStringsArray, ...values: ReactNode[]) => ReactNode;
@@ -92,12 +103,22 @@ export function markdown(vocabulary: MdVocabulary): {
       jsx('img', props));
 
   const renderHast = (hast: Root, lookup: Lookup, refs?: RefMap, links?: MdLinkContext): ReactNode => {
+    const heading =
+      (tag: `h${1 | 2 | 3 | 4 | 5 | 6}`) =>
+      ({ node, children }: { node: Element; children?: ReactNode }): ReactNode =>
+        jsx(tag, { id: headingId(textOf(node, (name) => textOfValue(lookup(name)))), children });
     /* The custom carrier elements (md-hole, md-codeblock, md-img) are
        md-ast.ts's internal encoding, not JSX intrinsics, so the components map
        needs one cast — the props each entry receives are the hast properties
        set there. The hole mechanism is machinery; link/code/codeblock/image
        are the consumer-project's vocabulary. */
     const components = {
+      h1: heading('h1'),
+      h2: heading('h2'),
+      h3: heading('h3'),
+      h4: heading('h4'),
+      h5: heading('h5'),
+      h6: heading('h6'),
       a: ({ href, title, children }: { href?: string; title?: string; children?: ReactNode }) =>
         vocabulary.link({ href: resolveMdHref(href, links), title, children }),
       code: ({ children }: { children?: ReactNode }) => vocabulary.inlineCode({ children }),
@@ -107,7 +128,8 @@ export function markdown(vocabulary: MdVocabulary): {
         image({ src: src === undefined ? undefined : (refs?.[src] ?? src), alt, title }),
       'md-hole': ({ name }: { name?: string }) => jsx(Fragment, { children: lookup(name ?? '') }),
     } as unknown as Partial<Components>;
-    return toJsxRuntime(hast, { Fragment, jsx, jsxs, components });
+    // passNode hands a heading its hast node, which is where its words are read
+    return toJsxRuntime(hast, { Fragment, jsx, jsxs, components, passNode: true });
   };
 
   /** Markdown as an inline value. Values splice into prose text and inline code

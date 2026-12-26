@@ -19,6 +19,9 @@ const S0 = '\uE000';
 const S1 = '\uE001';
 const SENTINEL_RE = new RegExp(`${S0}(\\d+)${S1}`, 'g');
 const SENTINEL_ANY = new RegExp(`[${S0}${S1}]`);
+/** A sentinel in a link's address, where remark-rehype has escaped it like every
+    other character outside ASCII (remark-rehype 11.1.2). */
+const SENTINEL_ESCAPED = encodeURIComponent(S0);
 
 /** The carrier element for a substitution point; md.tsx maps it to the value
     (the name property carries the template value's index). */
@@ -145,11 +148,13 @@ function splitOnSentinels(value: string): (Text | Element)[] {
    a url, a title, or a fence's raw code — none of them splice positions. */
 function assertNoSentinelInProperties(node: Element): void {
   for (const [key, val] of Object.entries(node.properties)) {
-    if (typeof val !== 'string' || !SENTINEL_ANY.test(val)) continue;
+    if (typeof val !== 'string') continue;
+    if (!SENTINEL_ANY.test(val) && !val.includes(SENTINEL_ESCAPED)) continue;
     const where =
       node.tagName === 'md-codeblock' ? 'a fenced code block' : `<${node.tagName}> ${key}`;
+    const instead = key === 'href' ? `. Make the whole link the value: \${<a href={…}>…</a>}` : '';
     throw new Error(
-      `md template: a \${} value landed inside ${where} — values can only be spliced into prose text and inline code spans`,
+      `md template: a \${} value landed inside ${where} — values can only be spliced into prose text and inline code spans${instead}`,
     );
   }
 }

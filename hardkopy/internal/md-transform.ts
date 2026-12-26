@@ -88,8 +88,8 @@ function classifyImageRefs(source: string, mdFile: string): MdImageRef[] {
 
 /** Relative link refs resolved to root-relative target paths, each checked to
     exist — the filesystem is markdown's native resolver, so what the editor
-    resolves is exactly what is checked. Keys are the ref as written minus any
-    fragment, which is how the render-time lookup asks for them. */
+    resolves is exactly what is checked. Keys are the ref minus any fragment and
+    with no escapes in it, which is how the render-time lookup asks for them. */
 function classifyLinkRefs(
   source: string,
   root: string,
@@ -101,7 +101,7 @@ function classifyLinkRefs(
   for (const raw of listLinkRefs(source)) {
     if (isExternalRef(raw)) continue;
     if (raw.startsWith('#') || raw.startsWith('/') || raw === '') continue;
-    const [path] = splitFragment(raw);
+    const path = decodePath(splitFragment(raw)[0]);
     if (path === '' || Object.hasOwn(targets, path)) continue;
     if (imageMime(path) !== undefined) {
       throw new Error(
@@ -115,7 +115,7 @@ function classifyLinkRefs(
     }
     if (!existsSync(file)) {
       throw new Error(
-        `dangling md link ref: (${raw}) in ${mdFile} — no file at ${target} (a dangling reference is fatal at build — goal.md)`,
+        `dangling md link ref: (${raw}) in ${mdFile} — no file at ${target}`,
       );
     }
     targets[path] = target;

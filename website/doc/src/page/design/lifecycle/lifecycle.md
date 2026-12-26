@@ -133,6 +133,8 @@ and importer instead).
   reported in one refusal. Scope is rooted hrefs: a scheme is external by
   definition, and a relative href has no meaning to hold it to, because it
   resolves against whatever URL the page was reached by
+  - a heading written in markdown has an id, made from its words by the rule
+    that GitHub and VS Code use
 - typed URL without the site's prefix, on a site in a folder of its domain
   ([Website lifecycle](../website-lifecycle/)) — fatal, and the message gives
   the URL to write instead. `[prerender]` refuses it in a markdown link, naming
