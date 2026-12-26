@@ -98,7 +98,8 @@ export async function build(cfg: BuildOptions): Promise<void> {
   // bundle), and creating it sets NODE_ENV=development when unset (vite
   // 8.0.16) — which would silently switch the client build to development
   // React (~2x bundle, jsxDEV). Pin production first, exactly as `vite build`
-  // itself would when NODE_ENV is unset; an explicitly set NODE_ENV still wins.
+  // itself would when NODE_ENV is unset; an explicitly set NODE_ENV still wins,
+  // and warnOfDevelopmentScripts says what that does.
   process.env['NODE_ENV'] ??= 'production';
   const prefix = prefixOf(cfg.canonicalBase);
   const bundleDir = resolve(cfg.root, 'out', 'bundle');
@@ -124,8 +125,21 @@ export async function build(cfg: BuildOptions): Promise<void> {
     feeds,
     routes,
   });
-  const scripts = [...packs.values()].map((r) => r.script).filter((s) => s !== null);
-  console.log(`\nBuilt ${pages.length} pages. Packs: ${scripts.length ? scripts.join(', ') : 'none'}`);
+  // A pack that starts nothing has no script, and is its stylesheets.
+  const shipped = [...packs.values()].flatMap((r) => (r.script === null ? r.stylesheets : [r.script]));
+  console.log(`\nBuilt ${pages.length} pages. Packs: ${[...new Set(shipped)].join(', ') || 'none'}`);
+  warnOfDevelopmentScripts(packs);
+}
+
+/** Comes last, where it gets seen, because the site itself shows nothing: it
+    works, and is slow. */
+function warnOfDevelopmentScripts(packs: ReadonlyMap<string, ResolvedPack>): void {
+  const nodeEnv = process.env['NODE_ENV'];
+  const hasScripts = [...packs.values()].some((r) => r.script !== null);
+  if (nodeEnv === 'production' || !hasScripts) return;
+  console.warn(
+    `[bundle] NODE_ENV is "${nodeEnv}", so the scripts have the development version of React and other packages, which is about twice the size. To publish the site, build it with NODE_ENV unset.`,
+  );
 }
 
 /** The bundle and prerender phases — everything compose needs. One host and

@@ -328,7 +328,9 @@ export function withRouteTable<T>(table: RouteTable<unknown>, render: () => T): 
 
 function currentTable(what: string): RouteTable {
   if (current === null) {
-    throw new Error(`${what} resolves routes, which exist only while a page renders (prerender)`);
+    throw new Error(
+      `${what}: a page only has an address while a page is being rendered — do this in a component or in the shell, not at the top of a file`,
+    );
   }
   return current;
 }

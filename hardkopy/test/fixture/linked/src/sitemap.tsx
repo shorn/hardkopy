@@ -3,7 +3,8 @@
    compose audit. Routes derive from dirs (pageRoot); one/'s prose carries the
    md forms — a file link, a dir link, a rooted route link, a fragment link,
    an external link — and the home body carries the typed routeTo idiom plus a
-   raw-but-valid string href, the audit's own positive case. */
+   raw-but-valid string href, the audit's own positive case. The shell calls
+   routeTo itself, which a component in the shell isn't needed for. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { routeTo } from '#hardkopy/build-library/route.ts';
@@ -19,6 +20,7 @@ const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
+      <link rel="help" href={routeTo(twoSrc)} />
     </head>
     <body>{body}</body>
   </html>

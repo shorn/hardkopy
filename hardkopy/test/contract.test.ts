@@ -11,6 +11,7 @@ import { execFile } from 'node:child_process';
 import { access, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import type { Pack } from '#hardkopy/declaration/pack.ts';
 import { bundlePacks } from '#hardkopy/internal/bundle.ts';
@@ -210,6 +211,35 @@ test('a pack absent from the bundle manifest fails the build', async () => {
   await expect(bundlePacks(root, bundleDir, [drifted])).rejects.toThrow(
     '[bundle] pack not found in bundle manifest: src/pack.ts?stale',
   );
+});
+
+/** What the build of a fixture prints, as the author of a site sees it. In a
+    process of its own, because React reads NODE_ENV once, as it is loaded. */
+async function printedByBuild(name: string, nodeEnv?: string): Promise<string> {
+  const env = { ...process.env };
+  delete env['NODE_ENV'];
+  if (nodeEnv !== undefined) env['NODE_ENV'] = nodeEnv;
+  const program = `import { buildFixture } from './fixture.ts'; await buildFixture('${name}');`;
+  const { stdout, stderr } = await promisify(execFile)(
+    process.execPath,
+    ['--input-type=module', '--eval', program],
+    { cwd: import.meta.dirname, env },
+  );
+  return stdout + stderr;
+}
+
+test('the last line names a pack that only has styles', async () => {
+  expect(await printedByBuild('pack-not-in-manifest')).toMatch(
+    /\nBuilt 1 pages\. Packs: \/assets\/pack-[^/]+\.css\n$/,
+  );
+});
+
+/* Such a site works, so nobody would notice unless the build says it. */
+test('a build with another NODE_ENV says that its scripts are development versions', async () => {
+  expect(await printedByBuild('island', 'test')).toContain(
+    '[bundle] NODE_ENV is "test", so the scripts have the development version of React',
+  );
+  expect(await printedByBuild('island')).not.toContain('NODE_ENV');
 });
 
 /* Write mode (design/goal.md's second authoring mode), read off one build of
@@ -560,6 +590,17 @@ test.describe('page references', () => {
     expect(html).toContain('<a id="one-link" href="/one">');
     expect(html).toContain('<a id="two-link" href="/two">');
   });
+
+  test('routeTo works directly in the shell', async () => {
+    const html = await readFile(join(root, 'out', 'site', 'one.html'), 'utf8');
+    expect(html).toContain('<link rel="help" href="/two"/>');
+  });
+});
+
+test('routeTo at the top of a file is refused, saying where to call it', async () => {
+  await expect(buildFixture('route-to-outside-render')).rejects.toThrow(
+    /routeTo: a page only has an address while a page is being rendered — do this in a component or in the shell, not at the top of a file/,
+  );
 });
 
 /* An address is escaped in a page, and a file, a route or an id isn't. The

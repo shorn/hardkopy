@@ -47,7 +47,7 @@ export async function assertCssRefsResolve(clientDir: string, prefix: string): P
   }
   if (dangling.length > 0) {
     throw new Error(
-      `dangling css url() refs (a dangling reference is fatal at build — goal.md):\n  ${dangling.join('\n  ')}`,
+      `dangling css url() refs, which name no file that the build emitted:\n  ${dangling.join('\n  ')}`,
     );
   }
 }

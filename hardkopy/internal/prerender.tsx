@@ -93,14 +93,15 @@ function renderPage<Metadata>(
     stylesheets: [...new Set(resolved.flatMap((r) => r.stylesheets))],
   };
 
-  const doc = (
-    <HighlightContext.Provider value={opts.highlight}>
-      {sitemap.shell(<Body />, metadata, assets)}
-    </HighlightContext.Provider>
-  );
-
-  const render = (): string => withHeadingIds(() => renderToStaticMarkup(doc));
-  const html = `<!doctype html>\n${withRouteTable(opts.routes, render)}`;
+  // The shell is called in here too, because it may use routeTo itself and not
+  // only through a component.
+  const render = (): string =>
+    renderToStaticMarkup(
+      <HighlightContext.Provider value={opts.highlight}>
+        {sitemap.shell(<Body />, metadata, assets)}
+      </HighlightContext.Provider>,
+    );
+  const html = `<!doctype html>\n${withRouteTable(opts.routes, () => withHeadingIds(render))}`;
   checkIslands(route, html, lineage);
 
   return { route, outFile, html, assets };
