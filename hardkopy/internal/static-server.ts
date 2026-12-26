@@ -6,9 +6,10 @@
    follows: `/` is index.html, a page's URL is its file's path without
    `.html`, and every other file sits at its own path. A page's file name is
    not a URL, so /about.html misses, and a miss is answered with the site's
-   404.html at status 404. An eligible body comes back compressed — the
-   transferred sizes in the Network panel are most of what preview is opened
-   for.
+   404.html at status 404. A `.html` file that came from public/ is not a page,
+   and nothing in the output tells the two apart, so this also looks in public/.
+   An eligible body comes back compressed — the transferred sizes in the Network
+   panel are most of what preview is opened for.
 
    A site with a prefix (internal/address.ts) is answered under its prefix, as
    on its real host. Any other URL gets a 404 that says where the site is.
@@ -16,16 +17,17 @@
    The policy shape lives here with the mechanism that reads it; the presets a
    caller picks between are in tooling/preview.ts. */
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { decodePath, outsideSiteHtml, withoutPrefix } from '#hardkopy/internal/address.ts';
 import { imageMimeByExtension } from '#hardkopy/internal/image-kind.ts';
 
 const MIME: Record<string, string> = {
+  ...imageMimeByExtension,
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',
-  ...imageMimeByExtension,
   '.js': 'text/javascript',
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json',
@@ -75,11 +77,15 @@ const NOT_FOUND_FILE = '404.html';
     path, then the page whose URL this is — the same path with `.html` added.
     The second is tried for every path, because a dot in a page's URL is part
     of its name and not a file extension. A page's file name is not a URL, so
-    a path ending in `.html` names nothing, and neither do /index and /404. */
-function candidatePaths(urlPath: string): string[] {
+    a path ending in `.html` names nothing, and neither do /index and /404. A
+    `.html` file from public/ is the other way round: it is at its own path, and
+    is not the page of a path without the `.html`. */
+function candidatePaths(urlPath: string, publicDir: string): string[] {
   if (urlPath === '/') return [ROOT_FILE];
   const path = urlPath.replace(/^\/+/, '');
-  if (path.endsWith('.html') || path === 'index' || path === '404') return [];
+  const isFromPublic = (file: string): boolean => existsSync(join(publicDir, file));
+  if (path.endsWith('.html')) return isFromPublic(path) ? [path] : [];
+  if (path === 'index' || path === '404' || isFromPublic(`${path}.html`)) return [path];
   return [path, `${path}.html`];
 }
 
@@ -125,7 +131,8 @@ interface ServedFile {
 async function readFirst(dir: string, candidates: readonly string[]): Promise<ServedFile | null> {
   for (const candidate of candidates) {
     const filePath = normalize(join(dir, candidate));
-    if (!filePath.startsWith(dir)) continue; // path-traversal guard
+    // path-traversal guard; the separator keeps out a folder such as site-old/
+    if (!filePath.startsWith(`${dir}${sep}`)) continue;
     const data = await readIfPresent(filePath);
     if (data === null) continue;
     const contentType = MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream';
@@ -156,6 +163,7 @@ function send(
 
 export function startStaticServer(
   dir: string,
+  publicDir: string,
   port: number,
   compression: CompressionPolicy,
   prefix: string,
@@ -168,10 +176,10 @@ export function startStaticServer(
       res.end(outsideSiteHtml(prefix));
       return;
     }
-    const urlPath = decodeURIComponent(path);
+    const urlPath = decodePath(path);
     const accepted = req.headers['accept-encoding'] ?? '';
 
-    const file = await readFirst(dir, candidatePaths(urlPath));
+    const file = await readFirst(dir, candidatePaths(urlPath, publicDir));
     if (file !== null) {
       send(res, 200, file, compression, accepted);
       return;

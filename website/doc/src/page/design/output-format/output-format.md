@@ -66,6 +66,9 @@ prefix does.
     enough to confuse a reader.
 - A file from the consumer-project's `public/` folder keeps the exact name it was
   given, such as `favicon.svg`.
+  - A `.html` file there isn't a page, so it is at its whole name like any other
+    file: `verify.html` is the URL `/verify.html`, and `/verify` is nothing. A
+    search engine asks for such a file to check who owns the site.
 - The build also writes `sitemap.xml`, `robots.txt` and the feeds.
 - A file's extension is the only record of its type.
 

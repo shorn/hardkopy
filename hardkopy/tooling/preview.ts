@@ -81,5 +81,6 @@ export function preview({
   if (!existsSync(siteDir)) {
     throw new Error(`[preview] no built site at ${siteDir} — run \`npm run build\` first`);
   }
-  startStaticServer(siteDir, port, compression, prefixOf(canonicalBase));
+  const publicDir = resolve(root, 'public');
+  startStaticServer(siteDir, publicDir, port, compression, prefixOf(canonicalBase));
 }

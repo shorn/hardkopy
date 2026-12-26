@@ -48,15 +48,6 @@ FeedEntry carries plain text only (declaration/feed.ts). An entry wanting the
 rendered article HTML needs render access into prerender — a Hardkopy hook.
 Build it when a real feed wants full content.
 
-# a .html file in public/ has two answers
-
-- [output-format.md](/website/doc/src/page/design/output-format/output-format.md) says a `.html` file
-  is a page, whose URL is its path without `.html`. Preview follows that, so
-  it answers `public/verify.html` at `/verify` and not at `/verify.html`.
-- The build's link check disagrees: it accepts a link to `/verify.html`,
-  because the file ships from `public/` at that path.
-- No consumer-project has such a file today. Decide which is right when one does.
-
 # the name "sitemap" means three things
 
 - Three things carry the name: the value in which a consumer-project declares the
