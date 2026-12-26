@@ -3,9 +3,8 @@
    What it has to get right, each costing a whole run when it does not:
    - the child is spawned as node, never through npm: killing an npm wrapper
      leaves the node process it started still holding the port
-   - a dev server holds its own port AND vite's separate HMR port (24678,
-     which no Hardkopy option exposes), so teardown waits for both to be free
-     rather than for the process to exit
+   - teardown waits for the port to be free rather than for the process to
+     exit, because the next test may want the same one
    - the child does not inherit the caller's NODE_ENV (devEnv, below) */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -21,13 +20,9 @@ const serveScript = resolve(dirname(fileURLToPath(import.meta.url)), 'serve.ts')
     keeping them free is the developer's own business. */
 const PREVIEW_PORT = 4173;
 const DEV_PORT = 5173;
-/** Vite's HMR port in middleware mode (vite 8.0.16) — dev holds it alongside
-    its own, so stop() waits on both. */
-const HMR_PORT = 24678;
-
 export interface FixtureServer {
   url: string;
-  /** Kills the child and waits until every port it held is free again. */
+  /** Kills the child and waits until its port is free again. */
   stop: () => Promise<void>;
 }
 
@@ -43,18 +38,22 @@ export const startPreview = (
   compression: 'none' | 'cloudfront' = 'none',
   canonicalBase?: string,
 ): Promise<FixtureServer> =>
-  start('preview', root, PREVIEW_PORT, [PREVIEW_PORT], [
+  start('preview', root, PREVIEW_PORT, [
     compression,
     ...(canonicalBase === undefined ? [] : [canonicalBase]),
   ]);
 
-/** The dev server, rendering per request out of the same host build uses. */
-export const startDev = (root: string, canonicalBase?: string): Promise<FixtureServer> =>
+/** The dev server, rendering per request out of the same host build uses. Two at
+    once need a port each. */
+export const startDev = (
+  root: string,
+  canonicalBase?: string,
+  port = DEV_PORT,
+): Promise<FixtureServer> =>
   start(
     'dev',
     root,
-    DEV_PORT,
-    [DEV_PORT, HMR_PORT],
+    port,
     // dev has no compression, but the address comes after it in serve.ts's argv
     canonicalBase === undefined ? [] : ['none', canonicalBase],
   );
@@ -63,7 +62,6 @@ async function start(
   verb: 'preview' | 'dev',
   root: string,
   port: number,
-  held: readonly number[],
   /** Appended to serve.ts's argv, after the port. */
   args: readonly string[] = [],
 ): Promise<FixtureServer> {
@@ -92,7 +90,7 @@ async function start(
         child.kill();
         await once(child, 'exit');
       }
-      for (const p of held) await until(async () => !(await isBound(p)), `port ${p} to free`);
+      await until(async () => !(await isBound(port)), `port ${port} to free`);
     },
   };
 }
@@ -109,8 +107,7 @@ function devEnv(): NodeJS.ProcessEnv {
 }
 
 /** Whether anything accepts a connection on a port. A TCP probe rather than a
-    request, because the HMR port speaks WebSocket and the question is the same
-    for both: is this bound. */
+    request, because a request would make dev render a page. */
 const isBound = (port: number): Promise<boolean> =>
   new Promise((settle) => {
     const socket = connect({ port, host: '127.0.0.1' });

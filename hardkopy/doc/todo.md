@@ -3,21 +3,6 @@ decided on are in [vision.md](/website/doc/src/page/design/vision/vision.md).
 
 # code cleanup 
 
-## build binds a websocket port it never uses
-
-Every `createHost` (`internal/host.ts`) brings up vite's HMR websocket on its
-default port in middleware mode — build's host included, which never has a
-browser client. Two hosts at once (a build beside a dev server, two dev
-servers) fight over it; the loser logs a red "Port 24678 is already in use"
-and carries on.
-
-Observed on vite 8.0.16: `hmr: false` still binds it; `ws: false` does not;
-`hmr: { server }` rides a passed http server instead of binding its own. So:
-build's host takes `ws: false`, and dev creates its http server first and
-hands it in, putting HMR on the dev port itself. Spiked and reverted — all
-dev tests passed, including hot reload.
-
-
 ## can dev-server's render-broken flag go away?
 
 `internal/dev-server.ts` carries a `RenderState` flag so the watcher knows to
@@ -37,7 +22,7 @@ functions are small. The shape that earns one is a pure function whose input is
 a plain value — a hand-written manifest is data, not a mock. `collectCss`
 (`internal/bundle.ts`) is the strongest candidate: a recursive walk with dedup
 and a cycle guard that silently drops stylesheets when wrong. Others: `dedent`,
-`splitOnSentinels`, `routeFor`, `candidatePaths`, `routeToOutFile`.
+`splitOnSentinels`, `pathOf`, `candidatePaths`, `routeToOutFile`.
 
 Settle this first: almost none of them are exported. Testing them means
 widening the module surface for the test's sake, or reaching them through the

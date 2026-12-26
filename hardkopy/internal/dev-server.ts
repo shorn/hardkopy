@@ -50,7 +50,7 @@ export interface DevServerOptions {
 }
 
 /** The render-failure flag, shared by the two halves that need it: servePage
-    sets it, wireLiveReload acts on it and clears it. An explicit carrier
+    sets it, liveReloadPlugin acts on it and clears it. An explicit carrier
     because the coupling is otherwise invisible from either side. */
 interface RenderState {
   broken: boolean;
@@ -75,12 +75,13 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
   // The session's image collection: pages rendering through the host fill it,
   // and serveImage answers those URLs — the very ones build would emit.
   const images: ImageCollection = new Map();
-  const host = await createHost(root, prefix, 'info', [imageModulesPlugin(root, images, prefix)]);
   const render: RenderState = { broken: false };
-  wireLiveReload(host, root, render);
+  const plugins = [imageModulesPlugin(root, images, prefix), liveReloadPlugin(root, render)];
+  const server = http.createServer();
+  const host = await createHost(root, prefix, 'info', plugins, server);
 
   const page: PageRenderer = { host, root, sitemapPath, highlight, images, canonicalBase, prefix };
-  const server = http.createServer((req, res) => {
+  server.on('request', (req, res) => {
     const requested = req.url ?? '/';
     const url = withoutPrefix(requested, prefix);
     // Checked before Vite sees the request: in middleware mode Vite also
@@ -99,7 +100,6 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
   server.on('error', (err) => {
     // The bind is the collision check — no pre-flight probe. Named here
     // because the alternative is an uncaught-'error' stack burying the fact.
-    // (Vite's HMR websocket port is not covered: doc/todo.md.)
     if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') {
       console.error(
         `[dev] port ${port} is already in use — something else is listening; free it, or pass a different port`,
@@ -121,7 +121,7 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
    sidecar table; out/asset-root/ is watched too when it exists (prepare ran before
    dev), so a store re-sync mid-session is picked up. Content itself needs no
    extra plumbing: the .md is in the host's module graph, so the full-reload
-   wireLiveReload pushes re-transforms it. */
+   liveReloadPlugin pushes re-transforms it. */
 function watchSidecars(root: string): void {
   const regenerate = (file: string | null): void => {
     if (file === null || !isSidecarSource(file)) return;
@@ -142,29 +142,36 @@ function watchSidecars(root: string): void {
    are skipped: they are Vite's own HMR business — React refresh hot-swaps
    React islands in place, and other frameworks' island files (excluded from
    plugin-react in vite.config.ts) dead-end into Vite's own full reload.
-   (Generated sidecars land outside the src/ filter.)
-   The src/-only filter is a decision, not an oversight: reload serves site
-   authoring, not framework work — Hardkopy edits (the prerender module included)
-   take effect on manual refresh. */
-function wireLiveReload(host: ViteDevServer, root: string, render: RenderState): void {
-  const srcDir = normalizePath(resolve(root, 'src'));
-  host.watcher.on('all', (_event, file) => {
-    const f = normalizePath(file);
-    if (!f.startsWith(`${srcDir}/`)) return;
-    if (render.broken) {
-      // A module whose transform FAILED never joined the module graph (vite
-      // 8.0.16, verified empirically), so the edit that fixes it invalidates
-      // nothing and the cached rejection would be served forever. Reset the
-      // whole render graph instead — coarse, but dev renders per-request anyway.
-      host.environments.ssr.moduleGraph.invalidateAll();
-      render.broken = false;
-    }
-    if (host.environments.client.moduleGraph.getModulesByFile(f)?.size) return;
-    host.environments.client.hot.send({ type: 'full-reload' });
-  });
+   Only the site's own files count: src/, and out/asset-root/, where a picture
+   that was missing can appear. That is a decision, not an oversight: reload
+   serves site authoring, not framework work — Hardkopy edits (the prerender
+   module included) take effect on manual refresh.
+   This is a plugin because Vite answers a change to vite.config.ts by making a
+   new server with a watcher of its own, and calls the hook again for it. */
+function liveReloadPlugin(root: string, render: RenderState): Plugin {
+  const siteDirs = [resolve(root, 'src'), assetDirOf(root)].map(normalizePath);
+  return {
+    name: 'hardkopy-live-reload',
+    configureServer({ watcher, environments: { ssr, client } }) {
+      watcher.on('all', (_event, file) => {
+        const f = normalizePath(file);
+        if (!siteDirs.some((dir) => f.startsWith(`${dir}/`))) return;
+        if (render.broken) {
+          // A module whose transform FAILED never joined the module graph (vite
+          // 8.0.16, verified empirically), so the edit that fixes it invalidates
+          // nothing and the cached rejection would be served forever. Reset the
+          // whole render graph instead — coarse, but dev renders per-request anyway.
+          ssr.moduleGraph.invalidateAll();
+          render.broken = false;
+        }
+        if (client.moduleGraph.getModulesByFile(f)?.size) return;
+        client.hot.send({ type: 'full-reload' });
+      });
+    },
+  };
 }
 
-/** The route a request names: percent-decoded, query dropped, and nothing
+/** The path a request names: percent-decoded, query dropped, and nothing
     else. A page's file name (/about.html) is not a route, so it misses like
     any unknown one, as it does in preview (internal/static-server.ts). */
 const pathOf = (url: string): string => decodePath(url.split('?')[0] ?? '/');
@@ -186,7 +193,8 @@ const URL_ELEMENT_RE =
 function toDevHtml(page: PageRenderer, url: string, html: string): Promise<string> {
   const urlsAsWritten =
     page.prefix === '' ? html : html.replace(URL_ELEMENT_RE, '$& vite-ignore');
-  return page.host.transformIndexHtml(url, urlsAsWritten);
+  // Escaped afresh, because Vite throws on a URL that has a broken escape.
+  return page.host.transformIndexHtml(encodeURI(pathOf(url)), urlsAsWritten);
 }
 
 const sendHtml = (res: http.ServerResponse, status: number, html: string): void => {

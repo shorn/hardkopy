@@ -8,6 +8,7 @@
 
    `ssrLoadModule` is Vite's name for the mechanism, not a claim about the
    output — the artifact needs no server. */
+import type { Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { createServer, normalizePath, type LogLevel, type Plugin, type ViteDevServer } from 'vite';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -25,6 +26,9 @@ export function createHost(
   prefix: string,
   logLevel: LogLevel = 'info',
   plugins: readonly Plugin[] = [],
+  /** The server that a page's hot reload connects to. Absent = no page is ever
+      open to reload, as in a build. */
+  reloadServer?: Server,
 ): Promise<ViteDevServer> {
   return createServer({
     root,
@@ -34,12 +38,14 @@ export function createHost(
     // everywhere.
     base: `${prefix}/`,
     appType: 'custom',
-    // In middleware mode Vite opens a port of its own for hot reload, and
-    // without a host it listens on every network interface. The dev server is
-    // a local developer tool and not a public host, so that port is held to
-    // loopback as dev-server.ts holds its own. Vite gives the same host to the
-    // browser client as the address to connect to.
-    server: { middlewareMode: true, hmr: { host: '127.0.0.1' } },
+    // Hot reload must share dev's own server. Left alone in middleware mode,
+    // Vite opens a port for it, 24678, which is the same for every site and is
+    // open to the whole network (vite 8.0.16). Of two dev servers, only the one
+    // that got the port would then reload its pages.
+    server: {
+      middlewareMode: true,
+      ...(reloadServer === undefined ? { ws: false } : { hmr: { server: reloadServer } }),
+    },
     logLevel,
     // always the consumer-project's own React, for the reason given in bundle.ts
     resolve: { dedupe: ['react', 'react-dom'] },
