@@ -7,6 +7,7 @@
    Editing source is the method here, not a side effect, so the site under test
    is a throwaway copy (fixture.ts's workingCopy) rather than the committed
    fixture. */
+import { get } from 'node:http';
 import { access, copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -67,6 +68,18 @@ test('dev renders what build renders', async () => {
    page (dev-declared.test.ts covers the declared one). Anything the
    prerender throws is a real error and gets the overlay instead, which is
    the next test's 500. */
+/* It does that by asking to upgrade, as hot reload does too. Java's own client
+   offers it by default. */
+test('dev answers a client that offers HTTP/2', async () => {
+  const status = await new Promise((done, fail) => {
+    get(`${server.url}/`, { headers: { connection: 'Upgrade', upgrade: 'h2c' } }, (res) => {
+      res.resume();
+      done(res.statusCode);
+    }).on('error', fail);
+  });
+  expect(status).toBe(200);
+});
+
 test('an unknown route is the only 404, answered with the route diagnostic', async () => {
   expect((await fetch(`${server.url}/widget`)).status).toBe(200);
   const res = await fetch(`${server.url}/widgets`);

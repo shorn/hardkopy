@@ -51,6 +51,25 @@ test('an edit shows while another dev server is running', async ({ page }) => {
   }
 });
 
+/* A port of its own was once the way to run two dev servers. */
+test('hot reload shares the port of dev, whatever vite.config.ts says', async ({ page }) => {
+  const root = await workingCopy('linked');
+  await edit(
+    join(root, 'vite.config.ts'),
+    'defineConfig({',
+    'defineConfig({\n  server: { hmr: { port: 24679, overlay: false } },',
+  );
+  const dev = await startDev(root);
+  try {
+    const socket = page.waitForEvent('websocket');
+    await page.goto(`${dev.url}/two`);
+    expect(new URL((await socket).url()).port).toBe(new URL(dev.url).port);
+    await expectEditToShow(page, root);
+  } finally {
+    await dev.stop();
+  }
+});
+
 /* An author names a picture first, and fills the asset store after. The file
    appears outside src/. */
 test('a picture that was missing shows once its file is there', async ({ page }) => {

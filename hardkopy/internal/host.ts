@@ -40,14 +40,7 @@ export function createHost(
     // everywhere.
     base: `${prefix}/`,
     appType: 'custom',
-    // Hot reload must share dev's own server. Left alone in middleware mode,
-    // Vite opens a port for it, 24678, which is the same for every site and is
-    // open to the whole network (vite 8.4.6). Of two dev servers, only the one
-    // that got the port would then reload its pages.
-    server: {
-      middlewareMode: true,
-      ...(reloadServer === undefined ? { ws: false } : { hmr: { server: reloadServer } }),
-    },
+    server: { middlewareMode: true, ...(reloadServer === undefined ? { ws: false } : {}) },
     logLevel,
     // always the consumer-project's own React, for the reason given in bundle.ts
     resolve: { dedupe: ['react', 'react-dom'] },
@@ -59,8 +52,36 @@ export function createHost(
     // dev serves the synthesized pack entries from the same plugin the bundle
     // uses, so a page's <script> url means the same thing in both; callers
     // append per-run plugins (the image collection) the same way
-    plugins: [packEntryPlugin(root), buildOnlyCheckPlugin(root), ...plugins],
+    plugins: [
+      packEntryPlugin(root),
+      buildOnlyCheckPlugin(root),
+      ...(reloadServer === undefined ? [] : [hotReloadPlugin(reloadServer)]),
+      ...plugins,
+    ],
   });
+}
+
+/** Makes hot reload share dev's own server. Left alone in middleware mode, Vite
+    opens a port for it, 24678, which is the same for every site and is open to
+    the whole network (vite 8.4.6). Of two dev servers, only the one that got the
+    port would then reload its pages.
+    A plugin sees what vite.config.ts says about hot reload, and that still
+    counts: a site can turn it off, or say how a browser gets to it through a
+    proxy. Only a port is dropped, because nothing listens on another one. */
+function hotReloadPlugin(server: Server): Plugin {
+  return {
+    name: 'hardkopy-hot-reload',
+    config(config) {
+      const options = (config.server ??= {});
+      if (options.hmr === false) options.ws = false;
+      if (options.ws === false) return;
+      const { port: _port, ...set } = typeof options.hmr === 'object' ? options.hmr : {};
+      const settings = { ...set, server: set.server ?? server };
+      options.hmr = settings;
+      // where a newer Vite keeps all of them but `overlay` (vite 8.4.6)
+      if (options.ws !== undefined) options.ws = settings;
+    },
+  };
 }
 
 /** Load a site's sitemap module and check its default export is one, and that

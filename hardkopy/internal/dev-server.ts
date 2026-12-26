@@ -77,7 +77,11 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
   const images: ImageCollection = new Map();
   const render: RenderState = { broken: false };
   const plugins = [imageModulesPlugin(root, images, prefix), liveReloadPlugin(root, render)];
-  const server = http.createServer();
+  // Vite's hot reload is what an upgrade is for. A client that offers HTTP/2, as
+  // Java's does, also asks for one, and would wait forever if nobody took it.
+  const server = http.createServer({
+    shouldUpgradeCallback: (req) => req.headers.upgrade?.toLowerCase() === 'websocket',
+  });
   const host = await createHost(root, prefix, 'info', plugins, server);
 
   const page: PageRenderer = { host, root, sitemapPath, highlight, images, canonicalBase, prefix };
