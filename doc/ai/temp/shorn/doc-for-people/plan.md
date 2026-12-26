@@ -33,17 +33,30 @@ Each folder is for one kind of reader.
 
 ## how it gets done
 
-- One file at a time, and `intro/` first. What a file says is agreed before it's written.
-- A file starts from what its reader needs, and not from the current pages.
-- The author edits it by hand, and those edits become the rules for the next one.
-- Every command and error is seen by running it before it's written down.
+An LLM can't write something and judge whether it's readable at the same time. So each folder
+goes through separate passes, starting with `intro/`.
+
+1. Content. Everything useful goes down as rough notes, from the code, the current pages and the
+   author. The only questions are what's wrong and what's missing. Every command and error is
+   seen by running it.
+2. Reading. A separate session, which hasn't seen any of the writing, reads it as the folder's
+   reader. It says where it got lost or bored, and changes nothing.
+3. Rewriting. The structure comes first and the sentences after that, because polishing a
+   sentence that gets cut is a waste. The writer works from the notes and from what the reader
+   said. They don't open the current pages, because the style of those would come back.
+
+Passes 2 and 3 repeat until the reader has nothing left to say, and then the author reads it.
+What the author changes becomes a rule for the next folder.
+
+The author isn't sure yet about passes 2 and 3. `intro/` is small, so it's a cheap place to find
+out whether they work.
 
 ## home.md
 
 This is the content of the landing page, and of the readme. Where the layout matters, a note to
 the author says so, such as "show the code beside the HTML it makes".
 
-The reader is a TypeScript programmer who followed a link. In order, they get:
+The reader is a TypeScript programmer who followed a link. The content has to cover:
 
 1. What Hardkopy is: you write a website as a normal TypeScript program, and it turns that into
    plain HTML files. It's for programmers who need a website, and don't want to learn a web
