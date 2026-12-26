@@ -17,7 +17,7 @@ import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { toJsxRuntime, type Components } from 'hast-util-to-jsx-runtime';
 import type { Element, Root } from 'hast';
 import { decodePath } from '#hardkopy/internal/address.ts';
-import { headingId, textOf } from '#hardkopy/internal/heading-id.ts';
+import { ownHeadingIds, startPiece } from '#hardkopy/internal/heading-id.ts';
 import { joinTemplate, mdFileToHast, mdTemplateToHast } from '#hardkopy/internal/md-ast.ts';
 import {
   hrefForFile,
@@ -68,10 +68,11 @@ export interface MdLinkContext {
 
 /** An md href as the artifact serves it: rooted refs checked as URLs of the
     site, relative refs mapped file → page → URL, everything with a scheme (and
-    a bare `#fragment`) verbatim. Runs while the page renders, which is when the
-    route table exists (internal/routes.ts). `raw` arrives escaped, whether the
-    author wrote it like that or not, because remark-rehype escapes every
-    address (remark-rehype 11.1.2). */
+    a bare `#fragment`, but for the ones that Piece looks at first)
+    verbatim. Runs while the page renders, which is when the route table exists
+    (internal/routes.ts). `raw` arrives escaped, whether the author wrote it like
+    that or not, because remark-rehype escapes every address (remark-rehype
+    11.1.2). */
 function resolveMdHref(raw: string | undefined, links: MdLinkContext | undefined): string | undefined {
   if (raw === undefined || raw === '' || raw.startsWith('#')) return raw;
   if (isExternalRef(raw)) return raw;
@@ -88,7 +89,17 @@ function resolveMdHref(raw: string | undefined, links: MdLinkContext | undefined
   return hrefForFile(links.targets[key]!, context) + fragment;
 }
 
-/** The words that a `${}` value puts in a heading. An element has none here,
+/** A piece of markdown, as the component that renders it gets it. */
+interface PieceProps {
+  hast: Root;
+  /** What the hast was made from, with the words of the `${}` values. */
+  text: string;
+  lookup: Lookup;
+  refs?: RefMap | undefined;
+  links?: MdLinkContext | undefined;
+}
+
+/** The words that a `${}` value puts in the text. An element has none here,
     because its text is only known once it has rendered. */
 const textOfValue = (value: ReactNode): string =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -102,11 +113,28 @@ export function markdown(vocabulary: MdVocabulary): {
     ((props: { src?: string | undefined; alt?: string | undefined; title?: string | undefined }) =>
       jsx('img', props));
 
-  const renderHast = (hast: Root, lookup: Lookup, refs?: RefMap, links?: MdLinkContext): ReactNode => {
+  /** A component, so that it runs each time that the piece is rendered. The ids of
+      the headings are given out by that (internal/heading-id.ts), and a template
+      at the top of a file is evaluated only once. */
+  const Piece = ({ hast, text, lookup, refs, links }: PieceProps): ReactNode => {
+    const ownIds = ownHeadingIds(hast, (name) => textOfValue(lookup(name)));
+    const { headingId, linkedId } = startPiece(text);
+    const linkable = new Set(ownIds.values());
     const heading =
       (tag: `h${1 | 2 | 3 | 4 | 5 | 6}`) =>
-      ({ node, children }: { node: Element; children?: ReactNode }): ReactNode =>
-        jsx(tag, { id: headingId(textOf(node, (name) => textOfValue(lookup(name)))), children });
+      ({ node, children }: { node: Element; children?: ReactNode }): ReactNode => {
+        const ownId = ownIds.get(node);
+        return jsx(tag, { id: ownId === undefined ? undefined : headingId(ownId), children });
+      };
+    /** A link to one of the piece's own headings goes to that one, and not to
+        the same heading in another piece on the page. Only if the site gave the
+        id to something itself, it goes there. */
+    const hrefOf = (href: string | undefined): string | undefined => {
+      const ownId = href?.startsWith('#') ? decodePath(href.slice(1)) : undefined;
+      if (ownId === undefined || !linkable.has(ownId)) return resolveMdHref(href, links);
+      const id = linkedId(ownId);
+      return id === ownId ? href : `#${encodeURI(id)}`;
+    };
     /* The custom carrier elements (md-hole, md-codeblock, md-img) are
        md-ast.ts's internal encoding, not JSX intrinsics, so the components map
        needs one cast — the props each entry receives are the hast properties
@@ -120,7 +148,7 @@ export function markdown(vocabulary: MdVocabulary): {
       h5: heading('h5'),
       h6: heading('h6'),
       a: ({ href, title, children }: { href?: string; title?: string; children?: ReactNode }) =>
-        vocabulary.link({ href: resolveMdHref(href, links), title, children }),
+        vocabulary.link({ href: hrefOf(href), title, children }),
       code: ({ children }: { children?: ReactNode }) => vocabulary.inlineCode({ children }),
       'md-codeblock': ({ code, lang }: { code?: string; lang?: string }) =>
         vocabulary.codeBlock({ code, lang }),
@@ -139,7 +167,8 @@ export function markdown(vocabulary: MdVocabulary): {
       against. */
   const md = (strings: TemplateStringsArray, ...values: ReactNode[]): ReactNode => {
     const hast = mdTemplateToHast(joinTemplate(strings));
-    return renderHast(hast, (name) => values[Number(name)]);
+    const text = String.raw({ raw: strings }, ...values.map(textOfValue));
+    return jsx(Piece, { hast, text, lookup: (name) => values[Number(name)] } satisfies PieceProps);
   };
 
   /** Compile a .md file's source to the zero-param render function the importer
@@ -149,16 +178,12 @@ export function markdown(vocabulary: MdVocabulary): {
       passed by the generated module (md-transform.ts). */
   const compileMd = (source: string, refs?: RefMap, links?: MdLinkContext): (() => ReactNode) => {
     let hast: Root | undefined;
+    const lookup = (name: string): never => {
+      throw new Error(`md: unexpected substitution point "${name}" in a .md file`);
+    };
     return () => {
       hast ??= mdFileToHast(source);
-      return renderHast(
-        hast,
-        (name) => {
-          throw new Error(`md: unexpected substitution point "${name}" in a .md file`);
-        },
-        refs,
-        links,
-      );
+      return jsx(Piece, { hast, text: source, lookup, refs, links } satisfies PieceProps);
     };
   };
 

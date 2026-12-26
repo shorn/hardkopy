@@ -8,8 +8,20 @@
    - rendering claims: fixtures that must build clean, read off the emitted
      html and the other files the verbs write */
 import { execFile } from 'node:child_process';
-import { access, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import {
+  access,
+  chmod,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
@@ -628,7 +640,8 @@ test('a link is found whether or not its address is escaped', async () => {
 
 /* GitHub's rule, so an anchor that an editor completes in a .md file is right on
    the site too. A page is one document however many files it is made of, so the
-   number that tells equal headings apart counts across all of them. */
+   number that tells equal headings apart counts across all of them. A file's own
+   links still go to its own headings. */
 test('a heading in markdown has an id made from its words, unique on the page', async () => {
   const root = await buildFixture('heading');
   const html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
@@ -643,10 +656,77 @@ test('a heading in markdown has an id made from its words, unique on the page', 
     undefined, // '???' has no letter to make an id from
     'version-20-notes',
   ]);
+  expect(html).toContain('<a href="#example-1">the example in this file</a>');
   // the count starts again on each page
   const other = await readFile(join(root, 'out', 'site', 'other.html'), 'utf8');
   expect(other).toContain('<h1 id="getting-started">');
   expect(other).toContain('href="/#version-20-notes"');
+});
+
+test('a heading gets a number if the site gave its id to something else', async () => {
+  const root = await buildFixture('heading');
+  const html = await readFile(join(root, 'out', 'site', 'clash.html'), 'utf8');
+  const withId = [...html.matchAll(/<(?:section|h[1-6])[^>]*>/g)].map(([tag]) => tag);
+  expect(withId).toEqual([
+    '<section id="price">',
+    '<h1 id="price-1">',
+    '<h2 id="per-m">',
+    '<h1 id="price-2">', // the same markdown again
+    '<h2 id="per-m-1">',
+  ]);
+  // the text's own link still goes to what the site gave the id to
+  expect(html).toContain('The <a href="#price">price</a>');
+  // made by the page itself, from a render of its own
+  expect(html).toContain('<li><a href="#per-m">Per m²</a></li>');
+});
+
+/* The site has used an id by the time that its heading turns out to be on the page
+   twice. */
+test('whatever a site makes from the id of a heading leads to that heading', async () => {
+  const root = await buildFixture('heading');
+  const html = await readFile(join(root, 'out', 'site', 'api.html'), 'utf8');
+  const parts = [...html.matchAll(/<(?:a href|h\d id)="[^"]*">/g)].map(([tag]) => tag);
+  expect(parts).toEqual([
+    // the contents
+    '<a href="#open">',
+    '<a href="#result">',
+    '<a href="#close">',
+    '<a href="#result-1">',
+    '<a href="#open">', // read at the top of the page's file
+    // the text
+    '<h2 id="open">',
+    '<a href="#open">',
+    '<a href="#result">',
+    '<h3 id="result">',
+    '<a href="#result">',
+    '<a href="#close">', // contents of the second one alone
+    '<a href="#result-1">',
+    '<h2 id="close">',
+    '<a href="#close">',
+    '<a href="#result-1">',
+    '<h3 id="result-1">',
+    '<a href="#result-1">',
+  ]);
+});
+
+/* Both are the same piece of HTML, which was there before the page was rendered. */
+test('a heading gets a number even if the site rendered it at the top of a file', async () => {
+  const root = await workingCopy('heading');
+  await writeFile(
+    join(root, 'src', 'other', 'index.tsx'),
+    `import { renderToStaticMarkup } from 'react-dom/server';
+import { md } from '../md-vocabulary.tsx';
+const __html = renderToStaticMarkup(md\`## Refunds\`);
+export const src = import.meta;
+export const metadata = { title: 'Other' };
+export const body = () => <><p dangerouslySetInnerHTML={{ __html }} /><p dangerouslySetInnerHTML={{ __html }} /></>;
+`,
+    'utf8',
+  );
+  await buildSite(root);
+  const html = await readFile(join(root, 'out', 'site', 'other.html'), 'utf8');
+  expect(html).toContain('<h2 id="refunds">');
+  expect(html).toContain('<h2 id="refunds-1">');
 });
 
 test('a dangling md link ref fails at transform, naming the md file', async () => {

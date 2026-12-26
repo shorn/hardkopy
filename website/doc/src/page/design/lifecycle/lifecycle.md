@@ -139,6 +139,9 @@ and importer instead).
   resolves against whatever URL the page was reached by
   - a heading written in markdown has an id, made from its words by the rule
     that GitHub and VS Code use
+  - a heading gets a number at the end of its id, as in `price-1`, when something
+    else on the page has the same id. The site's own element keeps the id, such as
+    a `<section>` around the markdown, and among headings the first one does
 - typed URL without the site's prefix, on a site in a folder of its domain
   ([Website lifecycle](../website-lifecycle/)) — fatal, and the message gives
   the URL to write instead. `[prerender]` refuses it in a markdown link, naming

@@ -161,5 +161,6 @@ For images, add an `image` function there, next to `link`:
   image: ({ src, alt, title }) => <img src={src} alt={alt} title={title} loading="lazy" />,
 ```
 
-There's no function for anything else, such as headings and lists. Those are
-plain `<h2>` and `<ul>`, for [your styles](./style.md) to deal with.
+There's no function for anything else, such as headings and lists. A list is a
+plain `<ul>`, and a heading is an `<h2>` with an `id`, so that
+[a link can go to it](./link.md). The rest is up to [your styles](./style.md).

@@ -67,7 +67,8 @@ export const body = () => (
 );
 ```
 
-(If the heading itself is in TSX, it only has an id if you give it one, as in
+(If a page has the same heading twice, the second one gets `-1` at the end, as
+on GitHub. If the heading is in TSX, it only has an id if you give it one, as in
 `<h2 id="refunds">`.)
 
 The build stops if there's no such id. So if you change a heading, you find out
