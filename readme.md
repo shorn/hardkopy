@@ -1,3 +1,7 @@
+> **Don't merge this branch.** An LLM session wrote docs and fixed bugs here in December 2026, and the author rejected
+> both. The branch is only kept to salvage things from. The
+> [handover](./doc/ai/temp/shorn/doc-for-people/handover.md) says what's left, and what was decided.
+
 # Hardkopy
 
 Hardkopy is "hard copy": the output is a printed page's kind of thing —
