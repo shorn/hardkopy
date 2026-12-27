@@ -2,24 +2,29 @@ import type { ReactNode } from 'react';
 import { routeTo } from 'hardkopy/build-library/route';
 import type { PackAssets } from 'hardkopy/declaration/sitemap';
 import type { Metadata } from '#src/metadata.ts';
-import { pageTable } from '#src/page-table.ts';
+import { pageGroups } from '#src/page-table.ts';
 import { repoUrl, siteTitle } from '#src/site.ts';
 
 function Menu({ current }: { current: Metadata }) {
   return (
     <nav aria-label="Pages">
-      <ul>
-        {pageTable.map(({ src, metadata }) => (
-          <li key={src.url}>
-            <a href={routeTo(src)} aria-current={metadata === current ? 'page' : undefined}>
-              {metadata.title}
-            </a>
-          </li>
+      <div className="menu">
+        {pageGroups.map(({ title, pages }) => (
+          <section key={title}>
+            <h2>{title}</h2>
+            <ul>
+              {pages.map(({ src, metadata }) => (
+                <li key={src.url}>
+                  <a href={routeTo(src)} aria-current={metadata === current ? 'page' : undefined}>
+                    {metadata.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-        <li>
-          <a href={repoUrl}>Source on GitHub</a>
-        </li>
-      </ul>
+        <a href={repoUrl}>Source on GitHub</a>
+      </div>
     </nav>
   );
 }

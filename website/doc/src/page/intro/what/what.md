@@ -1,4 +1,4 @@
-# Hardkopy
+# What is Hardkopy?
 
 The TypeScript ecosystem already has nearly everything you need to make a static
 website. Hardkopy is just the glue code that you'd otherwise write yourself.
@@ -158,9 +158,9 @@ The main thing to get right is that the host sends `pricing.html` when somebody
 asks for `/pricing`. GitHub Pages already does that. With S3 and CloudFront, your
 deploy script can do it, by storing the file under the name `pricing`.
 
-[Output format](../../website/doc/src/page/design/output-format/output-format.md)
+[Output format](../../design/output-format/)
 describes the files, and
-[Website lifecycle](../../website/doc/src/page/design/website-lifecycle/website-lifecycle.md)
+[Website lifecycle](../../design/website-lifecycle/)
 covers what a host has to do with them.
 
 ## Tip: put your checks in the build
@@ -180,7 +180,7 @@ makes the same case, for teams where everybody's LLMs work on the same code.
 
 - You already know a web framework, such as Astro or Next.js, and you're happy with
   it. Stick with that. If you wonder why Hardkopy exists as well, read
-  [Why I wrote Hardkopy](./why.md).
+  [Why I wrote Hardkopy](../why/).
 - The text is written by people who don't program. Use a CMS. With Hardkopy,
   they'd be editing files in your git repo.
 - You want hundreds of pages from one template, such as one for each product. Use

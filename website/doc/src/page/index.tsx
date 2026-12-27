@@ -5,7 +5,7 @@ export const src = import.meta;
 
 export const metadata: Metadata = {
   title: 'Hardkopy',
-  description: 'Shims that let tsc, Vite and node compile a typed program to a static website.',
+  description: 'Glue code for making a static website out of the tools that TypeScript already has.',
 };
 
 export { Home as body };

@@ -8,8 +8,8 @@ The name is "hard copy": the pages are finished when they're built, like somethi
 printed on paper. It's also a pun on [kopi](https://kopi.cloud), the site it was
 written for.
 
-- [*What* is Hardkopy?](./doc/intro/what.md)
-- [*Why* is Hardkopy?](./doc/intro/why.md)
+- [*What* is Hardkopy?](./website/doc/src/page/intro/what/what.md)
+- [*Why* is Hardkopy?](./website/doc/src/page/intro/why/why.md)
 
 The documentation is at <https://shorn.github.io/hardkopy/>. It is a website
 built with Hardkopy: [website/doc/readme.md](./website/doc/readme.md).

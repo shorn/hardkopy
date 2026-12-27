@@ -26,7 +26,7 @@ Built, and run by `npm test`.
 - `npm run test:host` is the same suite on the host, for headed debugging
   (`--ui`, `--headed`); keeping the fixed ports free there is the developer's
   own business
-- the trade, recorded as a rough edge ([home.md](/website/doc/src/page/home.md)):
+- the trade, recorded as a rough edge ([design.md](/website/doc/src/page/design/design.md)):
   the dev family observes a linux watcher, not the windows one the developer
   authors on
 

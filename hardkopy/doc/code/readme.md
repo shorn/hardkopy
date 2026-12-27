@@ -1,7 +1,7 @@
 # Working on Hardkopy
 
 How the code is written, rather than what it does. The design docs say what it
-does, and they start at [home.md](/website/doc/src/page/home.md).
+does, and they start at [design.md](/website/doc/src/page/design/design.md).
 
 This file is the entry point: the order the work is done in, and which document
 binds at each step. Point a session here.
@@ -55,7 +55,7 @@ nothing is *first* considered too late to act on.
 6. Record what was decided, attached to the thing it constrains: a constraint
    becomes a rule with its because in [rules.md](/website/doc/src/page/design/rules/rules.md),
    an accepted limit becomes a rough edge in
-   [home.md](/website/doc/src/page/home.md), something deferred goes to
+   [design.md](/website/doc/src/page/design/design.md), something deferred goes to
    [../todo.md](../todo.md) with the condition that would reverse it.
    - because: a record attached to the thing is edited by whoever changes the
      thing, where one filed on its own ages on its own — which is why the design

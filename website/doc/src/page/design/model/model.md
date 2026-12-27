@@ -5,7 +5,7 @@ the pack mechanism. Serves the goals in [Goal](../goal/).
 
 ## The frame
 
-The [home page](../../) states what Hardkopy is and who it serves; these are the
+The [design overview](../) states what Hardkopy is and who it serves; these are the
 premises the model builds on:
 
 - Hardkopy is a compiler toolchain: a consumer-project is a typed program that

@@ -31,9 +31,21 @@ nav {
   background: var(--panel);
 }
 
-nav ul {
+.menu {
   position: sticky;
   top: 2rem;
+}
+
+nav section {
+  margin-bottom: 1.5rem;
+}
+
+nav h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+nav ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -108,8 +120,15 @@ pre code {
     padding: 1rem;
   }
 
-  nav ul {
+  .menu {
     position: static;
+  }
+
+  nav section {
+    margin-bottom: 0.75rem;
+  }
+
+  nav ul {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1rem;

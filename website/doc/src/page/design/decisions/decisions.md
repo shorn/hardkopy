@@ -8,7 +8,7 @@ One kind of entry only: an alternative that was considered and lost, which
 leaves no code to attach its reasoning to. Anything with a thing to attach to
 goes there instead — a constraint becomes a rule with its because in
 [Rules](../rules/), an accepted limit becomes a rough edge in
-the [home page](../../), something deferred goes to [todo.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/todo.md)
+the [design overview](../), something deferred goes to [todo.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/todo.md)
 with the condition that would reverse it. A record beside the thing it
 constrains is edited by whoever changes that thing; a list kept here would age
 on its own.

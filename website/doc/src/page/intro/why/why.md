@@ -1,6 +1,6 @@
 # Why I wrote Hardkopy
 
-I made [Hardkopy](./what.md) because I wanted the build to catch the mistakes in my
+I made [Hardkopy](../what/) because I wanted the build to catch the mistakes in my
 website, the way it does in any other TypeScript program.
 
 I wanted it for [kopi.cloud](https://kopi.cloud), the website of my email
@@ -22,7 +22,7 @@ Too much depends on what a file is called, and where you put it. If you rename
 write down what's on the site.
 
 I deliberately haven't published Hardkopy on npm. The default way to use it is as a
-[git dependency](../../hardkopy/doc/consuming-hardkopy.md): a line in your
+[git dependency](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/consuming-hardkopy.md): a line in your
 `package.json` that names a git repo and a branch, tag or commit. npm fetches the
 code from there.
 
