@@ -38,7 +38,8 @@ This was run on 2026-12-27, with the original Hardkopy, in a copy of the doc sit
 ## How to use `problem.md`
 
 - Start from `main`, and not from this branch's code.
-- The problems are real, but they are symptoms. Apart from 1 and 27, nobody has looked for their causes.
+- The problems are real, but they are symptoms.
+- `root-cause.md`, beside this file, is the session's own later attempt at causes. Only its first one was tested.
 - The "Fix" lines say what the session did, and not what is right.
 - The first three under "Not fixed" were caused by this branch, and aren't on `main`.
 - A test from this branch shows that a problem happens. Some also check this branch's error messages, or its choice of
