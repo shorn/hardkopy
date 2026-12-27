@@ -40,3 +40,6 @@ Aspirations that inform the design without driving it. Commitments live in
     bad the design and implementation were
   - if it returns, it must be consistent with the overall approach —
     grounded in a real language or principle, so intuition transfers
+- turning what the build knows about a site into a manifest and assets that ship
+  with it, plus a few simple helpers, so that a site can do things like
+  client-side search

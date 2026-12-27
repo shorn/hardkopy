@@ -96,7 +96,8 @@ whatever its content. This list is not settled.
   - A site in a folder has all of this under its prefix: `/hardkopy/` returns
     `index.html`, and `/hardkopy/help` returns `help.html`.
 - That list is what is known so far, and it may not be complete. It is proven on
-  one real host, GitHub Pages, which serves this documentation at
+  two real hosts: S3 behind CloudFront, which serves <https://kopi.cloud>, and
+  GitHub Pages, which serves this documentation at
   <https://shorn.github.io/hardkopy/>.
 - What the output does not settle is the owner's decision, such as what a
   URL with a trailing slash returns.
@@ -108,16 +109,22 @@ whatever its content. This list is not settled.
 
 ### Example: S3 behind CloudFront
 
-- `/` returns `index.html`: a CloudFront setting.
-- `/help` returns `help.html`: the deploy step stores the page in S3 under
-  the name `help`.
-- Types: the deploy step sets the type on each object it stores.
-- The not-found page: a CloudFront setting.
+This is the host that Hardkopy's output was first deployed to. It shows the kind
+of work that a new host may take. The deploy step and two CloudFront settings do
+all of it, with no CloudFront function.
+
+- `/` returns `index.html`: CloudFront's default root object setting.
+- `/help` returns `help.html`: S3 only finds a file by its exact name, so the
+  deploy step stores the page under the name `help`.
+- Types: the deploy step sets the type on each file it stores. A file called
+  `help` has no extension to guess the type from.
+- The not-found page: CloudFront's custom error response setting, which returns
+  `404.html` with status 404.
 
 ### Example: GitHub Pages
 
-- GitHub Pages makes the whole list true with the output as it is. The one setting
-  to change is the repo's Pages source, which has to be "GitHub Actions".
+- GitHub Pages makes the whole list true with the output as it is. That is a
+  coincidence: the output was not designed for GitHub Pages.
 - The deploy step is a GitHub workflow that builds the site and uploads
   `out/site/`. This documentation has one to copy:
   [deploy-doc-site.yml](https://github.com/shorn/hardkopy/blob/main/.github/workflows/deploy-doc-site.yml).

@@ -1,21 +1,21 @@
 # Hardkopy
 
-Hardkopy is "hard copy": the output is a printed page's kind of thing —
-static, complete, finished. The at-rest counterpart of kopi, which moves
-documents (mail, RSS).
+Hardkopy is glue code for making a static website out of the tools that the
+TypeScript ecosystem already has. You write your pages in TypeScript, run a script,
+and get a folder of HTML files. If a link is broken, the build stops and tells you.
 
-A small set of shims that make the ordinary JavaScript toolchain — tsc, Vite,
-node — treat a website as a typed program and compile it to a static artifact:
-no server to run, and JavaScript on a page only where that page declares it.
+The name is "hard copy": the pages are finished when they're built, like something
+printed on paper. It's also a pun on [kopi](https://kopi.cloud), the site it was
+written for.
 
-Why it exists and the intended
-DX: [goal.md](/website/doc/src/page/design/goal/goal.md).
+- [*What* is Hardkopy?](./doc/intro/what.md)
+- [*Why* is Hardkopy?](./doc/intro/why.md)
 
 The documentation is at <https://shorn.github.io/hardkopy/>. It is a website
 built with Hardkopy: [website/doc/readme.md](./website/doc/readme.md).
 
-How HK is
-consumed: [hardkopy/doc/consuming-hardkopy.md](./hardkopy/doc/consuming-hardkopy.md).
+Hardkopy isn't published on npm. The default way to use it is as a
+[git dependency](./hardkopy/doc/consuming-hardkopy.md).
 
 ## License
 
