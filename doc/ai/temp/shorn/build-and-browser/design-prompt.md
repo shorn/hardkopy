@@ -108,11 +108,12 @@ today, so using `document` in a page is no type error, and neither is using Node
 - A simple site still only needs one `tsconfig.json`.
 - The same goes for a page or an island with dependencies of its own. The site's code should decide what an
   island uses, and not Hardkopy.
-  - One case is a real bug today: a site can't use React 18 on one page and React 19 on another.
-    [bug.md](../doc-intro/bug.md) says why. Hardkopy sends every import of React to the site's own copy,
-    only to help somebody who works on Hardkopy itself.
-  - Few sites need two versions. But don't build the design on that setting, and say whether the bug is
-    still there with your design.
+  - There's a symptom of this going wrong today: a site can't use React 18 on one page and React 19 on
+    another. [bug.md](../doc-intro/bug.md) says why. Hardkopy sends every import of React to the site's own
+    copy, only to help somebody who works on Hardkopy itself.
+  - I don't need two versions of React. But two pages that have nothing to do with each other shouldn't be
+    able to break each other, so this points at something deeper. Tell me what you think that is, and
+    whether your design still has it.
 - solution-notes.md has what was found out about it.
 
 ## What I want back
