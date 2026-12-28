@@ -170,8 +170,11 @@ Roughly in the order that they happen:
 
 ## Open questions for the sketch
 
-- What declaring an island looks like. The sketches have `inBrowser` and `runsInBrowser` for code
-  that only runs in the browser, and `inBuildAndBrowser` and `runsInBuildAndBrowser` for the rest.
+- What declaring an island looks like. In the sketches, each line says where something runs, when,
+  and what it is: `runsInStaticBuild={{ onPageRender: PictureViewer }}` and
+  `runsInBrowser={{ onPageLoad: reactTakesOver }}`.
+  - It's wordy on purpose. The author couldn't tell from a shorter version,
+    `inBuildAndBrowser={{ onPageLoad: PictureViewer }}`, when the code runs in the build.
   - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
     function runs.
 - How a developer writes the address of a file in `public/`. The author has said that they want

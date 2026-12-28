@@ -1,11 +1,12 @@
 /* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
    code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
 
-   Shows one picture at a time. The build renders the first one into the page, and the button
-   works once the browser runs this as well. */
+   Shows one picture at a time. The build runs this once, while it renders the page, and that
+   puts the first picture in the page's HTML. The browser runs it again when the page loads, and
+   from then on the button works. */
 import { useState } from 'react';
 import { routeTo } from 'hardkopy/anywhere/route';
-import { runsInBuildAndBrowser } from 'hardkopy/react/runs-in-build-and-browser';
+import { runsInStaticBuildAndBrowser } from 'hardkopy/react/runs-in-static-build-and-browser';
 import kopi from '#public/kopi.svg';
 import { src as limitations } from '#src/page/intro/limitations.tsx';
 import bean from './bean.svg';
@@ -19,7 +20,7 @@ const pictures = [
   { address: pot, alt: 'A coffee pot with a long spout' },
 ] as const;
 
-export const PictureViewer = runsInBuildAndBrowser(({ startAt }: { startAt: number }) => {
+export const PictureViewer = runsInStaticBuildAndBrowser(({ startAt }: { startAt: number }) => {
   const [shown, setShown] = useState(startAt);
   const picture = pictures[shown % pictures.length] ?? pictures[0];
   return (

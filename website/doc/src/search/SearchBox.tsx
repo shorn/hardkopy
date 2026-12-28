@@ -10,7 +10,7 @@ import { textIn } from './searchable-page.ts';
 import { setUpSearch } from './set-up-search.ts';
 
 export const SearchBox = () => (
-  <Island inBrowser={{ onPageLoad: setUpSearch }} props={{ pages: searchablePages() }}>
+  <Island runsInBrowser={{ onPageLoad: setUpSearch }} props={{ pages: searchablePages() }}>
     <input type="search" placeholder="Search" aria-label="Search the pages" />
     <button type="button">Search the full text</button>
     <ul aria-live="polite" />
