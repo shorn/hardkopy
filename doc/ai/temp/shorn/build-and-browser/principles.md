@@ -5,12 +5,7 @@ These are principles for designing fixes to the problems in
 author and an LLM on 2026-12-28.
 
 - This isn't a plan, and no design has been chosen.
-- Principles 1, 5 and 6 are the author's. The LLM drew the others from this repo's notes
-  and the conversation. The author asked for them to be written down, and hasn't agreed to
-  each one.
-- The problems are several separate design mistakes in one area, and not one mistake with
-  several effects. The last paragraph of the prompt reads as if there's one cause, but the
-  author said later that this wasn't the point.
+- The author agreed with the seven principles. They haven't reviewed the rest of this file.
 
 ## The principles
 

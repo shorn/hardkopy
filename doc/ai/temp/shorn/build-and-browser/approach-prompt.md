@@ -10,6 +10,6 @@ Addresses:
 - You have to type a file's address on the finished site, `/hardkopy/kopi.svg`, and not where it is in your project.
 - Broken addresses are caught on pages, but not in browser code or props.
 
-I want to understand Hardkopy's design problems before anybody fixes them. I suspect that most of them come from one
-thing: build code and browser code aren't clearly separated. I want to work out if that's true, and then fix them
-together.
+I want to understand these design problems before anybody fixes them. They're several separate mistakes, so don't look
+for one cause behind them all. But they're all in the same area, where build code meets browser code, so it may well
+be useful to tackle them together. I want to work out how they affect each other, and then design the fixes together.
