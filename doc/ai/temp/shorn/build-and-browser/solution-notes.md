@@ -78,6 +78,19 @@ These come from reading `hardkopy/browser/activate.ts`, and none was tried.
   published site points into minified code. A site can set `build.sourcemap` in its
   `vite.config.ts`, and whether that works with Hardkopy wasn't tried.
 
+## Information that dev could add
+
+These are ideas, and none was tried.
+
+- An island's error could name the file of its function, and the place in the source that uses the
+  island.
+- An element could say which component or `.md` file it came from. Hardkopy knows that already, for
+  the errors of a build (`hardkopy/internal/written.ts`).
+  - Extra attributes inside a React island's HTML could cause a hydration error that only happens
+    in dev, which would be a change in behavior.
+- Dev could warn about what's probably a mistake, such as an island whose function does nothing
+  because it didn't find its `<input>`.
+
 ## Open questions for the design
 
 - How a page refers to its bundle, or to its browser code, without tsc checking the browser code

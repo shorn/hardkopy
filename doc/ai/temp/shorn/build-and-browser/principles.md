@@ -131,6 +131,16 @@ Roughly in the order that they happen:
   doesn't take much code or maintenance.
   - With the dev server, that browser is the developer's own, and it isn't too late at all.
 
+## Dev is the debug build, and preview is the release build
+
+- Dev can give the browser more information than the published site has, to help find a mistake.
+  A reader never pays for it, because it isn't published.
+- Dev adds information, and never changes behavior. Otherwise a bug could show in only one of the
+  two.
+- Dev is never the only place that catches a mistake, if the build could catch it too. Otherwise
+  CI misses it.
+- Preview shows the site as a reader gets it, and adds nothing.
+
 ## How the work goes
 
 1. Sketch the code of a site, as it might look with the design that the author hopes for. What
