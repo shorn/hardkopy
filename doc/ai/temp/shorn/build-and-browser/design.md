@@ -83,6 +83,15 @@ export const hydratePictureViewer = browserFunction(import.meta, hydrateWithReac
 ```
 
 - `replaceWithReact` is the other one. It throws away the HTML in the island, and renders the component there.
+- Both are helpers. What `browserFunction` takes is an ordinary function that gets the island's element and its
+  props, so a site can use plain JavaScript, another framework, or React's own functions there.
+- `replaceWithReact` is only a shortcut for `createRoot(island).render(…)`.
+- `hydrateWithReact` does more than call `hydrateRoot`, because it also tells the build about the component:
+  - The build renders what's inside the island in the form that React can take over. On the rest of the page it
+    leaves out the marks that React needs for that.
+  - The build stops if that HTML isn't what the component renders with the island's props.
+- To hydrate without the helper, a site renders the HTML itself, and passes it as `<Island … html={…}>`. The build
+  can't check then that the two match.
 
 The site's `package.json` gets one more import, for `#public/*`.
 
