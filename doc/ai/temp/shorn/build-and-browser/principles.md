@@ -8,7 +8,7 @@ author and an LLM on 2026-12-28.
 - This file is about what the author wants. What was found out about building it is in
   [solution-notes.md](./solution-notes.md), and it's for the design step. Leave it out of
   the sketching.
-- The author agreed with the seven principles. They haven't reviewed the rest of this file.
+- The author agreed with the principles that have a number. They haven't reviewed the rest of this file.
 
 ## The principles
 
@@ -53,6 +53,13 @@ author and an LLM on 2026-12-28.
    - This means simple types. If only a clever type can catch a mistake, a check in Hardkopy's
      build may be better, because Hardkopy writes the whole message there. The editor doesn't show
      that one, so decide it case by case.
+8. Nothing happens by magic. If something happens on a page, the site's code says so, even if that
+   means saying a thing twice. For example, a script is on a page because the layout puts it there,
+   and not because the page happens to have an island.
+   - The explicit version comes first, because a shortcut can always be built on top of it. It
+     doesn't work the other way round: nobody can get back what a shortcut hides.
+   - Hardkopy can supply shortcuts too. A shortcut only uses the explicit pieces, which a site can
+     use as well. If it needs something private, the explicit pieces lack something.
 
 ## What's out of scope
 
