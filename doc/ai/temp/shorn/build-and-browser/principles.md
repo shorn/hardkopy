@@ -192,7 +192,7 @@ Roughly in the order that they happen:
     function runs.
 - How a developer writes the address of a file in `public/`. The author has said that they want
   to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
-  other candidate. `PictureViewer.tsx` has both.
+  other candidate. `pictures.ts`, in `website/doc/src/page/example/`, has both.
 - Whether `<PageScript>` in the layout says enough about what a page loads. It names the script that
   starts the islands. The function of each island has to get to the browser as well, and nothing in
   the sketch says how.
@@ -205,11 +205,10 @@ Roughly in the order that they happen:
   who never needs it doesn't download it.
   - It can be data, such as the index for a search of the full text. The sketch of the search box
     has that as an optional extra. The need matters here, and not the full search itself.
-  - It can be more code. That's `import()` in plain JavaScript. The sketch of the lifecycle diagram
-    downloads Mermaid that way, when a reader scrolls to the diagram.
-- What's on the page without JavaScript can differ on purpose from what the browser makes of it. The
-  lifecycle diagram is a list until the diagram takes its place.
-- An island doesn't have to be React. The search box and the lifecycle diagram aren't.
+  - It can be more code. That's `import()` in plain JavaScript, and no sketch shows it.
+- What's on the page without JavaScript can differ on purpose from what the browser makes of it. That's
+  called progressive enhancement.
+- An island doesn't have to be React.
 
 ## How to judge a sketch
 
@@ -217,10 +216,12 @@ Roughly in the order that they happen:
   it. Search on the doc site is a good example, because it's wanted, and it needs a lot of
   browser code, props and addresses.
   - The first sketch is in `website/doc/src/search/`, on the branch `build-and-browser`.
-  - The second is `website/doc/src/page/example/PictureViewer.tsx`, and `index.tsx` beside it uses
-    it. It's a React component that runs in both the build and the browser. It's an example of
-    hydration, and not meant for the finished site.
-  - The third is `LifecycleDiagram.tsx` in `website/doc/src/page/design/lifecycle/`.
+  - Two example pages have the same picture viewer, done in two ways, so that they can be compared.
+    They're in `website/doc/src/page/example/`, and aren't part of the documentation, so the site
+    doesn't list them.
+    - `hydration/` is a React component that runs in both the build and the browser.
+    - `enhancement/` has no framework. The page shows every picture, and a script replaces them with
+      one at a time.
   - They use parts of Hardkopy that don't exist, so the doc site doesn't build on that branch.
     They're there to be read and changed. Their names, and what they leave out, aren't decisions.
 - Open that code in IDEA. See what autocompletes, what the documentation popup says, where

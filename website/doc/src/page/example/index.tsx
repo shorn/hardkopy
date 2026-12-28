@@ -1,11 +1,8 @@
-import { islandStarter } from 'hardkopy/browser/island-starter';
-import { reactHydrates } from 'hardkopy/browser/react';
 import { Island } from 'hardkopy/build-library/island';
 import type { Metadata } from '#src/metadata.ts';
 import ImportedPicture from './imported-picture.md';
 import type exampleBundle from './bundle.ts';
 import Picture from './picture.md';
-import { PictureViewer } from './PictureViewer.tsx';
 import pot from './pot.svg';
 import Rest from './rest.md';
 import Script from './script.md';
@@ -36,15 +33,6 @@ export const body = () => (
     <Picture />
     <ImportedPicture />
     <img src={pot} alt="A coffee pot with a long spout" />
-    {/* A sketch: see PictureViewer.tsx. LoadedFiles, above, is still written the old way. */}
-    <Island
-      startedBy={islandStarter}
-      on="scrolledIntoView"
-      run={reactHydrates(PictureViewer)}
-      props={{ startAt: 0 }}
-    >
-      <PictureViewer startAt={0} />
-    </Island>
     <Stylesheet />
     <div className="beans" />
     <Script />
