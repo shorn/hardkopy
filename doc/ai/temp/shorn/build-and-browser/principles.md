@@ -210,12 +210,22 @@ Roughly in the order that they happen:
   called progressive enhancement.
 - An island doesn't have to be React.
 
+## Where React hydration gets shown
+
+- The author wants an example of React hydration in the finished work. The place for it is the starter
+  example, which doesn't exist yet: a site that's bigger than hello-world, and smaller than the doc
+  site. hello-world is too small for it.
+- The picture viewer in `hydration/` stands in until there's a better idea for what to show.
+
 ## How to judge a sketch
 
 - Write the code that a site's developer would want to write, before working out how to build
   it. Search on the doc site is a good example, because it's wanted, and it needs a lot of
   browser code, props and addresses.
   - The first sketch is in `website/doc/src/search/`, on the branch `build-and-browser`.
+  - The menu of the doc site is in `website/doc/src/menu/`. It's a real use of an island without a
+    framework: on a phone, a script adds a button that slides the links in and out. The author
+    doesn't want React for it.
   - Two example pages have the same picture viewer, done in two ways, so that they can be compared.
     They're in `website/doc/src/page/example/`, and aren't part of the documentation, so the site
     doesn't list them.

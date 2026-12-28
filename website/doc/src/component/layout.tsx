@@ -1,38 +1,11 @@
 import type { ReactNode } from 'react';
 import { islandStarter } from 'hardkopy/browser/island-starter';
 import { PageScript } from 'hardkopy/build-library/page-script';
-import { routeTo } from 'hardkopy/build-library/route';
 import type { BundleAssets } from 'hardkopy/declaration/sitemap';
 import { feed } from '#src/feed.ts';
+import { Menu } from '#src/menu/Menu.tsx';
 import type { Metadata } from '#src/metadata.ts';
-import { pageGroups } from '#src/page-table.ts';
-import { SearchBox } from '#src/search/SearchBox.tsx';
-import { canonicalBase, repoUrl, siteTitle } from '#src/site.ts';
-
-function Menu({ current }: { current: Metadata }) {
-  return (
-    <nav aria-label="Pages">
-      <div className="menu">
-        <SearchBox />
-        {pageGroups.map(({ title, pages }) => (
-          <section key={title}>
-            <h2>{title}</h2>
-            <ul>
-              {pages.map(({ src, metadata }) => (
-                <li key={src.url}>
-                  <a href={routeTo(src)} aria-current={metadata === current ? 'page' : undefined}>
-                    {metadata.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <a href={repoUrl}>Source on GitHub</a>
-      </div>
-    </nav>
-  );
-}
+import { canonicalBase, siteTitle } from '#src/site.ts';
 
 const tabTitle = (title: string): string =>
   title === siteTitle ? siteTitle : `${title} - ${siteTitle}`;

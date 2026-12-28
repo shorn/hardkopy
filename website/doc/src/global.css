@@ -48,6 +48,20 @@ nav {
   top: 2rem;
 }
 
+.menu > :first-child {
+  margin-bottom: 1.5rem;
+}
+
+.menu input {
+  width: 100%;
+  margin-bottom: 0.5rem;
+  font: inherit;
+}
+
+.menu-button {
+  display: none;
+}
+
 nav section {
   margin-bottom: 1.5rem;
 }
@@ -148,5 +162,48 @@ pre code {
 
   main {
     padding: 1rem;
+  }
+
+  /* set-up-menu.ts adds the button. Without JavaScript there's no button, and the links stay
+     where they are. */
+  nav:has(.menu-button) {
+    padding-right: 6.5rem;
+  }
+
+  nav:has(.menu-button) .menu > :first-child {
+    margin-bottom: 0;
+  }
+
+  .menu-button {
+    position: fixed;
+    top: 0.75rem;
+    right: 1rem;
+    z-index: 2;
+    display: block;
+    padding: 0.4rem 0.8rem;
+    font: inherit;
+  }
+
+  .menu-button + .menu-links {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 1;
+    width: min(18rem, 85vw);
+    padding: 4rem 1.5rem 2rem;
+    overflow-y: auto;
+    background: var(--panel);
+    box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.3);
+    visibility: hidden;
+    transform: translateX(110%);
+    transition: transform 0.25s, visibility 0.25s;
+  }
+
+  .menu-button + .menu-links.open {
+    visibility: visible;
+    transform: none;
+  }
+
+  .menu-button + .menu-links ul {
+    display: block;
   }
 }
