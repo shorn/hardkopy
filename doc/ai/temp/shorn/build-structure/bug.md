@@ -129,6 +129,9 @@ doesn't happen inside an island that React or another framework rendered.
 
 ## Found while reviewing the example page: typed addresses need the site's prefix
 
+The author has changed their mind since about typing `/kopi.svg`. Code will import the file.
+[design-prompt.md](../build-and-browser/design-prompt.md) says what's decided.
+
 This works as designed, and the author wants the design changed. It's separate from the work on the build's structure.
 
 - An address that an author types has to start with the prefix, the folder of its domain that the site is
@@ -167,6 +170,9 @@ This works as designed, and the author wants the design changed. It's separate f
     file.
 
 ## Found while reviewing the example page: the code doesn't say when an island's function runs
+
+This is part of a bigger design now, and the names below may not survive it.
+[design-prompt.md](../build-and-browser/design-prompt.md) says what's decided.
 
 This works as designed, and the author wants the design changed. It's separate from the work on the build's structure.
 

@@ -8,7 +8,8 @@ author and an LLM on 2026-12-28.
 - This file is about what the author wants. What was found out about building it is in
   [solution-notes.md](./solution-notes.md), and it's for the design step. Leave it out of
   the sketching.
-- The author agreed with the principles that have a number. They haven't reviewed the rest of this file.
+- [design-prompt.md](./design-prompt.md) lists what the author has settled on. The rest of this file is an
+  LLM's record of the conversation.
 
 ## The principles
 
@@ -96,7 +97,7 @@ calls.
 
 - Names work everywhere, also on GitHub, in a pull request and in the docs. So they have to give
   the gist without any of the others.
-- The editor's documentation popup gives the details, such as exactly when `onPageLoad` runs.
+- The editor's documentation popup gives the details, such as exactly when `pageScriptStart` is.
   Only somebody with an IDE sees it.
 - The prose in the docs says why somebody would want a thing. If it has to explain what the code
   does, the names aren't good enough.
@@ -171,15 +172,14 @@ Roughly in the order that they happen:
 
 - Any step can turn up a real problem that changes an earlier one.
 - For whoever does steps 3 and 4: a sketch shows intent, whether it's code, a name or an error message.
-  What's decided is the numbered principles, what's out of scope, what the sketch and the design both
-  have to consider, and the name `pageScriptStart`. If a design is simpler or better with something
+  "What's decided" in [design-prompt.md](./design-prompt.md) says what isn't open. If a design is simpler or better with something
   else than what's sketched, propose that to the author.
 - A sketch isn't a requirement, and neither is a remark that the author makes about one. Working
   out what's possible too early turns small issues into requirements that nobody meant.
 - While sketching, talk about how the code reads. Put anything about how hard it is to build in
   [solution-notes.md](./solution-notes.md), unless it makes the whole idea impossible.
 
-## Open questions for the sketch
+## What the sketches say about islands, and what's open
 
 - What declaring an island looks like. In the sketches:
   - What's inside the tags of `<Island>` is ordinary TSX. The build renders it, and everybody gets
@@ -240,7 +240,7 @@ without their comments.
   it by itself.
   - The doc site has it on every page, because its menu and its search box are islands. The author is
     fine with that there.
-  - If a page has an island and not its starter, the build stops.
+  - A page that has an island and not its starter is a mistake that the build should catch.
 - A script sometimes needs something from the server later, and not when the page loads. A reader
   who never needs it doesn't download it.
   - It can be data, such as the index for a search of the full text. The sketch of the search box
