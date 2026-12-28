@@ -1,7 +1,7 @@
 # Design: build code and browser code
 
-This answers [design-prompt.md](./design-prompt.md). An LLM wrote it on 2026-12-28, and the author hasn't
-reviewed it. Nothing of it is built. A throwaway prototype was, outside the repo, and "What was tried" says
+This answers [design-prompt.md](./design-prompt.md). An LLM wrote it on 2026-12-28. The author
+has settled the decisions at the end, and has skimmed the rest and thinks that it looks okay. Nothing of it is built. A throwaway prototype was, outside the repo, and "What was tried" says
 what it showed.
 
 ## The design
