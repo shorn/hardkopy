@@ -23,6 +23,8 @@ export const setUpSearch = runsInBrowser<{ pages: readonly SearchablePage[] }>(
     };
 
     input.addEventListener('input', showResults);
+
+    // The optional extra (full-search-index.ts).
     fullTextButton.addEventListener('click', async () => {
       searchedPages = await fullSearchIndex.load();
       fullTextButton.hidden = true;

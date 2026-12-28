@@ -181,6 +181,14 @@ Roughly in the order that they happen:
 - Whether something should list the files that a site has the build make, such as the index for the
   full search. In the sketch it's enough that a script imports the file, as it is for an image.
 
+## What the sketch and the design both have to consider
+
+- A script sometimes needs something from the server later, and not when the page loads. A reader
+  who never needs it doesn't download it.
+  - It can be data, such as the index for a search of the full text. The sketch of the search box
+    has that as an optional extra. The need matters here, and not the full search itself.
+  - It can be more code. That's `import()` in plain JavaScript, and the sketch doesn't show it yet.
+
 ## How to judge a sketch
 
 - Write the code that a site's developer would want to write, before working out how to build
