@@ -37,16 +37,31 @@ export const stylesheets = [exampleCss];
 - Browser code can still import a stylesheet of its own. It arrives with the script, so it's for what only
   the script puts on the page.
 
-The search box gets its full text from a file in `public/`, and `builtFile` isn't part of this design:
+A file that the build makes, such as the index for the full search, is declared as in the sketch, with
+`import.meta` added:
 
 ```ts
-import searchIndex from '#public/search-index.json';
-
-searchedPages = await (await fetch(searchIndex)).json();
+export const fullSearchIndex = builtFile(
+  import.meta,
+  'full-search-index.json',
+  (pages: readonly FinishedPage<Metadata>[]) => pages.map(…),
+);
 ```
 
-- That's how any script downloads data later. More code is a plain `await import('./later.ts')`.
-- Making that file from the finished pages belongs to the full search, which is out of scope.
+- `set-up-search.ts` stays as it's sketched. It imports `fullSearchIndex`, and `load()` downloads the file.
+- The build calls the function once every page is rendered, and writes the result to `out/site/`. Nothing
+  generated is in a source folder. `public/` is only for files that somebody puts there by hand.
+- The browser gets the address of the file and nothing else of this module, as with a page's file. That's what the
+  `import.meta` is for. So a `builtFile` is declared in a file of its own.
+- In dev, the file is made when a browser asks for it, and that renders every page.
+- Its name has no hash of its contents, because the scripts have the address before the pages are finished. So
+  a browser can keep using an old one for a while after a deploy. How long is up to the site's host.
+- The `text` of a page has to be that of its own body, without the layout. In the prototype it had the menu
+  in it, so a search for "limitations" found every page.
+- The author wants this in the design. It only needs building along with the full search, because the search box
+  works without it.
+
+A script downloads more code later with a plain `await import('./later.ts')`.
 
 A site that wants an event of its own writes a starter, which no sketch showed:
 
@@ -188,6 +203,8 @@ These worked, in a build and in dev:
 - A script that's only downloaded once its island is on the screen. A script that downloads code, a
   stylesheet and data later.
 - `routeTo` in all three kinds of code. In dev, it followed a changed route.
+- `builtFile`, for the search box of the sketches. The index was only downloaded after a click on the button, and
+  none of the function that makes it was in the script.
 - React 18 and 19 on two pages, with Hardkopy installed as a package. The doc site ran with Hardkopy linked,
   which is the case that the setting was for.
 
