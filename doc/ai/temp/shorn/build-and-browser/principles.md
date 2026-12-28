@@ -12,8 +12,13 @@ author and an LLM on 2026-12-28.
 
 ## The principles
 
-1. Design for the editor first. For each problem, ask what the developer of a site sees
-   while typing. The build catches only what the editor can't show.
+1. The editor and the build matter equally. For each problem, ask what the developer of a site
+   sees while typing, and what stops the build.
+   - The build catches every mistake, also one that the editor shows. A developer can miss what
+     the editor shows, or not have the file open. So a feature that helps in the editor, and that
+     the build doesn't check, isn't finished.
+   - The editor shows a mistake as early as it can. So a check that only the build has is only
+     good enough if the editor can't show the mistake.
    - Helping somebody write a site in their editor is where Hardkopy started, and it's easy
      to forget while working on the build.
    - [dx-principle.md](../build-structure/dx-principle.md) says the same about errors.
@@ -35,11 +40,12 @@ author and an LLM on 2026-12-28.
 6. Design the fixes together, because they limit each other. They can be built one at a
    time.
 7. Use TypeScript's own types first. Where they can't do the job, look for another way to get
-   the same help in the editor, and don't give up on it.
+   the same help in the editor and the same check in the build, and don't give up on either.
    - A sidecar is the first thing to try then. It's the type file that Hardkopy writes for a
      `.md`, `.css` or image file, so that TypeScript knows about it. There may be other ways.
-   - Types come first because they're always up to date. Anything generated is out of date until
-     it's generated again.
+   - Types come first because one mistake then shows in both places: the build runs the site's own
+     tsc. They're also always up to date, and anything generated is out of date until it's
+     generated again.
 
 ## The wider principle behind number 4
 
@@ -99,3 +105,4 @@ calls.
     leaves out, aren't decisions.
 - Open that code in IDEA. See what autocompletes, what's underlined after a mistake, and where
   Ctrl+click leads.
+- For each of those mistakes, ask what would stop the build as well.
