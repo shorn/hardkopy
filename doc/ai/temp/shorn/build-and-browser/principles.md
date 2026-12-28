@@ -130,6 +130,18 @@ editor.
   sidecar. The branch `doc-for-people` fixed that with a source map in each sidecar, and only
   tested it with tsserver, which VS Code uses.
 
+## How the work goes
+
+1. Sketch the code of a site, as it might look with the design that the author hopes for. What
+   counts is whether the code is readable, and not whether Hardkopy can do it.
+2. Change the sketch until the author likes it. That can add features and ideas to it.
+3. Work out a design for Hardkopy from the sketch.
+4. Build it.
+
+- Any step can turn up a real problem that changes an earlier one.
+- A sketch isn't a requirement, and neither is a remark that the author makes about one. Working
+  out what's possible too early turns small issues into requirements that nobody meant.
+
 ## A way to judge a design
 
 - Write the code that a site's developer would want to write, before working out how to build
