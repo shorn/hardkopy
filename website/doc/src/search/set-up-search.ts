@@ -3,17 +3,30 @@
 
    What the search box does in the reader's browser. Its HTML is in SearchBox.tsx. */
 import { runsInBrowser } from 'hardkopy/browser/runs-in-browser';
+import { fullSearchIndex } from './full-search-index.ts';
 import type { SearchablePage } from './searchable-page.ts';
 
-/** Lists the pages that match, each time the reader types something. */
+/** Lists the pages that match, each time the reader types something. The button downloads the
+    full text of every page, and the search uses that from then on. */
 export const setUpSearch = runsInBrowser<{ pages: readonly SearchablePage[] }>(
   (island, { pages }) => {
     const input = island.querySelector('input');
+    const fullTextButton = island.querySelector('button');
     const results = island.querySelector('ul');
-    if (!input || !results) throw new Error('the search box needs an <input> and a <ul>');
+    if (!input || !fullTextButton || !results) {
+      throw new Error('the search box needs an <input>, a <button> and a <ul>');
+    }
 
-    input.addEventListener('input', () => {
-      results.replaceChildren(...findPages(pages, input.value).map(resultItem));
+    let searchedPages = pages;
+    const showResults = () => {
+      results.replaceChildren(...findPages(searchedPages, input.value).map(resultItem));
+    };
+
+    input.addEventListener('input', showResults);
+    fullTextButton.addEventListener('click', async () => {
+      searchedPages = await fullSearchIndex.load();
+      fullTextButton.hidden = true;
+      showResults();
     });
   },
 );

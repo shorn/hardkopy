@@ -178,6 +178,8 @@ Roughly in the order that they happen:
   other candidate.
 - Whether something should list the scripts that a page loads. In the first sketch nothing does,
   and a reader only knows from the islands that the page uses.
+- Whether something should list the files that a site has the build make, such as the index for the
+  full search. In the sketch it's enough that a script imports the file, as it is for an image.
 
 ## How to judge a sketch
 

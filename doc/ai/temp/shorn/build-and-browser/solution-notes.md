@@ -91,6 +91,13 @@ These are ideas, and none was tried.
 - Dev could warn about what's probably a mistake, such as an island whose function does nothing
   because it didn't find its `<input>`.
 
+## A file that's made from the finished pages
+
+- The sketch has an index of the full text, which a script downloads. The index is made from the
+  finished pages, and those load the script, which has the address of the index in it. So the
+  address has to be known before the contents. A name with a hash of the contents in it, as an
+  image has, wouldn't work there.
+
 ## Open questions for the design
 
 - How a page refers to its bundle, or to its browser code, without tsc checking the browser code
