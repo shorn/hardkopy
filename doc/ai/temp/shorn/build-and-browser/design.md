@@ -144,6 +144,9 @@ These get through both:
   `![A cup of kopi](../../../public/kopi.svg)`. A link works the same.
 - The build puts the address in, and stops if there's no such file.
 - GitHub and an editor's preview read the same path. The dots are ugly, and `..` is already allowed in markdown.
+- It should be rare. A picture that sits beside the page is still `./bean.svg`.
+- Rejected: an alias, such as `/public/kopi.svg`. Only Hardkopy would understand it, and GitHub reads a path like
+  that from the top of the repo.
 
 ## Separate type checks
 
@@ -246,7 +249,7 @@ Not tried, so only believed:
    visible until the menu's script has run. The site's code would say it, so nothing is hidden.
 3. Decided: a page's own file never goes to the browser, so an island's component can't be in it. The component
    can share a file with other components.
-4. Is a path with dots right for markdown? I recommend it, because GitHub and editors understand it.
+4. Decided: markdown names a file in `public/` by its relative path.
 5. Should separate type checks be documented as something that a site can choose, with addresses passed as
    props? I recommend it. Hardkopy only has to run `tsc -b`.
 6. What should `reactHydrates` be called? I'd use `hydrateWithReact` and `replaceWithReact`, because
