@@ -109,6 +109,28 @@ the type needs work, even if it's correct.
 This is about all of Hardkopy's types, so it could go in
 [interface-design-guide.md](/hardkopy/doc/code/interface-design-guide.md) later.
 
+## Where a mistake can be caught
+
+Roughly in the order that they happen:
+
+1. The design makes the mistake impossible.
+2. Types, in the editor and when the build runs tsc.
+3. Lint.
+4. Checks of what the site declares, before anything is rendered, such as two pages with one route.
+5. Checks while a page is rendered, such as `routeTo` for something that isn't a page.
+6. Checks of the finished pages, such as broken links. A site can add its own.
+7. Tools that run on the built site, such as html-validate.
+8. The browser, as an error in the console.
+
+- An early check is close to the code that the developer typed. A late one knows more, and has to
+  find its way back to that code. So for each mistake, look for the earliest place that can catch
+  it reliably and explain it clearly.
+- One mistake can be caught in two places: early for quick feedback, and later as the guarantee.
+- The browser is too late, and any place before it is better. But some mistakes get that far, and
+  then a good message there still helps to find them. So improve it wherever that's easy, and
+  doesn't take much code or maintenance.
+  - With the dev server, that browser is the developer's own, and it isn't too late at all.
+
 ## How the work goes
 
 1. Sketch the code of a site, as it might look with the design that the author hopes for. What
@@ -146,8 +168,8 @@ This is about all of Hardkopy's types, so it could go in
 - Open that code in IDEA. See what autocompletes, what the documentation popup says, where
   Ctrl+click leads, what a rename changes, and what's underlined after a mistake.
 - For each mistake, ask what would stop the build as well.
-- List the mistakes that somebody is likely to make, and write the message that they should get for
-  each. For search, that could be a misspelt prop, a function without `runsInBrowser`, or
+- List the mistakes that somebody is likely to make. For each, write the message that they should
+  get, and say which place gives it. For search, that could be a misspelt prop, a function without `runsInBrowser`, or
   `document` in the static half.
 - Write the section of the intro docs that would explain the code, and see how much of it has to
   say what the code does.

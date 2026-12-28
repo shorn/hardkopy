@@ -65,6 +65,19 @@ editor.
   DOM's types passes, and still finds a wrong prop. That sidecar was written by hand. Hardkopy
   would have to work it out from the site's TypeScript, which it does for no other sidecar.
 
+## Easy improvements to errors in the browser
+
+These come from reading `hardkopy/browser/activate.ts`, and none was tried.
+
+- When an island's function throws, the console says `[islands] activation failed for "Search"`.
+  That has the island's name, and not the file of its function, and "activation" is Hardkopy's own
+  word. It could say what happened in plain words.
+- An error in an `async` function of an island isn't caught there, so the message doesn't name the
+  island.
+- Hardkopy doesn't turn on Vite's source maps for the scripts that it builds, so an error on a
+  published site points into minified code. A site can set `build.sourcemap` in its
+  `vite.config.ts`, and whether that works with Hardkopy wasn't tried.
+
 ## Open questions for the design
 
 - How a page refers to its bundle, or to its browser code, without tsc checking the browser code
