@@ -34,10 +34,12 @@ author and an LLM on 2026-12-28.
    it has a few islands. Anything more is there for a site that wants it.
 6. Design the fixes together, because they limit each other. They can be built one at a
    time.
-7. Use plain TypeScript types wherever TypeScript can see the thing. Where it can't,
-   generate a sidecar, which is the type file that Hardkopy writes for a `.md`, `.css` or
-   image file.
-   - Plain types are always up to date. A sidecar is out of date until it's generated again.
+7. Use TypeScript's own types first. Where they can't do the job, look for another way to get
+   the same help in the editor, and don't give up on it.
+   - A sidecar is the first thing to try then. It's the type file that Hardkopy writes for a
+     `.md`, `.css` or image file, so that TypeScript knows about it. There may be other ways.
+   - Types come first because they're always up to date. Anything generated is out of date until
+     it's generated again.
 
 ## The wider principle behind number 4
 
