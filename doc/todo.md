@@ -16,6 +16,10 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
     of it is built.
 - [An error leads to the source](./ai/temp/shorn/error-location/plan.md) is an accepted
   plan: an error should give the file and line of a mistake. It's built.
+- [Build code and browser code](./ai/temp/shorn/build-and-browser/approach-prompt.md) lists
+  problems with islands and addresses. No design has been chosen.
+  - [Principles](./ai/temp/shorn/build-and-browser/principles.md) for the design, what was
+    tried, and what's still open.
 
 ## Bugs
 
