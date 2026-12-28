@@ -97,13 +97,17 @@ and show me how the site's code would read then.
 I'd like build code and browser code to be type-checked separately. One `tsconfig.json` covers a whole site
 today, so using `document` in a page is no type error, and neither is using Node in an island.
 
-- Work out the design for the islands first, without this. Then see whether this fits it.
-- If it fits easily, put it in the design. A simple site still only needs one `tsconfig.json`.
-- If it would change how a site's code reads, or make the design much bigger, leave it out. Then tell me
-  what it would take, and whether your design makes it harder to add later. That's a good answer too.
+- Look at this early, because it may decide how an island has to work. A page imports the function that it
+  gives to an island, as in `import { setUpMenu } from './set-up-menu.ts'`. That's how the page names its
+  browser code, and it's also why tsc checks the browser code along with the page.
+- So find out what separate checks would need from the islands before you choose a design. If two designs
+  are about as good, take the one that allows this.
+- Don't let it take over. If it would make a site's code harder to read, or make the design much bigger,
+  leave it out. Then tell me what it would take, and whether your design makes it harder to add later.
+  That's a good answer too.
+- A simple site still only needs one `tsconfig.json`.
 - The same goes for a page or an island with dependencies of its own, and that matters less to me.
-- solution-notes.md has what was found out. The hard part is that a page imports the function that it gives
-  to an island, so tsc checks the browser code along with the page.
+- solution-notes.md has what was found out about it.
 
 ## What I want back
 
@@ -126,6 +130,8 @@ solution-notes.md says what was tried.
 
 - Whether Vite can give each island's function a file of its own that a script downloads later, in a
   build and in dev. It only worked with esbuild, and with stand-ins for Hardkopy.
+- What separate type checks would need from the islands, as the section above says. This one can't sink the
+  design, but it can change it.
 - Whether IDEA copes with an import such as `#public/kopi.svg`, and where Ctrl+click leads. You can't run
   IDEA, so push something small for me to open to a branch of its own, and tell me what to look for.
 
