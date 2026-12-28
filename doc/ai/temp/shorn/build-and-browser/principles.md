@@ -50,6 +50,9 @@ author and an LLM on 2026-12-28.
    - Types come first because one mistake then shows in both places: the build runs the site's own
      tsc. They're also always up to date, and anything generated is out of date until it's
      generated again.
+   - This means simple types. If only a clever type can catch a mistake, a check in Hardkopy's
+     build may be better, because Hardkopy writes the whole message there. The editor doesn't show
+     that one, so decide it case by case.
 
 ## The wider principle behind number 4
 
@@ -87,6 +90,24 @@ calls.
   - The more a design relies on types, the more of its messages are written by tsc. Hardkopy only
     decides the names of the types in them, and how simple the types are. A clever type can catch
     a mistake with a message that nobody can read.
+
+## Mistakes in designing types
+
+TypeScript gives the author of a type almost no say in the message that tsc shows when somebody
+uses it wrongly. What the author does decide is the design of the type, and these mistakes in it
+lead to messages that don't help:
+
+- The type is too clever. It catches the mistake, and nobody can read the message.
+- The type has a bad name. The name is in the message, and means nothing to whoever reads it.
+- The error is in the wrong place, such as on the whole `<Island>` and not on the one wrong prop.
+- The type allows too many shapes, with overloads or a big union. tsc can't tell which one was
+  meant, and lists them all.
+
+To find these, make the mistake on purpose and read what tsc says. If it isn't clear what to fix,
+the type needs work, even if it's correct.
+
+This is about all of Hardkopy's types, so it could go in
+[interface-design-guide.md](/hardkopy/doc/code/interface-design-guide.md) later.
 
 ## How the work goes
 
