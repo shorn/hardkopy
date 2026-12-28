@@ -35,6 +35,9 @@ export const listLoadedFiles = browserFunction(import.meta, (island) => {
 });
 ```
 
+[JavaScript in the browser](../intro/javascript.md) explains all of this, and has more
+examples.
+
 There are two more pages with an island. They have the same pictures, and a button that
 shows the next one:
 

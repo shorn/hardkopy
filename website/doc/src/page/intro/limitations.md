@@ -56,7 +56,7 @@ that's a good reason to use something else. The end of
 
 - Markdown is basic. It has no tables, and its headings have no ids, so you can't link
   to one.
-- An island is a part of a page that runs JavaScript in the browser. Its component or
+- An island is a part of a page that runs [JavaScript in the browser](./javascript.md). Its component or
   function can't be in the page's own file, because that file never goes to the browser.
 - An address that you type as text in an island's code or in its data isn't checked.
   Import the page or the file, and it's always right.

@@ -5,6 +5,7 @@ import * as home from '#src/page/index.tsx';
 import * as example from '#src/page/example/index.tsx';
 import * as enhancement from '#src/page/example/enhancement/index.tsx';
 import * as hydration from '#src/page/example/hydration/index.tsx';
+import * as javascript from '#src/page/intro/javascript.tsx';
 import * as limitations from '#src/page/intro/limitations.tsx';
 import * as what from '#src/page/intro/what.tsx';
 import * as why from '#src/page/intro/why.tsx';
@@ -28,7 +29,7 @@ export interface MenuGroup {
 }
 
 export const menuGroups: readonly MenuGroup[] = [
-  { title: 'Introduction', pages: [home, what, why, limitations] },
+  { title: 'Introduction', pages: [home, what, why, javascript, limitations] },
   { title: 'Examples', pages: [example, enhancement, hydration] },
   {
     title: 'Design docs',
