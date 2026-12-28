@@ -170,12 +170,13 @@ Roughly in the order that they happen:
 
 ## Open questions for the sketch
 
-- What declaring an island looks like.
+- What declaring an island looks like. The sketches have `inBrowser` and `runsInBrowser` for code
+  that only runs in the browser, and `inBuildAndBrowser` and `runsInBuildAndBrowser` for the rest.
   - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
     function runs.
 - How a developer writes the address of a file in `public/`. The author has said that they want
   to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
-  other candidate.
+  other candidate. `PictureViewer.tsx` has both.
 - Whether something should list the scripts that a page loads. In the first sketch nothing does,
   and a reader only knows from the islands that the page uses.
 - Whether something should list the files that a site has the build make, such as the index for the
@@ -194,10 +195,11 @@ Roughly in the order that they happen:
 - Write the code that a site's developer would want to write, before working out how to build
   it. Search on the doc site is a good example, because it's wanted, and it needs a lot of
   browser code, props and addresses.
-  - A first draft of that code is in `website/doc/src/search/`, on the branch
-    `build-and-browser`. It uses parts of Hardkopy that don't exist, so the doc site doesn't
-    build on that branch. The draft is there to be read and changed. Its names, and what it
-    leaves out, aren't decisions.
+  - The first sketch is in `website/doc/src/search/`, on the branch `build-and-browser`.
+  - The second is `website/doc/src/page/example/PictureViewer.tsx`, and `index.tsx` beside it uses
+    it. It's a React component that runs in both the build and the browser.
+  - They use parts of Hardkopy that don't exist, so the doc site doesn't build on that branch.
+    They're there to be read and changed. Their names, and what they leave out, aren't decisions.
 - Open that code in IDEA. See what autocompletes, what the documentation popup says, where
   Ctrl+click leads, what a rename changes, and what's underlined after a mistake.
 - For each mistake, ask what would stop the build as well.
