@@ -61,6 +61,15 @@ Everything is in this directory, unless it says otherwise.
    Check a finding before you rely on it.
 5. [error-message-sketch.md](./error-message-sketch.md) has examples of error messages, and is optional.
 
+## Asking about something
+
+- Ask me about anything that's a decision, or about what I want.
+- The session that wrote these notes can answer questions about facts, such as what was tried, or why
+  something was dropped. If I've given you its id, you can send it a message.
+  - Read the notes first, and only ask it what they don't say.
+  - Don't ask it what I want, and don't take its opinion for mine.
+  - Write what you learn into solution-notes.md, because the notes should have said it.
+
 ## What's decided
 
 I've settled these, so don't reopen them. If one of them turns out to be impossible or very expensive,
