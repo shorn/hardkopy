@@ -63,6 +63,18 @@ export const fullSearchIndex = builtFile(
 
 A script downloads more code later with a plain `await import('./later.ts')`.
 
+A page can have an island's script downloaded along with the starter, and not after it:
+
+```tsx
+<PageScript src={islandStarter} preload={[setUpMenu]} />
+```
+
+- It puts a `<link rel="modulepreload">` in the page's `<head>`. The function still only runs at the island's event.
+- Without it, nothing is preloaded. Hardkopy never does it by itself.
+- It isn't there to fix the menu's flicker on a phone. That comes from the sketch, whose script adds the button.
+  The sketch shows how an island reads, and a real menu can do without: with the button in the HTML and the
+  menu closed in the CSS, or with the browser's own popover, which needs no script.
+
 A site that wants an event of its own writes a starter, which no sketch showed:
 
 ```ts
@@ -229,8 +241,8 @@ Three things turned up that whoever builds this has to know:
   `preserveEntrySignatures: 'strict'` stops that.
 - The generated types for `public/` work if the import in `package.json` ends in `.d.ts`, as in
   `"types": "./out/public-sidecar/*.d.ts"`. Then `.json` files and files without an extension work as well.
-- The menu's button appears one trip to the server later than it could. With a delay of 150 ms, on a page of the doc
-  site the size of a phone, it came 470 ms after the first paint, and 320 ms with a `modulepreload` for the script.
+- An island's script is one trip to the server later than the starter. With a delay of 150 ms, the menu's button
+  came 470 ms after the first paint, and 320 ms with `preload`. That worked in a build and in dev.
 
 Not tried, so only believed:
 
@@ -244,9 +256,7 @@ Not tried, so only believed:
 
 1. Decided: `bundle()` goes completely, even if that's more work. Pages and the site list their stylesheets, as
    above.
-2. Should `<PageScript>` be able to download an island's script early, as in
-   `<PageScript src={islandStarter} preload={[setUpMenu]} />`? I recommend it, because on a phone the links are
-   visible until the menu's script has run. The site's code would say it, so nothing is hidden.
+2. Decided: Hardkopy supports preload, as `preload` on `<PageScript>`.
 3. Decided: a page's own file never goes to the browser, so an island's component can't be in it. The component
    can share a file with other components.
 4. Decided: markdown names a file in `public/` by its relative path.
