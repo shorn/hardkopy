@@ -1,5 +1,4 @@
-/* The site bundle, which every page loads. It declares no islands, so a page has no
-   JavaScript unless it has a bundle of its own. */
+/* The site bundle, which every page loads. It only has the site's styles. */
 import { bundle } from 'hardkopy/declaration/bundle';
 import './global.css';
 

@@ -135,5 +135,9 @@ editor.
 - Write the code that a site's developer would want to write, before working out how to build
   it. Search on the doc site is a good example, because it's wanted, and it needs a lot of
   browser code, props and addresses.
+  - A first draft of that code is in `website/doc/src/search/`, on the branch
+    `build-and-browser`. It uses parts of Hardkopy that don't exist, so the doc site doesn't
+    build on that branch. The draft is there to be read and changed. Its names, and what it
+    leaves out, aren't decisions.
 - Open that code in IDEA. See what autocompletes, what's underlined after a mistake, and where
   Ctrl+click leads.

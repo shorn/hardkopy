@@ -4,4 +4,7 @@ export interface Metadata {
   title: string;
   /** The text a search engine shows under the title. */
   description: string;
+  /** Words that find this page in the site's search box, besides those in its title. They
+      don't have to be on the page. */
+  searchTerms?: readonly string[];
 }

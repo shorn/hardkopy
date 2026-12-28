@@ -1,0 +1,20 @@
+/* The search box in the menu. It finds a page by its title, and by the searchTerms in its
+   metadata. */
+import { Island } from 'hardkopy/build-library/island';
+import { routeTo } from 'hardkopy/build-library/route';
+import { pageTable } from '#src/page-table.ts';
+import { setUpSearch } from './set-up-search.ts';
+
+export const SearchBox = () => (
+  <Island inBrowser={{ onPageLoad: setUpSearch }} props={{ pages: searchablePages() }}>
+    <input type="search" placeholder="Search" aria-label="Search the pages" />
+    <ul aria-live="polite" />
+  </Island>
+);
+
+const searchablePages = () =>
+  pageTable.map(({ src, metadata }) => ({
+    address: routeTo(src),
+    title: metadata.title,
+    searchTerms: metadata.searchTerms ?? [],
+  }));

@@ -4,12 +4,14 @@ import type { BundleAssets } from 'hardkopy/declaration/sitemap';
 import { feed } from '#src/feed.ts';
 import type { Metadata } from '#src/metadata.ts';
 import { pageGroups } from '#src/page-table.ts';
+import { SearchBox } from '#src/search/SearchBox.tsx';
 import { canonicalBase, repoUrl, siteTitle } from '#src/site.ts';
 
 function Menu({ current }: { current: Metadata }) {
   return (
     <nav aria-label="Pages">
       <div className="menu">
+        <SearchBox />
         {pageGroups.map(({ title, pages }) => (
           <section key={title}>
             <h2>{title}</h2>
