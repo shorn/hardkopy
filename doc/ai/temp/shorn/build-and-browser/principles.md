@@ -21,8 +21,12 @@ author and an LLM on 2026-12-28.
    - Today an island's name, its props and the address of a file in `public/` are typed as
      strings or plain data. [rules.md](/website/doc/src/page/design/rules/rules.md) already says that "references are never strings",
      and that nothing enforces it.
-4. The code says where and when it runs. A developer shouldn't need the docs or Hardkopy's
-   source to find out.
+4. The code says explicitly where and when it runs. A developer can tell what's static and
+   what runs in the browser by reading the site's code, without the docs or Hardkopy's source.
+   - Hardkopy never works it out from a folder or a file name, and doesn't make a site use
+     either. It can check the separation by following the imports from what the site declares.
+   - Routes work like this already: a site gives each page its route, and Hardkopy doesn't take
+     it from the page's file.
 5. A simple site stays simple. It has one `package.json` and one `tsconfig.json`, also when
    it has a few islands. Anything more is there for a site that wants it.
 6. Design the fixes together, because they limit each other. They can be built one at a
