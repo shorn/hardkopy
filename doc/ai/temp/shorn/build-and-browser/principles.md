@@ -185,8 +185,9 @@ Roughly in the order that they happen:
     away, and then nothing has to match.
   - `startedBy` is the script that calls the function, and `on` is one of the events that the script
     knows. A site could write a script with events of its own.
-  - `pageScriptStart` is when the page's script starts. It isn't called `onPageLoad` or
-    `onDomReady`, because those say something else than what makes the code run.
+  - `pageScriptStart` is when the script that `<PageScript>` puts on the page starts. The author has
+    settled on that name. `onPageLoad` and `onDomReady` say something else than what makes the code
+    run, and `start` doesn't say what starts.
   - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
     function runs.
 - How a developer writes the address of a file in `public/`. The author has said that they want
@@ -200,8 +201,6 @@ Roughly in the order that they happen:
     `hydrate-picture-viewer.ts` has the function for the picture viewer.
   - The alternative was a list of scripts for each page, as `bundle.ts` is now. Then each island is
     named in two places, and the code for something far down a page is downloaded straight away.
-- What `pageScriptStart` should be called. The starter is the only script that a page loads by itself now, so
-  it's the start of that.
 - Whether something should list the files that a site has the build make, such as the index for the
   full search. In the sketch it's enough that a script imports the file, as it is for an image.
 
@@ -222,7 +221,6 @@ without their comments.
   is `runInBrowser` now. `runsInBrowser(…)` seemed to be a yes/no question, and is
   `browserFunction(…)` now.
 - These names are still open:
-  - `pageScriptStart` doesn't say which script is meant.
   - `reactHydrates` reads like a statement or a yes/no question.
 
 ## What the sketch and the design both have to consider
