@@ -9,6 +9,7 @@ import type { SearchablePage } from './searchable-page.ts';
 /** Lists the pages that match, each time the reader types something. The button downloads the
     full text of every page, and the search uses that from then on. */
 export const setUpSearch = browserFunction<{ pages: readonly SearchablePage[] }>(
+  import.meta,
   (island, { pages }) => {
     const input = island.querySelector('input');
     const fullTextButton = island.querySelector('button');

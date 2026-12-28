@@ -30,7 +30,7 @@ export const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets
     <body>
       <Menu current={metadata} />
       <main>{body}</main>
-      {/* A sketch: this script calls the function of each island on the page. */}
+      {/* A sketch: this script downloads and calls the function of each island on the page. */}
       <PageScript src={islandStarter} />
       {assets.scripts.map((src) => (
         <script key={src} type="module" src={src} />

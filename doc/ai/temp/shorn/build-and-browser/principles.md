@@ -193,9 +193,16 @@ Roughly in the order that they happen:
 - How a developer writes the address of a file in `public/`. The author has said that they want
   to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
   other candidate. `pictures.ts`, in `website/doc/src/page/example/`, has both.
-- Whether `<PageScript>` in the layout says enough about what a page loads. It names the script that
-  starts the islands. The function of each island has to get to the browser as well, and nothing in
-  the sketch says how.
+- How a reader of the code sees which JavaScript a page loads. In the sketches, one rule answers it:
+  the layout loads the starter, and the starter downloads each island's file when the island's event
+  happens, and calls the function in it.
+  - A function that goes to the browser is written as `browserFunction(import.meta, …)`. The
+    `import.meta` says that this file is the one to download. React isn't an exception:
+    `hydrate-picture-viewer.ts` has the function for the picture viewer.
+  - The alternative was a list of scripts for each page, as `bundle.ts` is now. Then each island is
+    named in two places, and the code for something far down a page is downloaded straight away.
+- What `pageScriptStart` should be called. The starter is the only script that the layout loads now, so
+  it's the start of that.
 - Whether something should list the files that a site has the build make, such as the index for the
   full search. In the sketch it's enough that a script imports the file, as it is for an image.
 
@@ -208,13 +215,15 @@ without their comments.
   calls its function, and why the component is named twice for hydration. It said that knowing React
   and islands already helped a lot.
 - It couldn't tell how a function gets from its file to the browser, or which pages download it. It
-  was less sure of that than of anything else.
+  was less sure of that than of anything else. The sketch has an answer now, and nobody has read that
+  cold.
+- It wondered whether `scrolledIntoView` starts an island that's on the screen already. That's `visible`
+  now, which is the word that Astro and Vue use.
 - It misread two names, which have been changed since. `run` seemed to run while the page renders, and
   is `runInBrowser` now. `runsInBrowser(…)` seemed to be a yes/no question, and is
   `browserFunction(…)` now.
 - These names are still open:
   - `pageScriptStart` doesn't say which script is meant.
-  - `scrolledIntoView` doesn't say whether an island starts if it's on the screen already.
   - `reactHydrates` reads like a statement or a yes/no question.
 
 ## What the sketch and the design both have to consider

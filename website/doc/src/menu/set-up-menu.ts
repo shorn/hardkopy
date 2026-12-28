@@ -6,7 +6,7 @@ import { browserFunction } from 'hardkopy/browser/browser-function';
 
 /** Adds the button that opens and closes the links. global.css only shows it on a small screen,
     and only hides the links there if the button is on the page. */
-export const setUpMenu = browserFunction((island) => {
+export const setUpMenu = browserFunction(import.meta, (island) => {
   const links = island.querySelector('.menu-links');
   if (!links) throw new Error('the menu needs an element with the class menu-links');
 

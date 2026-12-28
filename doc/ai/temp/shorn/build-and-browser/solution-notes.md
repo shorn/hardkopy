@@ -104,7 +104,18 @@ These are ideas, and none was tried.
   function is in to make a script from it. A function doesn't say that.
 - Today `bundle.ts` answers it, with `bundle(import.meta, …)`. The browser finds the right function by
   the name of the island.
-- One idea is to pass `import.meta` where the function is written, as a page and a bundle do.
+- In the sketch the function says it, with `browserFunction(import.meta, …)`. This was tried with
+  stand-ins for Hardkopy, and with esbuild in place of Vite. The build wrote the address of each
+  function's file on its island, and a small starter imported the file when the event happened.
+  - Opening the page with the picture viewer downloaded about 5 KB of scripts. React, in a file of
+    192 KB before compression, only came once the viewer was on the screen.
+  - The stand-in put the path of the file in place of `import.meta`, before the pages were bundled for
+    Node. Vite gives a page's `import.meta.url` as a file on the disk, as `bundle()` uses today.
+- The starter has to arrive before it can ask for an island's file. So a menu that starts at once
+  starts later than if its code were in the page's first script. A `<link rel="modulepreload">` for
+  those files may fix that, and wasn't tried.
+- A file with two functions in it needs a way to tell them apart. The stand-in called every
+  one that it found.
 
 ## Finding a hydration mismatch without a browser
 
