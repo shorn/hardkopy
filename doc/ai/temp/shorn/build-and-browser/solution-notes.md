@@ -109,7 +109,11 @@ This is the author's idea, put aside so that it doesn't take over this design. N
   throws when the page loads passes the build, and only fails in a browser.
 - A step after the build could load each finished page as a browser does, and stop the build if a
   script throws or logs an error.
-- It would only cover loading the page. What happens after a click or some typing is for a site's own
-  tests.
+- It would only cover loading the page, and stop there on purpose. That's little work for most of
+  the benefit, and it suits the fairly simple sites that Hardkopy is for.
+  - What happens after a click or some typing is for a site's own tests, with a tool such as
+    Playwright.
+  - A site with so much functionality that it really needs those tests has probably outgrown
+    Hardkopy, and a proper React single-page app may suit it better.
 - To decide then: whether it uses a real browser, which is a big thing to install, or a simulated
   one, which can differ from a real one. And whether every site gets it, or only one that asks.
