@@ -19,8 +19,8 @@ author and an LLM on 2026-12-28.
 3. Refer to a thing by importing it, and not by typing its name. An import is what gives
    autocomplete, an underlined mistake and Ctrl+click.
    - Today an island's name, its props and the address of a file in `public/` are typed as
-     strings or plain data. [rules.md](/website/doc/src/page/design/rules/rules.md) already says that "references are never strings",
-     and that nothing enforces it.
+     strings or plain data. [rules.md](/website/doc/src/page/design/rules/rules.md) already
+     says that "references are never strings", and that nothing enforces it.
 4. The code says explicitly where and when it runs. A developer can tell what's static and
    what runs in the browser by reading the site's code, without the docs or Hardkopy's source.
    - Hardkopy never works it out from a folder or a file name, and doesn't make a site use
@@ -35,6 +35,28 @@ author and an LLM on 2026-12-28.
    generate a sidecar, which is the type file that Hardkopy writes for a `.md`, `.css` or
    image file.
    - Plain types are always up to date. A sidecar is out of date until it's generated again.
+
+## The wider principle behind number 4
+
+Types make a developer say what happens, and names make it readable. Code that has both
+documents itself: a reader can tell what it does without the docs or the source of what it
+calls.
+
+- It needs both, because types only check that something was said.
+  `bundle(import.meta, { LoadedFiles: listLoadedFiles })` is fully typed, and nothing in it says
+  that the function runs in the browser, or when.
+- It doesn't go stale as a comment does, because the build uses what the code says.
+- For everything that a reader needs to know, ask two questions of a design:
+  - Do the types stop a developer from leaving it out?
+  - Does the word that they have to write tell a reader what it means?
+- For an island, a reader needs to know where its code runs, when, which part of the page it
+  belongs to, and which props it gets.
+- The author sees this as a core principle for all of Hardkopy, and maybe for other code too.
+  This design is where it gets applied on purpose for the first time. If it works out here, it
+  belongs in the permanent docs.
+  - [interface-design-guide.md](/hardkopy/doc/code/interface-design-guide.md) is the likely
+    place. It has a narrow case of this already: a reader of an option should be able to answer
+    "why did it do that?" from its value alone.
 
 ## What limits the design
 
