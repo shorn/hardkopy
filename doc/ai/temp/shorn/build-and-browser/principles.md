@@ -73,6 +73,21 @@ calls.
     place. It has a narrow case of this already: a reader of an option should be able to answer
     "why did it do that?" from its value alone.
 
+## Four things that help a developer
+
+- Names work everywhere, also on GitHub, in a pull request and in the docs. So they have to give
+  the gist without any of the others.
+- The editor's documentation popup gives the details, such as exactly when `onPageLoad` runs.
+  Only somebody with an IDE sees it.
+- The prose in the docs says why somebody would want a thing. If it has to explain what the code
+  does, the names aren't good enough.
+- An error message is often all that a developer reads when something breaks, and in CI it's all
+  there is. It has to lead to the fix, as [dx-principle.md](../build-structure/dx-principle.md)
+  says.
+  - The more a design relies on types, the more of its messages are written by tsc. Hardkopy only
+    decides the names of the types in them, and how simple the types are. A clever type can catch
+    a mistake with a message that nobody can read.
+
 ## How the work goes
 
 1. Sketch the code of a site, as it might look with the design that the author hopes for. What
@@ -110,3 +125,8 @@ calls.
 - Open that code in IDEA. See what autocompletes, what the documentation popup says, where
   Ctrl+click leads, what a rename changes, and what's underlined after a mistake.
 - For each mistake, ask what would stop the build as well.
+- List the mistakes that somebody is likely to make, and write the message that they should get for
+  each. For search, that could be a misspelt prop, a function without `runsInBrowser`, or
+  `document` in the static half.
+- Write the section of the intro docs that would explain the code, and see how much of it has to
+  say what the code does.
