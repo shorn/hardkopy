@@ -119,6 +119,13 @@ today, so using `document` in a page is no type error, and neither is using Node
 - What happens to everything that uses today's islands: the doc site, Hardkopy's own fixtures, and
   kopi.cloud, which is in the kopi repo under `website/kopi.cloud/`. That one uses an older Hardkopy, where
   a bundle is still called a pack. Say whether the old way goes, and what that costs.
+- How `routeTo` works in each kind of code: code that only runs in the build, a component that runs in both
+  the build and the browser, and a function that only runs in the browser.
+  - `routeTo` turns a page that the code imports into the page's address. Today it only works while the
+    build renders a page. In a browser it fails, and nothing says so before that.
+  - I'd like it to work in all three, and give the same address. `PictureViewer.tsx` in the sketches is
+    the second kind.
+  - Importing a page to get its address mustn't send the whole page to the browser.
 - How markdown names a file in `public/`, because markdown has no imports.
 - What you tried and saw work, apart from what you only believe.
 - The decisions that are mine to make, with your recommendation.
