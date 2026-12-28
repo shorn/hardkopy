@@ -171,9 +171,9 @@ Roughly in the order that they happen:
 
 - Any step can turn up a real problem that changes an earlier one.
 - For whoever does steps 3 and 4: a sketch shows intent, whether it's code, a name or an error message.
-  What's decided is the numbered principles, what's out of scope, and what this file says that the
-  author has settled on. If a design is simpler or better
-  with something else than what's sketched, propose that to the author.
+  What's decided is the numbered principles, what's out of scope, what the sketch and the design both
+  have to consider, and the name `pageScriptStart`. If a design is simpler or better with something
+  else than what's sketched, propose that to the author.
 - A sketch isn't a requirement, and neither is a remark that the author makes about one. Working
   out what's possible too early turns small issues into requirements that nobody meant.
 - While sketching, talk about how the code reads. Put anything about how hard it is to build in

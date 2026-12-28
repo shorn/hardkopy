@@ -22,6 +22,8 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
     and how the work goes.
   - [Solution notes](./ai/temp/shorn/build-and-browser/solution-notes.md) has findings and ideas
     for the design. Nothing in it is decided.
+  - [Design prompt](./ai/temp/shorn/build-and-browser/design-prompt.md) is for the session that
+    works out the design, which is what's next.
 
 ## Bugs
 
