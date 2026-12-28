@@ -54,6 +54,15 @@ author and an LLM on 2026-12-28.
      build may be better, because Hardkopy writes the whole message there. The editor doesn't show
      that one, so decide it case by case.
 
+## What's out of scope
+
+- Hardkopy isn't a new React, Vue, Svelte or Solid. An island is a small, separate bit of behavior
+  on a page that's otherwise finished, such as a menu or a search box.
+  - Islands that share state, and routing in the browser, are out of scope. A site that needs those
+    should use something else.
+  - An island can still use one of those frameworks inside it.
+- Ask of each idea whether a fairly simple website would need it. If not, leave it out.
+
 ## The wider principle behind number 4
 
 Types make a developer say what happens, and names make it readable. Code that has both
