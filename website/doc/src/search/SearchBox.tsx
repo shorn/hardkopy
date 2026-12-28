@@ -1,11 +1,11 @@
 /* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
    code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
 
-   The search box in the menu. It finds a page by its title, and by the searchTerms in its
-   metadata. */
+   The search box in the menu. It finds a page by the words in its metadata. */
 import { Island } from 'hardkopy/build-library/island';
 import { routeTo } from 'hardkopy/build-library/route';
 import { pageTable } from '#src/page-table.ts';
+import { textIn } from './searchable-page.ts';
 import { setUpSearch } from './set-up-search.ts';
 
 export const SearchBox = () => (
@@ -19,5 +19,5 @@ const searchablePages = () =>
   pageTable.map(({ src, metadata }) => ({
     address: routeTo(src),
     title: metadata.title,
-    searchTerms: metadata.searchTerms ?? [],
+    searchedText: textIn(metadata),
   }));

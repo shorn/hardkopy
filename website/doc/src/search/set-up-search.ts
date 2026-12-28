@@ -3,12 +3,7 @@
 
    What the search box does in the reader's browser. Its HTML is in SearchBox.tsx. */
 import { runsInBrowser } from 'hardkopy/browser/runs-in-browser';
-
-interface SearchablePage {
-  address: string;
-  title: string;
-  searchTerms: readonly string[];
-}
+import type { SearchablePage } from './searchable-page.ts';
 
 /** Lists the pages that match, each time the reader types something. */
 export const setUpSearch = runsInBrowser<{ pages: readonly SearchablePage[] }>(
@@ -27,8 +22,8 @@ export const setUpSearch = runsInBrowser<{ pages: readonly SearchablePage[] }>(
 function findPages(pages: readonly SearchablePage[], typed: string): SearchablePage[] {
   const typedWords = wordsIn(typed);
   if (typedWords.length === 0) return [];
-  return pages.filter(({ title, searchTerms }) => {
-    const pageWords = wordsIn([title, ...searchTerms].join(' '));
+  return pages.filter(({ searchedText }) => {
+    const pageWords = wordsIn(searchedText);
     return typedWords.every((typedWord) => pageWords.some((word) => word.startsWith(typedWord)));
   });
 }
