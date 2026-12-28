@@ -12,12 +12,13 @@ author and an LLM on 2026-12-28.
 
 ## The principles
 
-1. The editor and the build matter equally. For each problem, ask what the developer of a site
-   sees while typing, and what stops the build.
-   - The build catches every mistake, also one that the editor shows. A developer can miss what
-     the editor shows, or not have the file open. So a feature that helps in the editor, and that
+1. The build is the guarantee, and the developer's experience matters nearly as much. For each
+   problem, ask what stops the build, and what the developer of a site sees while typing.
+   - The build catches every mistake, also one that the editor shows. It runs in CI, where there's
+     no editor, and a developer can miss what the editor shows. So a feature that helps in the editor, and that
      the build doesn't check, isn't finished.
-   - The editor shows a mistake as early as it can. So a check that only the build has is only
+   - The editor is a big part of the developer's experience, and shows a mistake as early as it
+     can. So a check that only the build has is only
      good enough if the editor can't show the mistake.
    - Helping somebody write a site in their editor is where Hardkopy started, and it's easy
      to forget while working on the build.
