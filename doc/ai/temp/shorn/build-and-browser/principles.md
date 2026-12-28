@@ -126,6 +126,11 @@ Roughly in the order that they happen:
   find its way back to that code. So for each mistake, look for the earliest place that can catch
   it reliably and explain it clearly.
 - One mistake can be caught in two places: early for quick feedback, and later as the guarantee.
+- The editor and dev can never be the only place that catches a mistake. They only show what
+  somebody looks at, and nobody opens every file or visits every page, even on a small site. The
+  build looks at everything.
+  - Some mistakes only happen when a script runs in a browser, and a build doesn't run it. Those
+    are a gap to make smaller, and not a reason to leave a check to dev.
 - The browser is too late, and any place before it is better. But some mistakes get that far, and
   then a good message there still helps to find them. So improve it wherever that's easy, and
   doesn't take much code or maintenance.
@@ -137,8 +142,7 @@ Roughly in the order that they happen:
   A reader never pays for it, because it isn't published.
 - Dev adds information, and never changes behavior. Otherwise a bug could show in only one of the
   two.
-- Dev is never the only place that catches a mistake, if the build could catch it too. Otherwise
-  CI misses it.
+- Dev is never the only place that catches a mistake, for the reason given in the section above.
 - Preview shows the site as a reader gets it, and adds nothing.
 
 ## How the work goes
