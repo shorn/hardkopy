@@ -273,7 +273,8 @@ without their comments.
 - Open that code in IDEA. See what autocompletes, what the documentation popup says, where
   Ctrl+click leads, what a rename changes, and what's underlined after a mistake.
 - For each mistake, ask what would stop the build as well.
-- List the mistakes that somebody is likely to make. For each, write the message that they should
+- [error-messages.md](./error-messages.md) does this for the sketches: list the mistakes that somebody
+  is likely to make. For each, write the message that they should
   get, and say which place gives it. For search, that could be a misspelt prop, a function without
   `browserFunction`, or
   `document` in the static half.
