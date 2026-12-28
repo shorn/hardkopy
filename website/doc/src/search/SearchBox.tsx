@@ -3,6 +3,7 @@
 
    The search box in the menu. It finds a page by the words in its metadata, and by all of
    its text once the reader asks for that. */
+import { islandStarter } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { routeTo } from 'hardkopy/anywhere/route';
 import { pageTable } from '#src/page-table.ts';
@@ -10,7 +11,12 @@ import { textIn } from './searchable-page.ts';
 import { setUpSearch } from './set-up-search.ts';
 
 export const SearchBox = () => (
-  <Island runsInBrowser={{ onPageLoad: setUpSearch }} props={{ pages: searchablePages() }}>
+  <Island
+    startedBy={islandStarter}
+    on="pageScriptStart"
+    run={setUpSearch}
+    props={{ pages: searchablePages() }}
+  >
     <input type="search" placeholder="Search" aria-label="Search the pages" />
     <button type="button">Search the full text</button>
     <ul aria-live="polite" />

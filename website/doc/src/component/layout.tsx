@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { islandStarter } from 'hardkopy/browser/island-starter';
+import { PageScript } from 'hardkopy/build-library/page-script';
 import { routeTo } from 'hardkopy/build-library/route';
 import type { BundleAssets } from 'hardkopy/declaration/sitemap';
 import { feed } from '#src/feed.ts';
@@ -55,6 +57,8 @@ export const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets
     <body>
       <Menu current={metadata} />
       <main>{body}</main>
+      {/* A sketch: this script calls the function of each island on the page. */}
+      <PageScript src={islandStarter} />
       {assets.scripts.map((src) => (
         <script key={src} type="module" src={src} />
       ))}

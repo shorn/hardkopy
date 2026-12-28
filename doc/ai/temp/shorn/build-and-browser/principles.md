@@ -177,18 +177,25 @@ Roughly in the order that they happen:
 
 ## Open questions for the sketch
 
-- What declaring an island looks like. In the sketches, each line says where something runs, when,
-  and what it is: `runsInStaticBuild={{ onPageRender: PictureViewer }}` and
-  `runsInBrowser={{ onPageLoad: reactTakesOver }}`.
-  - It's wordy on purpose. The author couldn't tell from a shorter version,
-    `inBuildAndBrowser={{ onPageLoad: PictureViewer }}`, when the code runs in the build.
+- What declaring an island looks like. In the sketches:
+  - What's inside the tags of `<Island>` is ordinary TSX. The build renders it, and everybody gets
+    it, also without JavaScript.
+  - `run` is what the browser does with it. That's a function, and nothing about it is specific to
+    React. `reactHydrates` keeps the HTML, and the HTML has to match. `reactReplaces` would throw it
+    away, and then nothing has to match.
+  - `startedBy` is the script that calls the function, and `on` is one of the events that the script
+    knows. A site could write a script with events of its own. The layout puts the script on the
+    page.
+  - `pageScriptStart` is when the page's script starts. It isn't called `onPageLoad` or
+    `onDomReady`, because those say something else than what makes the code run.
   - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
     function runs.
 - How a developer writes the address of a file in `public/`. The author has said that they want
   to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
   other candidate. `PictureViewer.tsx` has both.
-- Whether something should list the scripts that a page loads. In the first sketch nothing does,
-  and a reader only knows from the islands that the page uses.
+- Whether `<PageScript>` in the layout says enough about what a page loads. It names the script that
+  starts the islands. The function of each island has to get to the browser as well, and nothing in
+  the sketch says how.
 - Whether something should list the files that a site has the build make, such as the index for the
   full search. In the sketch it's enough that a script imports the file, as it is for an image.
 

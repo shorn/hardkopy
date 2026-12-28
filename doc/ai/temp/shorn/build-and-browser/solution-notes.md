@@ -98,6 +98,14 @@ These are ideas, and none was tried.
   address has to be known before the contents. A name with a hash of the contents in it, as an
   image has, wouldn't work there.
 
+## How the build finds the file of a function
+
+- `run={setUpSearch}` gives the build a function in memory, and it has to know which file the
+  function is in to make a script from it. A function doesn't say that.
+- Today `bundle.ts` answers it, with `bundle(import.meta, …)`. The browser finds the right function by
+  the name of the island.
+- One idea is to pass `import.meta` where the function is written, as a page and a bundle do.
+
 ## Open questions for the design
 
 - How a page refers to its bundle, or to its browser code, without tsc checking the browser code
