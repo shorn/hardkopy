@@ -19,12 +19,6 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
 - It installs Hardkopy from GitHub, as any other consumer-project does, and not from
   the source in this repo. So the Hardkopy it uses is always an older commit than its
   own.
-  - `npm run update-hardkopy` moves it to the newest commit on Hardkopy's `main`
-    branch.
-  - To try a change to Hardkopy here before pushing it, link the local copy with
-    `npm install --no-save ../..`.
-    [Site anatomy](./src/page/design/site-anatomy/site-anatomy.md) has the details,
-    under "Installing Hardkopy".
 - The site has two halves, and the menu lists them as two groups.
   - The landing page, [src/page/intro/](./src/page/intro/) and
     [src/page/example/](./src/page/example/) are written for people. The example
@@ -42,6 +36,17 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
   [src/repo-link.ts](./src/repo-link.ts) checks that in every build.
 - A link to a heading isn't possible, because Hardkopy doesn't give headings an
   id. The build refuses such a link.
+
+## Local dev: Changing Hardkopy and this site together
+
+1. `npm run link-hardkopy` makes this site use the Hardkopy in this repo. Run it again
+   after each change to Hardkopy's code.
+2. Try the change with `npm run dev` or `npm run preview`.
+3. Commit and push it.
+4. `npm run update-hardkopy` moves this site to the commit that you pushed. Commit the new
+   `package-lock.json`. This also undoes the link, so go back to step 1 for the next change.
+
+None of this changes the live site. [Deploying](#deploying) does.
 
 ## Checking the HTML
 
