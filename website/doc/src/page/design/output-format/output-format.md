@@ -44,8 +44,9 @@ prefix does.
 - The other familiar way gives each page a folder that holds
   `index.html`. It is not used, because every page's file would then have
   the same name.
-- A page's file name is not one of the site's URLs. The dev server and
-  preview do not answer `/about.html`, and a link to it fails the build.
+- A page's file name is not one of the site's URLs. The dev server doesn't
+  answer `/about.html`, and a link to it fails the build. Preview and some hosts
+  do answer it, because they only see the files.
 - A page's URL may contain a dot, as in `/blog/2020/version-1.26`. Its file
   is `blog/2020/version-1.26.html`, and nothing reads the dot as a file
   extension.
@@ -68,6 +69,13 @@ prefix does.
   given, such as `favicon.svg`. That's also true of a `.html` file, which isn't a
   page: `public/google123.html` is at `/google123.html`, because somebody else may
   have asked for that name.
+- A URL can't have a space, or any of `?`, `#` and `%`, whether it's a page's or a
+  file's. They only work as escapes, such as `%23` for `#`, and not every server finds
+  a file by its escaped name.
+  - The build refuses a page or a file in `public/` that has one, and says what to
+    rename it to.
+  - An imported image can have any name, because its published name is Hardkopy's own,
+    and gets a `-` instead.
 - The build also writes `sitemap.xml`, `robots.txt` and the feeds.
 - A file's extension is the only record of its type.
 

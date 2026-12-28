@@ -1,8 +1,5 @@
-/* What a file is sent to a browser as. A file's extension is the only record of
-   its type (output-format.md), so dev and preview both go by it.
-
-   Must not import vite, because preview imports this file and has no other use
-   for vite. */
+/* What dev sends a file to a browser as. A file's extension is the only record of
+   its type (output-format.md). */
 import { extname } from 'node:path';
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -12,8 +9,6 @@ const CONTENT_TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json',
   '.xml': 'application/xml',
-  // Not in preview's compression types: application/atom+xml is absent from
-  // CloudFront's documented compress list (aws docs, read 2026-08).
   '.atom': 'application/atom+xml',
   '.woff2': 'font/woff2',
   '.png': 'image/png',

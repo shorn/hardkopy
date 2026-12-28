@@ -25,7 +25,7 @@ interface Metadata {
 
 const layout = (body: ReactNode, { head = '' }: Metadata, assets: BundleAssets): ReactNode => (
   <html lang="en">
-    <head dangerouslySetInnerHTML={{ __html: head + bundleTags(assets) }} />
+    <head dangerouslySetInnerHTML={{ __html: '<meta charset="utf-8">' + head + bundleTags(assets) }} />
     <body>{body}</body>
   </html>
 );
@@ -58,7 +58,7 @@ const homeHead = `
   /* url(/in-a-comment.svg) */
   @import "/old/style.css";
   p::before { content: "url(/in-a-string.svg)"; background: url("/a(b).svg"), url( /a\\(b\\).svg ); }
-  p { background: url(/my\\20logo.svg), url('data:image/svg+xml,<svg fill="url(#g)"/>'); }
+  p { background: url(/caf\\e9.svg), url('data:image/svg+xml,<svg fill="url(#g)"/>'); }
 </style>`;
 
 const homeBody = `
@@ -79,7 +79,7 @@ const homeBody = `
 <a href="https://kopi.example/next">in a folder</a> <a href="https://kopi.example/next/guide#part">in a folder</a>
 <a href="/sitemap.xml">sitemap</a>
 <a href="//kopi.example/guide">full</a> <a href=" /guide ">spaces</a> <a href="/guide/../guide">dots</a>
-<a href="/caf%C3%A9">escaped</a> <a href="/café">not</a> <a href="/my%20logo.svg">escaped</a> <a href="/my logo.svg">not</a>
+<a href="/caf%C3%A9">escaped</a> <a href="/café">not</a> <a href="/caf%C3%A9.svg">escaped</a> <a href="/café.svg">not</a>
 <a href="/verify.html">public</a> <a href="/api/contact?to=me">external</a> <a href="https://test.kopi.example/api/contact">external</a>
 <map name="m"><area href="/guide" alt=""></map>
 <h2 id="café">id</h2> <h2 id="¿why?">id</h2> <a name="old-name"></a>

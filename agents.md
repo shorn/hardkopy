@@ -20,6 +20,8 @@ For an LLM agent working in this repo.
 - When you find a bug that isn't your task, don't fix it. Add it to `bug.md` in
   your task's directory under `doc/ai/temp/`, and make that directory if there
   isn't one. The author reviews the list later.
+  - Look in [limitations.md](/website/doc/src/page/intro/limitations.md) first. What's on
+    that page is known already, so don't report it again.
   - Say what goes wrong, and how to make it happen. Don't propose a fix.
   - If you can't finish your task without a fix, do the least that gets you
     past the bug, in a commit of its own, and mark the bug as worked around.

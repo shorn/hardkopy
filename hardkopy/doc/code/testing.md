@@ -51,9 +51,7 @@ Built, and run by `npm test`.
   - **contract** — what the build produces, and what it refuses. Visible from
     the build alone: no server, no browser
   - **artifact** — the output is a working website when preview serves it.
-    Visible only from a browser, but for how the server transmits it: a
-    browser decodes that away, so compression is observed with a raw client
-    instead
+    Visible only from a browser
   - **dev** — dev renders what build renders, and recovers from failure.
     Visible only from a running dev server
 - the claims themselves are stated elsewhere, not here
@@ -76,9 +74,7 @@ Built, and run by `npm test`.
   from preview's file server**
   - the artifact is the product; everything else is machinery for producing it
   - the argument predates the suite —
-    [preview.ts](../../tooling/preview.ts) and
-    [static-server.ts](../../internal/static-server.ts) each state it in their
-    header
+    [preview.ts](../../tooling/preview.ts) states it in its header
 
 ## Fixtures
 
@@ -148,18 +144,13 @@ Built, and run by `npm test`.
 - that the compiled package works, because the suite runs the source. A
   consumer-project that installs Hardkopy and builds shows that
 - that a site's real host serves the site as preview does
-  - preview ([static-server.ts](../../internal/static-server.ts)) makes true
-    the list in
+  - what a host has to do is the list in
     [website-lifecycle.md](/website/doc/src/page/design/website-lifecycle/website-lifecycle.md) under
-    "Turning the output into a website", and the suite tests preview
-  - whether a real host makes the same list true is the site's own hosting,
+    "Turning the output into a website". Preview is Vite's server, and does all of
+    it except for the not-found page, which the suite only tests in dev
+  - whether a real host does the whole list is the site's own hosting,
     and is seen only on that host: every way the host differs from preview is
     a way the suite passes while production breaks
-  - compression differs a second way, in degree rather than in kind: the
-    CloudFront preset's eligibility rules are CloudFront's documented ones and
-    are tested, but the levels AWS compresses at are unpublished, so the
-    transferred sizes preview reports approximate that host instead of
-    reproducing it ([tooling/preview.ts](../../tooling/preview.ts))
 - that tsc finds the mistakes in a site's transform. `npm run typecheck` shows that,
   with [transform-types.tsx](../../test/transform-types.tsx)
 - that tsc fails a typo'd content import

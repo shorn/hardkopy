@@ -179,7 +179,7 @@ test("dev has the files in public/ when Vite doesn't", async () => {
   const server = await startDev(root);
   try {
     for (const [url, file, type] of [
-      ['/my%20logo.svg', 'my logo.svg', 'image/svg+xml'],
+      ['/logo.svg', 'logo.svg', 'image/svg+xml'],
       ['/photo.png?v=2', 'photo.png', 'image/png'],
     ] as const) {
       const res = await fetch(`${server.url}${url}`);

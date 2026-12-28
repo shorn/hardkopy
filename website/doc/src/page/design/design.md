@@ -151,7 +151,9 @@ the repo:
 
 ## Rough edges
 
-The price of shims over bespoke machinery, named rather than hidden:
+[Limitations](../intro/limitations.md) has the limits that somebody who uses Hardkopy
+runs into. The ones here are the price of shims over bespoke machinery, named rather
+than hidden:
 
 - island names are strings pinned by an idiom (`satisfies keyof`), fully
   caught only at prerender — not typed end to end
@@ -160,11 +162,6 @@ The price of shims over bespoke machinery, named rather than hidden:
   filesystem and the build rather than by tsc
 - the bootstrap ring's references are strings — corralled and fatal at
   first load, never eliminated
-- a freshly created `.md` shows an editor error until generate has run
-  (dev regenerates on save)
-- a site in a folder of its domain needs a build for each address it's
-  published at, because the build writes the folder into its URLs
-  ([Website lifecycle](./website-lifecycle/website-lifecycle.md))
 - ecosystem support is inherited, not permanent: every mechanism rides a
   named substrate feature (TS rootDirs, Vite's module loading, node
   type-stripping), and keeping broad IDE / linter / bundler

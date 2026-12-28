@@ -6,35 +6,20 @@
    ring a consumer-project's own scripts live in (design/rules.md).
 
    Run with:
-     node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase] [robots] */
+     node hardkopy/test/serve.ts <preview|dev> <root> <port> [canonicalBase] [robots] */
 import { dev } from '#hardkopy/tooling/dev.ts';
-import {
-  cloudfrontCompression,
-  noCompression,
-  preview,
-  type CompressionPolicy,
-} from '#hardkopy/tooling/preview.ts';
+import { preview } from '#hardkopy/tooling/preview.ts';
 
-/** A policy is a value, so the spawn boundary can only carry its name. */
-const presets: Record<string, CompressionPolicy> = {
-  none: noCompression,
-  cloudfront: cloudfrontCompression,
-};
-
-const [verb, root, port, compression = 'none', canonicalBase, robots] = process.argv.slice(2);
+const [verb, root, port, canonicalBase, robots] = process.argv.slice(2);
 if (root === undefined || port === undefined) {
   throw new Error(
-    'usage: node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase] [robots]',
+    'usage: node hardkopy/test/serve.ts <preview|dev> <root> <port> [canonicalBase] [robots]',
   );
 }
 const address = canonicalBase === undefined ? {} : { canonicalBase };
 
 if (verb === 'preview') {
-  const policy = presets[compression];
-  if (policy === undefined) {
-    throw new Error(`unknown compression preset: ${compression} (expected none or cloudfront)`);
-  }
-  preview({ root, port: Number(port), compression: policy, ...address });
+  await preview({ root, port: Number(port), ...address });
 } else if (verb === 'dev') {
   await dev({
     root,

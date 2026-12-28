@@ -186,7 +186,7 @@ test('an image both committed and in the store fails the build, naming both', as
 test('previewing an unbuilt site fails, naming the build command', async () => {
   const root = await workingCopy('minimal');
 
-  expect(() => preview({ root })).toThrow(
+  await expect(preview({ root })).rejects.toThrow(
     /\[preview] no built site at .*out.site — run `npm run build` first/,
   );
 });
@@ -628,15 +628,38 @@ test('an image can be imported from the last good site', async () => {
 test('a page and a stylesheet can use a file from public/', async () => {
   const siteDir = join(await buildFixture('public-file'), 'out', 'site');
   const html = await readFile(join(siteDir, 'index.html'), 'utf8');
-  expect(html).toContain('<a href="/my%20logo.svg">');
-  await access(join(siteDir, 'my logo.svg'));
+  expect(html).toContain('<a href="/logo.svg">');
   expect(html).toContain('<img alt="logo" src="/logo.svg">');
-  expect(html).toContain('<img alt="my logo" src="/my%20logo.svg">');
   expect(html).toContain('<img alt="photo" src="/photo.png">');
 
   const css = (await readdir(join(siteDir, 'assets'))).find((name) => name.endsWith('.css'));
   expect(await readFile(join(siteDir, 'assets', css!), 'utf8')).toContain('url(/logo.svg)');
   await access(join(siteDir, 'logo.svg'));
+});
+
+/* Not every server finds a file whose address needs an escape. An image can be called
+   anything, because its published name is Hardkopy's own. */
+test('an imported image is published under a name that an address can have', async () => {
+  const root = await buildFixture('addresses');
+  expect(await readdir(join(root, 'out', 'site', 'assets', 'image'))).toContainEqual(
+    expect.stringMatching(/^100-1-\(new\)-[0-9a-f]{8}\.svg$/),
+  );
+});
+
+test('a file in public/ with a name that an address cannot have fails the build', async () => {
+  const root = await workingCopy('minimal');
+  await mkdir(join(root, 'public', 'old docs'), { recursive: true });
+  for (const name of ['invoice #12.pdf', '100%.txt', join('old docs', 'plan.txt')]) {
+    await writeFile(join(root, 'public', name), 'x', 'utf8');
+  }
+  await expect(buildSite(root)).rejects.toThrow(
+    [
+      '— rename:',
+      'public/100%.txt to public/100-.txt',
+      'public/invoice #12.pdf to public/invoice-12.pdf',
+      'public/old docs/plan.txt to public/old-docs/plan.txt',
+    ].join('\n  '),
+  );
 });
 
 /* Links in public/ are made here, on a copy, because git on Windows checks a

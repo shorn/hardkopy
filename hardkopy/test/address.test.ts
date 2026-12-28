@@ -162,7 +162,8 @@ test('a file that is imported and not published is refused, saying what to do', 
     `/: /src/photo.webp in the src of <img> ${inPublic('photo.webp', '/photo.webp')}`,
     `/: /src/dot.png in the src of <img> ${inPublic('dot.png', '/dot.png')}`,
     expect.stringMatching(/^\/: file:\/\/\/\S+\/src\/photo\.webp in the src of <img> is a file on this computer/),
-    `/: link /src/my%20notes.pdf ${inPublic('my notes.pdf', '/my%20notes.pdf')}`,
+    `/: link /src/my%20notes.pdf is where src/my notes.pdf is in the project, and it isn't published there — ` +
+      'put it in public/, where public/my-notes.pdf is /my-notes.pdf. An import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url',
   ]);
 });
 
@@ -187,10 +188,10 @@ test('a link in markdown follows the same rule, and a message names its file', a
   const source = await readFile(sitemap, 'utf8');
   await writeFile(sitemap, source.replace('export default {', "export default {\n  externalUrls: { api: '/api/contact' },"), 'utf8');
   await mkdir(join(root, 'public'), { recursive: true });
-  await writeFile(join(root, 'public', 'my file.txt'), 'x', 'utf8');
+  await writeFile(join(root, 'public', 'café.txt'), 'x', 'utf8');
   const prose = join(root, 'src', 'one', 'prose.md');
 
-  await writeFile(prose, '[a](/api/contact) [b](/my%20file.txt) [c](</my file.txt>) [d](/two?x=1#details)\n', 'utf8');
+  await writeFile(prose, '[a](/api/contact) [b](/caf%C3%A9.txt) [c](/café.txt) [d](/two?x=1#details)\n', 'utf8');
   await buildSite(root);
 
   await writeFile(prose, '[a](/assets/nope.js) [b](/absent) [c](/two#nope) [d](../two/index.tsx#nope) [e](#absent) [f](https:/x.com) [g](./nope.md) [h](../two)\n', 'utf8');

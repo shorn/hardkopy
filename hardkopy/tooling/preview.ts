@@ -1,55 +1,11 @@
-/* Serves the built site from its files: a static file server, no build, no
+/* Serves the built site from its files, with Vite's own preview server: no build, no
    rendering. That is the point — it is the only way to look at the artifact
    itself rather than at something reproducing it. A local tool only, never a
-   way to host a site.
-   The server is internal/static-server.ts, and the compression policy shape
-   is declared there with the mechanism that reads it. */
+   way to host a site. */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { preview as vitePreview } from 'vite';
 import { prefixOf } from '#hardkopy/internal/address.ts';
-import { startStaticServer, type CompressionPolicy } from '#hardkopy/internal/static-server.ts';
-
-export type {
-  CompressionPolicy,
-  EncodingChoice,
-  Encoding,
-} from '#hardkopy/internal/static-server.ts';
-
-/** Every body unchanged. What the test suite pins: inheriting a policy with a
-    size threshold would make transport behaviour a function of fixture byte
-    count (doc/code/testability-guide.md). */
-export const noCompression: CompressionPolicy = {
-  encodings: [],
-  minBytes: 0,
-  maxBytes: 0,
-  types: [],
-};
-
-/** CloudFront's automatic compression as documented (aws docs, read 2026-07):
-    brotli where the viewer takes it, a 1KB–10MB body band, and a content-type
-    list that leaves out the already-compressed formats.
-
-    The quality figures are the one guess. AWS does not publish the levels its
-    edge compresses at, and node's brotli default (11) would report sizes
-    smaller than production — the flattering direction, and the worst one for a
-    tool whose value is that its numbers are honest. Preview approximates the
-    transferred size; it does not promise the byte count. */
-export const cloudfrontCompression: CompressionPolicy = {
-  encodings: [
-    { encoding: 'br', quality: 5 },
-    { encoding: 'gzip', quality: 6 },
-  ],
-  minBytes: 1_000,
-  maxBytes: 10_000_000,
-  types: [
-    'text/html',
-    'text/css',
-    'text/javascript',
-    'application/json',
-    'application/xml',
-    'image/svg+xml',
-  ],
-};
 
 export interface PreviewOptions {
   /** Absolute path of the consumer-project's root — the built site lives under it
@@ -61,25 +17,26 @@ export interface PreviewOptions {
   canonicalBase?: string;
   /** Preview port; 4173 when omitted. */
   port?: number;
-  /** How bodies reach the browser; `cloudfrontCompression` when omitted, so
-      what the Network panel reports is what a reader downloads. Override by
-      spreading a preset: `{ ...cloudfrontCompression, minBytes: 0 }`. */
-  compression?: CompressionPolicy;
 }
 
-export function preview({
-  root,
-  canonicalBase,
-  port = 4173,
-  compression = cloudfrontCompression,
-}: PreviewOptions): void {
+export async function preview({ root, canonicalBase, port = 4173 }: PreviewOptions): Promise<void> {
   const siteDir = resolve(root, 'out', 'site');
-  /* Checked here because the server cannot: its only filesystem access is a
-     per-request read whose failure is a 404, so an unbuilt site and a missing
-     page are the same answer — printed under a startup line claiming to serve
-     one. */
+  // Vite only checks this for its own command line (vite 8.0.16). Without the check, an
+  // unbuilt site is a server that has no pages.
   if (!existsSync(siteDir)) {
     throw new Error(`[preview] no built site at ${siteDir} — run \`npm run build\` first`);
   }
-  startStaticServer(siteDir, resolve(root, 'public'), port, compression, prefixOf(canonicalBase));
+  const server = await vitePreview({
+    root,
+    // The site is finished, so nothing in the site's vite.config applies to it.
+    configFile: false,
+    base: `${prefixOf(canonicalBase)}/`,
+    // Finds help.html for /help. Vite's default also answers a missing page with the home page.
+    appType: 'mpa',
+    build: { outDir: siteDir },
+    // Loopback only, because nothing in preview is hardened. Without strictPort, Vite
+    // takes the next free port when something else is on this one.
+    preview: { host: '127.0.0.1', port, strictPort: true },
+  });
+  server.printUrls();
 }

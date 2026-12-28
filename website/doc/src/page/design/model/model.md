@@ -21,8 +21,8 @@ premises the model builds on:
   take bespoke machinery
 - one naming axis, everywhere: build-time-in-node vs runtime-in-browser
   - no user-surface name says client or server — the artifact needs no
-    server; internals honestly name the local servers that dev and preview
-    run
+    server; internals honestly name the local server that dev
+    runs
   - the unmarked noun names the shipped thing (an island, a page, a bundle);
     build-time helpers carry the qualifier when both sides exist
 - one name per concept; a concept that needs two names is two concepts
@@ -78,7 +78,7 @@ hardkopy/
                  nearest, host, entries, compile-bundles, prerender, render-slot,
                  page-tree, transform, write-site, account, check, check-address, check-feed,
                  check-stylesheet, check-id, check-island, md-ast, md-transform,
-                 image-modules, content-type, sidecar, stage, dev-server, static-server
+                 image-modules, content-type, sidecar, stage, dev-server
 ```
 
 ## Terminology

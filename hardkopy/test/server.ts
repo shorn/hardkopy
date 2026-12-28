@@ -33,22 +33,11 @@ export interface FixtureServer {
   stop: () => Promise<void>;
 }
 
-/** The built site, served by preview. The preset is named
-    rather than inherited: the suite runs uncompressed so a fixture growing past
-    a size threshold cannot change what the transport does, and the one test
-    that is about compression asks for the real policy
-    (doc/code/testability-guide.md).
+/** The built site, served by preview.
     A site with a prefix needs its canonicalBase, here and in startDev. The url
     that comes back is the server's root, without the prefix. */
-export const startPreview = (
-  root: string,
-  compression: 'none' | 'cloudfront' = 'none',
-  canonicalBase?: string,
-): Promise<FixtureServer> =>
-  start('preview', root, PREVIEW_PORT, [PREVIEW_PORT], [
-    compression,
-    ...(canonicalBase === undefined ? [] : [canonicalBase]),
-  ]);
+export const startPreview = (root: string, canonicalBase?: string): Promise<FixtureServer> =>
+  start('preview', root, PREVIEW_PORT, [PREVIEW_PORT], canonicalBase === undefined ? [] : [canonicalBase]);
 
 /** The dev server, rendering per request out of the same host build uses. */
 export const startDev = (
@@ -61,8 +50,7 @@ export const startDev = (
     root,
     DEV_PORT,
     [DEV_PORT, HMR_PORT],
-    // dev has no compression, but the address comes after it in serve.ts's argv
-    canonicalBase === undefined ? [] : ['none', canonicalBase, ...(robots === undefined ? [] : [robots])],
+    canonicalBase === undefined ? [] : [canonicalBase, ...(robots === undefined ? [] : [robots])],
   );
 
 async function start(

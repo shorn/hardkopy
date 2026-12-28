@@ -35,14 +35,15 @@ import { createHash } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { normalizePath, type Plugin } from 'vite';
-import { writeAddress } from '#hardkopy/internal/address.ts';
+import { cleanName } from '#hardkopy/internal/address.ts';
 import { contentTypeOf, isImage } from '#hardkopy/internal/content-type.ts';
 
 /** The image's path inside the site (internal/address.ts) → normalizePath'd
     absolute source path. Filled by load() in whichever instance meets the
     module. One per run, created where both instances are reachable
     (tooling/build.ts, internal/dev-server.ts). Two images with the same name and
-    contents have one path, and are one image. */
+    contents have one path, and are one image. The source file can have any name, and
+    the path has a clean one (cleanName). */
 export type ImageCollection = Map<string, string>;
 
 export const IMAGE_URL_PREFIX = '/assets/image/';
@@ -113,13 +114,13 @@ export function imageModulesPlugin(
     },
     async load(id) {
       if (id.includes('?') || !isImage(id)) return null;
-      if (await isInPublic(id)) return imageModule(prefix + writeAddress(id));
+      if (await isInPublic(id)) return imageModule(prefix + id);
       const ext = extname(id);
       const bytes = await readFile(id);
       const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
-      const path = `${IMAGE_URL_PREFIX}${basename(id, ext)}-${hash}${ext}`;
+      const path = `${IMAGE_URL_PREFIX}${cleanName(basename(id, ext))}-${hash}${ext}`;
       collection.set(path, normalizePath(id));
-      const url = `${prefix}${writeAddress(path)}`;
+      const url = `${prefix}${path}`;
       const value =
         bytes.length <= inlineLimit ? `data:${contentTypeOf(id)};base64,${bytes.toString('base64')}` : url;
       return imageModule(value, url);

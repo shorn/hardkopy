@@ -57,8 +57,6 @@ not content authors", and is "glue between proven tools, not a new law".
     body
   - the reader's test: can they answer "why did it do that?" from the value
     alone, without opening the code that consumes it
-  - model: `CompressionPolicy` (`tooling/preview.ts`), which says what gets
-    compressed, and how
   - a value is also what a test can aim: it names the exact condition to
     exercise, where a flag can only be on or off
     ([testability-guide.md](./testability-guide.md) on fixtures reaching the

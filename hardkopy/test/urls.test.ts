@@ -1,7 +1,7 @@
-/* A URL the site has is answered, and a file name is not a URL: how a URL maps
-   to a file in the output, seen from the two servers that answer URLs locally
-   — preview over the built files, dev over the model of the site. Artifact and dev
-   families (doc/code/testing.md), driven with fetch because every claim here
+/* A URL the site has is answered, and one it doesn't have is a 404, from the two
+   servers that answer URLs locally — preview over the built files, dev over the model
+   of the site. Preview is Vite's own server and only knows the files, so it also has a
+   page at its file's name, and answers a miss with nothing. Artifact and dev families (doc/code/testing.md), driven with fetch because every claim here
    is a status and a body.
 
    Nothing is edited, so the committed fixture is driven in place. The two
@@ -39,47 +39,49 @@ test('a page answers at its URL, a dot in it included', async () => {
   expect(page).toContain('urls version 1.26');
 });
 
-test("a page's file name is not a URL", async () => {
+test("a page's file name is not a URL in dev", async () => {
+  for (const path of ['/index.html', '/guide.html', '/guide/part.html', '/version-1.26.html']) {
+    expect((await fetch(`${dev.url}${path}`)).status, path).toBe(404);
+  }
+});
+
+/* Somebody else may have asked for the name of a file in public/, such as Google to
+   prove who owns the site, so a .html one isn't treated as a page. */
+test('a .html file from public/ is at its own name, and in dev at no other', async () => {
   for (const server of [preview, dev]) {
-    for (const path of ['/index.html', '/guide.html', '/guide/part.html', '/version-1.26.html']) {
+    const res = await fetch(`${server.url}/google123.html`);
+    expect(res.status, server.url).toBe(200);
+    expect(await res.text(), server.url).toContain('google-site-verification');
+  }
+  expect((await fetch(`${dev.url}/google123`)).status).toBe(404);
+});
+
+/* The browser asks for exactly this if a link has a % that isn't escaped, and the
+   build refuses such a link. */
+test('a URL with a broken escape is a 404', async () => {
+  for (const server of [preview, dev]) {
+    expect((await fetch(`${server.url}/50%off`)).status, server.url).toBe(404);
+  }
+  expect(await (await fetch(`${dev.url}/50%off`)).text()).toContain('urls not found');
+});
+
+test('a URL the site does not have is a 404', async () => {
+  for (const server of [preview, dev]) {
+    for (const path of ['/no-such-page', '/guide/']) {
       const url = `${server.url}${path}`;
       expect((await fetch(url)).status, url).toBe(404);
     }
   }
 });
 
-/* Somebody else may have asked for the name of a file in public/, such as Google to
-   prove who owns the site, so a .html one isn't treated as a page. */
-test('a .html file from public/ is at its own name, and at no other', async () => {
-  for (const server of [preview, dev]) {
-    const res = await fetch(`${server.url}/google123.html`);
-    expect(res.status, server.url).toBe(200);
-    expect(await res.text(), server.url).toContain('google-site-verification');
-    expect((await fetch(`${server.url}/google123`)).status, server.url).toBe(404);
-  }
-});
-
-/* The browser asks for exactly this if a link has a % that isn't escaped, and the
-   build refuses such a link. */
-test('a URL with a broken escape returns the notFound page', async () => {
-  for (const server of [preview, dev]) {
-    const res = await fetch(`${server.url}/50%off`);
-    expect(res.status, server.url).toBe(404);
-    expect(await res.text(), server.url).toContain('urls not found');
-  }
-});
-
 /* /index and /404 are the two names a file-to-URL rule would otherwise
    invent: index.html is the page at /, and 404.html is no page at all. A
    trailing slash names nothing either. */
-test('a URL the site does not have returns the notFound page at 404', async () => {
-  for (const server of [preview, dev]) {
-    for (const path of ['/no-such-page', '/index', '/404', '/guide/']) {
-      const url = `${server.url}${path}`;
-      const res = await fetch(url);
-      expect(res.status, url).toBe(404);
-      expect(res.headers.get('content-type'), url).toBe('text/html; charset=utf-8');
-      expect(await res.text(), url).toContain('urls not found');
-    }
+test('dev returns the notFound page at 404 for a URL the site does not have', async () => {
+  for (const path of ['/no-such-page', '/index', '/404', '/guide/']) {
+    const res = await fetch(`${dev.url}${path}`);
+    expect(res.status, path).toBe(404);
+    expect(res.headers.get('content-type'), path).toBe('text/html; charset=utf-8');
+    expect(await res.text(), path).toContain('urls not found');
   }
 });

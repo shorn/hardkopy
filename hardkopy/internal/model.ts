@@ -52,7 +52,7 @@ export interface Published {
   /** What it is, as an error names it, such as 'public/logo.svg'. */
   name: string;
   /** Where a browser finds it: a path inside the site, without the escapes that
-      a URL can have in it, so '/my logo.svg' and not '/my%20logo.svg'. */
+      a URL can have in it, so '/café' and not '/caf%C3%A9'. */
   address: string | undefined;
   /** Its file, as a path in out/site/. The page /pricing has the file
       pricing.html. */

@@ -202,6 +202,7 @@ makes the same case, for teams where everybody's LLMs work on the same code.
   releases: npm installs it straight from GitHub, and your lock file keeps you
   on the same commit until you update. The license is MIT, and there's no
   promise of support.
+- Something on the list of [limitations](./limitations.md) is a problem for you.
 
 ## Try it
 

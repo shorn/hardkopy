@@ -39,8 +39,8 @@ policies, presets — is
   - `build.ts` — `build(options)`, with `BuildOptions`
   - `dev.ts` — `dev(options)`, with `DevOptions`
   - `prepare.ts` — `prepare(options)`: stage cached assets, write sidecars
-  - `preview.ts` — serve a built site locally from its files, compressing by
-    a policy; `PreviewOptions` and the `CompressionPolicy` presets
+  - `preview.ts` — `preview(options)`, with `PreviewOptions`: serve a built site
+    locally from its files, with Vite's own preview server
   - `markdown-plugin.ts` — `markdownPlugin({ vocabulary })` for vite.config
 - `browser/` — the sliver that ships
   - `activate.ts` — `activate` plus the `Activate` and `Islands` types; the
@@ -93,7 +93,7 @@ Named for the phase they implement:
   modules, filling the per-run collection that the model takes them from),
   `content-type` (what each kind of file is sent as, and which kinds are images),
   and `sidecar` (the kind table and the one generator over it)
-- local servers — `dev-server`, `static-server`
+- the dev server — `dev-server`
 
 ## What a build does
 

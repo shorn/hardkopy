@@ -10,10 +10,7 @@
    - a path inside the site, such as /help or /assets/bundle.css. A route is one,
      and so is the place of a file in out/site/
    - a path on the domain, such as /hardkopy/help. This is what a browser asks
-     for, so every URL that the build writes is one
-
-   Must not import vite, because preview imports this file and has no other use
-   for vite. */
+     for, so every URL that the build writes is one */
 
 /** An address that a site is published at, such as 'https://shorn.github.io/hardkopy'.
     `where` is where the site says it, for the error. */
@@ -46,8 +43,7 @@ export const withoutPrefix = (path: string, prefix: string): string | undefined 
     escapes of a URL (readAddress). A dot is an ordinary character, never the start of a
     file extension. `at` says whose path it is. */
 export function refuseBadPath(path: string, at: string): void {
-  const parts = (decode(path) ?? path).split('/').filter((part) => !['', '.', '..'].includes(part));
-  const right = `/${parts.map((part) => part.replace(/[\s?#%]+/g, '-')).join('/')}`;
+  const right = cleanPath(path);
   if (path === right) return;
   throw new Error(
     `${at}: ${path} can't be an address of the site — write ${right}. It has to start with '/', and can't ` +
@@ -55,10 +51,22 @@ export function refuseBadPath(path: string, at: string): void {
   );
 }
 
+/** The nearest path that can be an address of the site, which is the path itself if it
+    already can. */
+export function cleanPath(path: string): string {
+  const parts = (decode(path) ?? path).split('/').filter((part) => !['', '.', '..'].includes(part));
+  return `/${parts.map(cleanName).join('/')}`;
+}
+
+/** A name with a '-' for what can't be in an address of the site: spaces, and ?, # and %.
+    A URL can only have those as escapes, and not every server finds a file by its escaped
+    name. Vite's preview doesn't for a # (vite 8.0.16). */
+export const cleanName = (name: string): string => name.replace(/[\s?#%]+/g, '-');
+
 /** The address that a path in a URL leads to: without its query and fragment, and
-    without escapes, as a server reads it. '/my%20logo.svg?v=2' leads to
-    '/my logo.svg'. Undefined for a path with a broken escape, such as '/100%.svg',
-    because a server answers that with an error. */
+    without escapes, as a server reads it. A browser asks for '/café?v=2' as
+    '/caf%C3%A9?v=2', and that leads to '/café'. Undefined for a path with a broken
+    escape, such as '/100%.svg', because a server answers that with an error. */
 export const readAddress = (path: string): string | undefined => decode(path.split(/[?#]/)[0] ?? '');
 
 /** A part of a URL without its escapes, or undefined if one of them is broken. */
@@ -70,11 +78,6 @@ export function decode(text: string): string | undefined {
   }
 }
 
-/** The path in a URL that leads to an address, so the other way around. Only what a
-    browser would read as something else is escaped. */
-export const writeAddress = (address: string): string =>
-  address.replace(/[%?#\s]/g, encodeURIComponent);
-
 /** The rest of a refusal that starts with a path outside the site: what is
     wrong with the path, and what to write instead. */
 export function outsideSite(path: string, prefix: string): string {
@@ -84,9 +87,9 @@ export function outsideSite(path: string, prefix: string): string {
 
 /** The full address of something on the site. `siteUrl` is where the site is. */
 export const fullUrl = (address: string, siteUrl: URL): URL =>
-  new URL(prefixOfUrl(siteUrl) + writeAddress(address), siteUrl);
+  new URL(prefixOfUrl(siteUrl) + address, siteUrl);
 
-/** What dev and preview answer for a path outside the site. The published site
+/** What dev answers for a path outside the site. The published site
     can't answer it either, because that part of the domain isn't the site's.
     So a page with a wrong URL breaks locally too, where the author sees it. */
 export const outsideSiteHtml = (prefix: string): string =>

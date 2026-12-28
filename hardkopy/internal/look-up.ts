@@ -8,12 +8,12 @@
 import { existsSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import {
+  cleanName,
   fullUrl,
   outsideSite,
   prefixOfUrl,
   readAddress,
   withoutPrefix,
-  writeAddress,
 } from '#hardkopy/internal/address.ts';
 import { imageExtensions } from '#hardkopy/internal/content-type.ts';
 import { IMAGE_URL_PREFIX } from '#hardkopy/internal/image-modules.ts';
@@ -173,11 +173,11 @@ function nothingAt(site: Site, path: string, written: string): Found {
   // A page is rendered by Vite's dev server, in a build too (internal/host.ts), and an
   // import there gives a file the address that it has on that server: its path.
   if (extname(address) !== '' && existsSync(join(root, address))) {
-    const name = basename(address);
+    const name = cleanName(basename(address));
     return {
       problem:
         `is where ${address.slice(1)} is in the project, and it isn't published there — put it in public/, ` +
-        `where public/${name} is ${prefix}/${writeAddress(name)}. An import only publishes an image ` +
+        `where public/${name} is ${prefix}/${name}. An import only publishes an image ` +
         `(${imageExtensions.join(', ')}), and not one with a query such as ?url`,
     };
   }

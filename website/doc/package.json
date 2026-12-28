@@ -1,4 +1,5 @@
 {
+  "//": "See package.json.md",
   "name": "hardkopy-website-doc",
   "version": "0.0.0",
   "private": true,
@@ -17,7 +18,8 @@
     "validate": "html-validate --preset=standard out/site",
     "dev": "npm run site:prepare && node script/dev.ts",
     "preview": "npm run build && node script/preview.ts",
-    "update-hardkopy": "npm update hardkopy --allow-git=all"
+    "update-hardkopy": "npm update hardkopy --allow-git=all",
+    "link-hardkopy": "npm run prepare --prefix ../.. && npm install --no-save ../.."
   },
   "devDependencies": {
     "@shikijs/rehype": "4.2.0",

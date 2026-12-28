@@ -56,7 +56,8 @@ whatever its content. This list is not settled.
   address, folder included, to `build`, `dev` and `preview` as `canonicalBase`.
   Write the address in `src/site.ts` and import it from the three scripts, so that
   it's in one place.
-- `dev` and `preview` serve the site under the prefix, and nothing outside it. So
+- `dev` and `preview` serve the site under the prefix, and nothing outside it, but
+  for `/` in `preview`, which goes to the home page. So
   a URL that would break on the published site breaks locally too.
 - The build puts the prefix on every URL that it writes itself. Those are the
   URLs of styles, scripts, fonts and images, the target of a redirect, and links
@@ -138,15 +139,15 @@ all of it, with no CloudFront function.
 
 ### Example: Hardkopy's preview
 
-- Preview does all of it in code, in one small server:
-  [static-server.ts](https://github.com/shorn/hardkopy/blob/main/hardkopy/internal/static-server.ts).
+- Preview is Vite's own preview server, which
+  [preview.ts](https://github.com/shorn/hardkopy/blob/main/hardkopy/tooling/preview.ts) starts.
+- It does the whole list except for the not-found page. Any other URL returns an empty
+  answer with status 404. The page is at `/404` in preview, and dev shows it for every
+  URL that the site doesn't have.
+- It also answers `/help.html`, as GitHub Pages does.
 
 ## Preview
 
-- Preview is Hardkopy's local server for the built site. It must make true
-  exactly the list above, no more and no less.
-- Reading what preview does shows a site's owner what mapping the output
-  onto their own host involves.
 - Preview is a quick local developer tool. It is not a way to host a
   website publicly, and Hardkopy does not support or patch it for that,
   security holes included.

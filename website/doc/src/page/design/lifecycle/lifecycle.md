@@ -118,10 +118,9 @@ and not a phase of the build:
     writes
   - an edit to anything that a bundle imports hot-updates the page or reloads it;
     errors render the overlay. A change in `public/` reloads the page too
-- preview — serve `out/site/` locally, answering each URL from the files by
-  the rule in [Output format](../output-format/output-format.md), compressed by the
-  policy it is given; the honest look at the artifact, which itself needs
-  nothing dynamic. A local tool only, never a way to host a site
+- preview — serve `out/site/` locally from the files, with Vite's own preview
+  server; the honest look at the artifact, which itself needs nothing dynamic. A
+  local tool only, never a way to host a site
   ([Website lifecycle](../website-lifecycle/website-lifecycle.md))
   - the npm script builds first. Preview is used rarely — a final pass, and
     often the way a change to Hardkopy itself gets confirmed against a real

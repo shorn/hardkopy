@@ -161,8 +161,9 @@ function watchForWrongUrls(page: Page, server: FixtureServer): string[] {
   return wrong;
 }
 
-/* preview and dev answer the same URLs in the same way, so each claim is made of
-   both. This fixture isn't edited, so it is driven in place. */
+/* preview and dev both answer the site's own URLs, so those claims are made of both.
+   Only dev has the notFound page, and says where the site is in Hardkopy's own words.
+   This fixture isn't edited, so it is driven in place. */
 for (const verb of ['preview', 'dev'] as const) {
   test.describe(`${verb}, on a site with a prefix`, () => {
     let root: string;
@@ -172,7 +173,7 @@ for (const verb of ['preview', 'dev'] as const) {
       root = await buildFixture('prefixed', { canonicalBase });
       server =
         verb === 'preview'
-          ? await startPreview(root, 'none', canonicalBase)
+          ? await startPreview(root, canonicalBase)
           : await startDev(root, canonicalBase);
     });
 
@@ -207,6 +208,22 @@ for (const verb of ['preview', 'dev'] as const) {
       expect(wrong).toEqual([]);
     });
 
+    test('serves the redirect that the build writes', async () => {
+      const served = await (await fetch(`${server.url}/docs/old-help`)).text();
+      expect(served).toBe(await readFile(join(root, 'out', 'site', 'old-help.html'), 'utf8'));
+    });
+
+    /* A URL that lacks the prefix has to break here as it does when published.
+       The list has a page, a public/ file, a source module that dev serves, and
+       the prefix without its slash, which is not the home page's URL. */
+    test('answers nothing outside the prefix', async () => {
+      for (const path of ['/help', '/icon.svg', '/src/bundle.ts', '/docs', '/docsier/help']) {
+        expect((await fetch(`${server.url}${path}`)).status, path).toBe(404);
+      }
+    });
+
+    if (verb === 'preview') return;
+
     /* At any depth, because the page's own URLs can't depend on the one that
        missed. */
     test('returns the notFound page, working, for an unknown URL', async ({ page }) => {
@@ -221,20 +238,13 @@ for (const verb of ['preview', 'dev'] as const) {
       }
     });
 
-    /* A URL that lacks the prefix has to break here as it does when published.
-       The list has a page, a public/ file, a source module that dev serves, and
-       the prefix without its slash, which is not the home page's URL. */
-    test('answers nothing outside the prefix, and says where the site is', async () => {
-      for (const path of ['/', '/help', '/icon.svg', '/src/bundle.ts', '/docs', '/docsier/help']) {
+    /* Vite's preview sends '/' on to the site. */
+    test('says where the site is for a URL outside the prefix', async () => {
+      for (const path of ['/', '/help', '/docs']) {
         const res = await fetch(`${server.url}${path}`);
         expect(res.status, path).toBe(404);
         expect(await res.text(), path).toContain('The site is at <a href="/docs/">/docs/</a>');
       }
-    });
-
-    test('serves the redirect that the build writes', async () => {
-      const served = await (await fetch(`${server.url}/docs/old-help`)).text();
-      expect(served).toBe(await readFile(join(root, 'out', 'site', 'old-help.html'), 'utf8'));
     });
   });
 }

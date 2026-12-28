@@ -37,13 +37,9 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 
 ## Work to do
 
-- Replace our own preview server with the one that Vite has, and delete ours with its
-  compression settings. The author decided this on 2026-12-28.
-  - Those settings imitate CloudFront, which is only where kopi.cloud is deployed. Vite's
-    preview uses gzip, and that's a good enough idea of how big a page is.
-  - From reading Vite's source (8.0.16), and not from trying it: the output doesn't have to
-    change. Vite answers a missing page with an empty 404, and not with the site's
-    `404.html`. It also answers `/help.html`, which is fine.
+- Have the build run `tsc`, and stop if it finds an error. Today a site with a type error
+  builds, unless the site's own script runs `tsc` first. The doc site's doesn't.
+  - Not decided: where it runs. If Hardkopy's `build()` does it, no site can forget it.
 - [Hardkopy's todo](/hardkopy/doc/todo.md): code cleanup, missing unit tests, and
   features that are still to be decided.
   - [Islands are not type-checked](/hardkopy/doc/island-type-checking.md) is one of
@@ -66,6 +62,8 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 
 ## Known limits and gaps
 
+- [Limitations](/website/doc/src/page/intro/limitations.md) is the page of the doc site
+  that tells people what Hardkopy doesn't do, on purpose or not yet.
 - [Rough edges](/website/doc/src/page/design/design.md), at the end of the design
   overview: limits that were accepted on purpose.
 - [What the tests don't notice](https://github.com/shorn/hardkopy/blob/doc-for-people/doc/maintain/what-tests-miss.md)

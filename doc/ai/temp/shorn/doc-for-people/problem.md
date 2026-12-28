@@ -8,7 +8,8 @@ The abandoned branch `doc-for-people` found these.
 - None of the branch's fixes was merged.
 - The new [structure of the build](../build-structure/plan.md) fixes these, on the branch
   `build-structure`: 2, 6, 10, 11, 25, 26, 32, 34, 37, 38, 41, 44 and 45. A file that isn't
-  published (1 and 27) stops the build now, with what to do. Nobody has gone through the
+  published (1 and 27) stops the build now, with what to do.
+- `preview` is Vite's own server now, which fixes 12 and 53. Nobody has gone through the
   others since.
 - They were found and tested on the branch. Most haven't been tested again on
   main, so make a problem happen there before you work on it.

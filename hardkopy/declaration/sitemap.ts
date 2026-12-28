@@ -49,8 +49,8 @@ export interface Redirect {
 
 /** The page for a URL the site does not have — emitted as 404.html. Making
     an unknown URL return it, with status 404, is the site's hosting and not
-    Hardkopy's. Never linkable: it has no route, and no row in sitemap.xml;
-    dev and preview serve it for unknown paths. */
+    Hardkopy's. Never linkable: it has no route, and no row in sitemap.xml.
+    Dev serves it for unknown paths. Preview doesn't, and has it at /404. */
 export interface NotFoundPage<Metadata> {
   /** The module that the page is in, as on a Page. */
   src: ImportMeta;

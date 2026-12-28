@@ -5,7 +5,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { normalizePath } from 'vite';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { parseSiteUrl, prefixOfUrl } from '#hardkopy/internal/address.ts';
+import { cleanPath, parseSiteUrl, prefixOfUrl } from '#hardkopy/internal/address.ts';
 import { refuseClashes } from '#hardkopy/internal/clash.ts';
 import { documentsOf } from '#hardkopy/internal/document.ts';
 import type { ImageCollection } from '#hardkopy/internal/image-modules.ts';
@@ -40,9 +40,11 @@ export async function makeSite(parts: SiteParts): Promise<Site> {
   const siteUrl = canonicalBase === undefined ? undefined : addresses[0];
   const redirects = declaredRedirects(sitemap, pages, siteUrl);
   const notFound = declaredNotFound(sitemap, root, markdownIn);
+  const publicFiles = await filesIn(resolve(root, 'public'), 'public', (path) => `public/${path}`);
+  refuseBadNames(publicFiles);
   const files = [
     ...(compiled ?? []),
-    ...(await filesIn(resolve(root, 'public'), 'public', (path) => `public/${path}`)),
+    ...publicFiles,
     ...imageFiles(images, root),
     ...documentsOf(sitemap, pages, siteUrl, robots),
   ];
@@ -62,6 +64,19 @@ export async function makeSite(parts: SiteParts): Promise<Site> {
     source,
     hasCompiledFiles: compiled !== undefined,
   };
+}
+
+/** A file in public/ is published under its own name, so that has to be one that an address
+    can have. Hardkopy doesn't change it, because somebody else may have asked for it. */
+function refuseBadNames(files: readonly SiteFile[]): void {
+  const bad = files.filter(({ address }) => address !== cleanPath(address));
+  if (bad.length === 0) return;
+  throw new Error(
+    [
+      "a file in public/ is published under its own name, and an address can't have a space, or any of ?, # and % — rename:",
+      ...bad.map(({ name, address }) => `${name} to public${cleanPath(address)}`),
+    ].join('\n  '),
+  );
 }
 
 function addressesOf({ siteUrls = [] }: Sitemap<unknown>, canonicalBase: string | undefined): [URL, ...URL[]] {
