@@ -1,6 +1,5 @@
-/* Every page of the site, in the groups and the order that the menu lists them. A
-   new page needs a row in one of the groups, and nothing else registers it. */
-import type { PageFile } from 'hardkopy/declaration/routes-from-files';
+/* What's in the menu, in this order. A page doesn't have to be here: it's on the site
+   anyway, and the search finds it. */
 import type { Metadata } from '#src/metadata.ts';
 import * as home from '#src/page/index.tsx';
 import * as example from '#src/page/example/index.tsx';
@@ -22,13 +21,13 @@ import * as transform from '#src/page/design/transform/index.tsx';
 import * as vision from '#src/page/design/vision/index.tsx';
 import * as websiteLifecycle from '#src/page/design/website-lifecycle/index.tsx';
 
-export interface PageGroup {
-  /** The heading above the group in the menu. */
+export interface MenuGroup {
+  /** The heading above the group. */
   title: string;
-  pages: readonly PageFile<Metadata>[];
+  pages: readonly { src: ImportMeta; metadata: Metadata }[];
 }
 
-export const pageGroups: readonly PageGroup[] = [
+export const menuGroups: readonly MenuGroup[] = [
   { title: 'Introduction', pages: [home, what, why, limitations] },
   { title: 'Examples', pages: [example, enhancement, hydration] },
   {
@@ -49,5 +48,3 @@ export const pageGroups: readonly PageGroup[] = [
     ],
   },
 ];
-
-export const pageTable: readonly PageFile<Metadata>[] = pageGroups.flatMap(({ pages }) => pages);

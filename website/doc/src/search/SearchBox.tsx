@@ -1,12 +1,13 @@
-/* The search box in the menu. It finds a page by the words in its metadata.
+/* The search box above the menu. It finds any page of the site by the words in its
+   metadata.
 
-   It does nothing without JavaScript, so global.css hides it then. The links to every page are
-   below it anyway. */
+   It does nothing without JavaScript, so global.css hides it then. The menu is below it
+   anyway. */
 import { routeTo } from 'hardkopy/anywhere/route';
 import { islandStarter } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { PageScript } from 'hardkopy/build-library/page-script';
-import { pageTable } from '#src/page-table.ts';
+import { pages } from '#src/sitemap.tsx';
 import { setUpSearch } from './set-up-search.ts';
 
 export const SearchBox = () => (
@@ -24,8 +25,10 @@ export const SearchBox = () => (
   </div>
 );
 
+/** The sitemap imports the layout, and so this file. That's why `pages` can only be read in a
+    function: it isn't there yet while the files are loading. */
 const searchablePages = () =>
-  pageTable.map(({ src, metadata: { title, description, searchTerms = [] } }) => ({
+  pages.map(({ src, metadata: { title, description, searchTerms = [] } }) => ({
     address: routeTo(src),
     title,
     searchedText: [title, description, ...searchTerms].join(' '),

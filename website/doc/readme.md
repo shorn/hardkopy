@@ -26,10 +26,11 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
     change to Hardkopy can be tried on a real page that has them.
   - [src/page/design/](./src/page/design/) holds the design docs, which are the ones
     that the note at the top is about.
-- To add a page, put a `.tsx` file and a `.md` file for it under `src/page/`, and add
-  a row to its group in [src/page-table.ts](./src/page-table.ts). The page's address
-  comes from where its `.tsx` file is, because [src/sitemap.tsx](./src/sitemap.tsx)
-  calls `withRoutesFromFiles`.
+- To add a page, put a `.tsx` file and a `.md` file for it under `src/page/`. The
+  `.tsx` file is a page because it exports `src`, and its address comes from where it is.
+  [src/sitemap.tsx](./src/sitemap.tsx) does both, and Hardkopy wouldn't by itself.
+  - The page is published from then on, and the search finds it. If it should be in the
+    menu too, add it to [src/menu/menu-group.ts](./src/menu/menu-group.ts).
 - A link from one page to another names the other page's `.md` file, as in
   `[Why?](./why.md)`. The build then checks it, and it also works on GitHub.
 - A link to a file of this repo on GitHub has to lead to a file that's there.
