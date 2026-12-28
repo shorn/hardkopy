@@ -76,6 +76,14 @@ export const siteStarter = createIslandStarter(import.meta, {
 - `startedBy={siteStarter}` then makes `on="clicked"` valid, and completes it in the editor. That's why
   `startedBy` stays: without it, nothing could check `on`.
 
+The two React functions have other names, because `reactHydrates` reads like a yes/no question:
+
+```ts
+export const hydratePictureViewer = browserFunction(import.meta, hydrateWithReact(PictureViewer));
+```
+
+- `replaceWithReact` is the other one. It throws away the HTML in the island, and renders the component there.
+
 The site's `package.json` gets one more import, for `#public/*`.
 
 ## The problems in approach-prompt.md
@@ -268,5 +276,4 @@ Not tried, so only believed:
 4. Decided: markdown names a file in `public/` by its relative path.
 5. Decided: a site can choose separate type checks, in the three groups above, and the docs recommend them for
    functions that run in both.
-6. What should `reactHydrates` be called? I'd use `hydrateWithReact` and `replaceWithReact`, because
-   `reactHydrates` reads like a yes/no question.
+6. Decided: `reactHydrates` is called `hydrateWithReact`, and `reactReplaces` is called `replaceWithReact`.
