@@ -211,14 +211,15 @@ Three things turned up that whoever builds this has to know:
 Not tried, so only believed:
 
 - IDEA. tsserver completes the names, and Ctrl+click opens the picture if the generated file has a
-  source map. The branch `try-imports-in-idea` is for finding out about IDEA.
+  source map. The branch `try-imports-in-idea` is for finding out about IDEA, and the
+  author has put that off.
 - kopi.cloud, because its pictures are in a store that this session can't reach.
 - Browsers other than Chromium.
 
 ## Decisions for the author
 
-1. Does `bundle()` go completely, with stylesheets listed as above? I recommend it. The other choice is to keep
-   `bundle.ts` only for stylesheets, which is less to change and leaves a strange name.
+1. Decided: `bundle()` goes completely, even if that's more work. Pages and the site list their stylesheets, as
+   above.
 2. Should `<PageScript>` be able to download an island's script early, as in
    `<PageScript src={islandStarter} preload={[setUpMenu]} />`? I recommend it, because on a phone the links are
    visible until the menu's script has run. The site's code would say it, so nothing is hidden.
