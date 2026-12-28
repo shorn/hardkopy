@@ -50,6 +50,8 @@ editor.
 - A page imports its bundle, and the bundle imports the browser code. So a check of the page
   without the DOM's types also checks the browser code, and fails there on `document`. It
   fails the same way with `import type`.
+  - This is only so with one project. With TypeScript's project references, the page is checked against the
+    types of the browser code, and the check passes. [design.md](./design.md) has what was tried.
 - A check that starts from the bundle's file finds all of its browser code by itself, because
   tsc follows the imports.
 - If a package's `exports` has `null` for the `browser` condition, and the `tsconfig.json` has
