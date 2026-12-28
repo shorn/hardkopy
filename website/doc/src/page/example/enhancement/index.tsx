@@ -4,6 +4,7 @@
    The same picture viewer as on the page hydration/, done without a framework. */
 import { islandStarter } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
+import { PageScript } from 'hardkopy/build-library/page-script';
 import type { Metadata } from '#src/metadata.ts';
 import { pictures } from '#src/page/example/pictures.ts';
 import { showOneAtATime } from './show-one-at-a-time.ts';
@@ -24,5 +25,6 @@ export const body = () => (
         <img key={alt} src={address} alt={alt} width="160" height="140" />
       ))}
     </Island>
+    <PageScript src={islandStarter} />
   </>
 );

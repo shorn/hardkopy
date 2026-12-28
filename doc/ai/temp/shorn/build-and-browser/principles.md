@@ -54,8 +54,8 @@ author and an LLM on 2026-12-28.
      build may be better, because Hardkopy writes the whole message there. The editor doesn't show
      that one, so decide it case by case.
 8. Nothing happens by magic. If something happens on a page, the site's code says so, even if that
-   means saying a thing twice. For example, a script is on a page because the layout puts it there,
-   and not because the page happens to have an island.
+   means saying a thing twice. For example, a script is on a page because the site's code puts it
+   there, and not because Hardkopy adds it when it sees an island.
    - The explicit version comes first, because a shortcut can always be built on top of it. It
      doesn't work the other way round: nobody can get back what a shortcut hides.
    - Hardkopy can supply shortcuts too. A shortcut only uses the explicit pieces, which a site can
@@ -184,8 +184,7 @@ Roughly in the order that they happen:
     React. `reactHydrates` keeps the HTML, and the HTML has to match. `reactReplaces` would throw it
     away, and then nothing has to match.
   - `startedBy` is the script that calls the function, and `on` is one of the events that the script
-    knows. A site could write a script with events of its own. The layout puts the script on the
-    page.
+    knows. A site could write a script with events of its own.
   - `pageScriptStart` is when the page's script starts. It isn't called `onPageLoad` or
     `onDomReady`, because those say something else than what makes the code run.
   - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
@@ -194,14 +193,14 @@ Roughly in the order that they happen:
   to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
   other candidate. `pictures.ts`, in `website/doc/src/page/example/`, has both.
 - How a reader of the code sees which JavaScript a page loads. In the sketches, one rule answers it:
-  the layout loads the starter, and the starter downloads each island's file when the island's event
-  happens, and calls the function in it.
+  whatever puts an island on a page puts the starter there too, with `<PageScript>`. The starter
+  downloads each island's file when the island's event happens, and calls the function in it.
   - A function that goes to the browser is written as `browserFunction(import.meta, …)`. The
     `import.meta` says that this file is the one to download. React isn't an exception:
     `hydrate-picture-viewer.ts` has the function for the picture viewer.
   - The alternative was a list of scripts for each page, as `bundle.ts` is now. Then each island is
     named in two places, and the code for something far down a page is downloaded straight away.
-- What `pageScriptStart` should be called. The starter is the only script that the layout loads now, so
+- What `pageScriptStart` should be called. The starter is the only script that a page loads by itself now, so
   it's the start of that.
 - Whether something should list the files that a site has the build make, such as the index for the
   full search. In the sketch it's enough that a script imports the file, as it is for an image.
@@ -228,6 +227,12 @@ without their comments.
 
 ## What the sketch and the design both have to consider
 
+- A site without islands has no JavaScript at all. If one page of a site has an island, only that page
+  gets JavaScript. So the starter isn't something that every page has to have, and Hardkopy never adds
+  it by itself.
+  - The doc site has it on every page, because its menu and its search box are islands. The author is
+    fine with that there.
+  - If a page has an island and not its starter, the build stops.
 - A script sometimes needs something from the server later, and not when the page loads. A reader
   who never needs it doesn't download it.
   - It can be data, such as the index for a search of the full text. The sketch of the search box

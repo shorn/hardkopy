@@ -4,6 +4,7 @@
    The same picture viewer as on the page enhancement/, done with React. */
 import { islandStarter } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
+import { PageScript } from 'hardkopy/build-library/page-script';
 import type { Metadata } from '#src/metadata.ts';
 import { hydratePictureViewer } from './hydrate-picture-viewer.ts';
 import { PictureViewer } from './PictureViewer.tsx';
@@ -27,5 +28,6 @@ export const body = () => (
     >
       <PictureViewer startAt={0} />
     </Island>
+    <PageScript src={islandStarter} />
   </>
 );
