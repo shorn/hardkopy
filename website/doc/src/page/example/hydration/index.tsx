@@ -22,7 +22,7 @@ export const body = () => (
     <Island
       startedBy={islandStarter}
       on="scrolledIntoView"
-      run={reactHydrates(PictureViewer)}
+      runInBrowser={reactHydrates(PictureViewer)}
       props={{ startAt: 0 }}
     >
       <PictureViewer startAt={0} />

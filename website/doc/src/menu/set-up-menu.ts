@@ -2,11 +2,11 @@
    code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
 
    What the menu does in the reader's browser. Its HTML is in Menu.tsx. */
-import { runsInBrowser } from 'hardkopy/browser/runs-in-browser';
+import { browserFunction } from 'hardkopy/browser/browser-function';
 
 /** Adds the button that opens and closes the links. global.css only shows it on a small screen,
     and only hides the links there if the button is on the page. */
-export const setUpMenu = runsInBrowser((island) => {
+export const setUpMenu = browserFunction((island) => {
   const links = island.querySelector('.menu-links');
   if (!links) throw new Error('the menu needs an element with the class menu-links');
 

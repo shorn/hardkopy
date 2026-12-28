@@ -180,7 +180,7 @@ Roughly in the order that they happen:
 - What declaring an island looks like. In the sketches:
   - What's inside the tags of `<Island>` is ordinary TSX. The build renders it, and everybody gets
     it, also without JavaScript.
-  - `run` is what the browser does with it. That's a function, and nothing about it is specific to
+  - `runInBrowser` is what the browser does with it. That's a function, and nothing about it is specific to
     React. `reactHydrates` keeps the HTML, and the HTML has to match. `reactReplaces` would throw it
     away, and then nothing has to match.
   - `startedBy` is the script that calls the function, and `on` is one of the events that the script
@@ -198,6 +198,24 @@ Roughly in the order that they happen:
   the sketch says how.
 - Whether something should list the files that a site has the build make, such as the index for the
   full search. In the sketch it's enough that a script imports the file, as it is for an image.
+
+## What a cold reader made of the sketch
+
+On 2026-12-28, an LLM that had seen nothing else read the menu, the two example pages and the layout,
+without their comments.
+
+- It got these right: what works without JavaScript, what runs where, what starts each island, who
+  calls its function, and why the component is named twice for hydration. It said that knowing React
+  and islands already helped a lot.
+- It couldn't tell how a function gets from its file to the browser, or which pages download it. It
+  was less sure of that than of anything else.
+- It misread two names, which have been changed since. `run` seemed to run while the page renders, and
+  is `runInBrowser` now. `runsInBrowser(…)` seemed to be a yes/no question, and is
+  `browserFunction(…)` now.
+- These names are still open:
+  - `pageScriptStart` doesn't say which script is meant.
+  - `scrolledIntoView` doesn't say whether an island starts if it's on the screen already.
+  - `reactHydrates` reads like a statement or a yes/no question.
 
 ## What the sketch and the design both have to consider
 
@@ -238,7 +256,8 @@ Roughly in the order that they happen:
   Ctrl+click leads, what a rename changes, and what's underlined after a mistake.
 - For each mistake, ask what would stop the build as well.
 - List the mistakes that somebody is likely to make. For each, write the message that they should
-  get, and say which place gives it. For search, that could be a misspelt prop, a function without `runsInBrowser`, or
+  get, and say which place gives it. For search, that could be a misspelt prop, a function without
+  `browserFunction`, or
   `document` in the static half.
 - Write the section of the intro docs that would explain the code, and see how much of it has to
   say what the code does.

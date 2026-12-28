@@ -2,11 +2,11 @@
    code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
 
    What the reader's browser does with the pictures in index.tsx. */
-import { runsInBrowser } from 'hardkopy/browser/runs-in-browser';
+import { browserFunction } from 'hardkopy/browser/browser-function';
 
 /** Replaces the row of pictures with one picture, and a button that shows the next. It takes
     the pictures from the page, so it needs no props. */
-export const showOneAtATime = runsInBrowser((island) => {
+export const showOneAtATime = browserFunction((island) => {
   const pictures = [...island.querySelectorAll('img')];
   const button = document.createElement('button');
   button.type = 'button';

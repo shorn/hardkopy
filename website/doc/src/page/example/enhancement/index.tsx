@@ -19,7 +19,7 @@ export const body = () => (
   <>
     <h1>{metadata.title}</h1>
     <p>Without JavaScript, all of the pictures are here. With it, you see one at a time.</p>
-    <Island startedBy={islandStarter} on="pageScriptStart" run={showOneAtATime}>
+    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={showOneAtATime}>
       {pictures.map(({ address, alt }) => (
         <img key={alt} src={address} alt={alt} width="160" height="140" />
       ))}

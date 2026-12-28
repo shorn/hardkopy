@@ -16,7 +16,7 @@ export const Menu = ({ current }: { current: Metadata }) => (
   <nav aria-label="Pages">
     <div className="menu">
       <SearchBox />
-      <Island startedBy={islandStarter} on="pageScriptStart" run={setUpMenu}>
+      <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={setUpMenu}>
         <div className="menu-links">
           {pageGroups.map(({ title, pages }) => (
             <section key={title}>

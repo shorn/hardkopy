@@ -100,7 +100,7 @@ These are ideas, and none was tried.
 
 ## How the build finds the file of a function
 
-- `run={setUpSearch}` gives the build a function in memory, and it has to know which file the
+- `runInBrowser={setUpSearch}` gives the build a function in memory, and it has to know which file the
   function is in to make a script from it. A function doesn't say that.
 - Today `bundle.ts` answers it, with `bundle(import.meta, …)`. The browser finds the right function by
   the name of the island.

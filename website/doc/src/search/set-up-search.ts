@@ -2,13 +2,13 @@
    code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
 
    What the search box does in the reader's browser. Its HTML is in SearchBox.tsx. */
-import { runsInBrowser } from 'hardkopy/browser/runs-in-browser';
+import { browserFunction } from 'hardkopy/browser/browser-function';
 import { fullSearchIndex } from './full-search-index.ts';
 import type { SearchablePage } from './searchable-page.ts';
 
 /** Lists the pages that match, each time the reader types something. The button downloads the
     full text of every page, and the search uses that from then on. */
-export const setUpSearch = runsInBrowser<{ pages: readonly SearchablePage[] }>(
+export const setUpSearch = browserFunction<{ pages: readonly SearchablePage[] }>(
   (island, { pages }) => {
     const input = island.querySelector('input');
     const fullTextButton = island.querySelector('button');

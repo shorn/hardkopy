@@ -14,7 +14,7 @@ export const SearchBox = () => (
   <Island
     startedBy={islandStarter}
     on="pageScriptStart"
-    run={setUpSearch}
+    runInBrowser={setUpSearch}
     props={{ pages: searchablePages() }}
   >
     <input type="search" placeholder="Search" aria-label="Search the pages" />

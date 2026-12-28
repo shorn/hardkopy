@@ -17,7 +17,7 @@ export function HydratedIsland<Props extends object>({ on, component: Component,
   props: Props;
 }) {
   return (
-    <Island startedBy={islandStarter} on={on} run={reactHydrates(Component)} props={props}>
+    <Island startedBy={islandStarter} on={on} runInBrowser={reactHydrates(Component)} props={props}>
       <Component {...props} />
     </Island>
   );
