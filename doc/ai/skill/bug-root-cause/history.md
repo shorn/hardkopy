@@ -1,4 +1,17 @@
-# history of the bug-review skill
+# history of the bug-root-cause skill
+
+## 2026-12-28: renamed, and it covers every known bug
+
+Nobody has used this version either.
+
+- The skill was called `bug-review`, which sounds like a review of all the known
+  bugs. Nothing did that yet, so `backlog-triage` was written for it, and this skill
+  got a name that says what it does.
+- It used to read one `bug.md`. The author wanted it to look at all the bugs, to see
+  if any are related. One bug, two bundles in one file, was in two lists at the time.
+- The author said that it doesn't need to care about categories or priorities. So it
+  only takes the finding and checking from `backlog-triage`, and it no longer sorts
+  the causes by how serious they are, or names the bugs that can wait.
 
 ## 2026-12-27: first version, a sketch
 
