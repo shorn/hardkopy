@@ -134,8 +134,8 @@ needs some, you can give it a bit of simple vanilla JavaScript, or opt in to an
 entire framework. Each page loads only what you gave it, so you can have React on
 one page, Vue on another, and nothing at all on the rest.
 
-The build doesn't look for type errors, such as a missing title. You run `tsc`
-for those, as usual.
+The build runs `tsc` first, so it also stops at a type error, such as a missing
+title.
 
 You could do that much yourself, with React's `renderToStaticMarkup` and a loop.
 That's what Hardkopy does, too. What takes longer is everything you'd want after
@@ -165,8 +165,8 @@ covers what a host has to do with them.
 
 ## Tip: put your checks in the build
 
-The build script is yours, so you can add any check you can think of: `tsc`, lint
-rules, spelling, problems in the HTML. If one fails, the build stops.
+The build script is yours, so you can add any check you can think of: lint rules,
+spelling, problems in the HTML. If one fails, the build stops.
 
 That's the only way to guarantee anything, whoever makes the changes. You could
 have a QA team check every change, or an LLM, but both cost time and money.

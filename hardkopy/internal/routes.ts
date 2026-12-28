@@ -49,7 +49,7 @@ export function declaredPages(
   markdownIn: (src: string) => readonly string[],
 ): SitePage[] {
   return pages.map((declared, i) => {
-    // tsc finds a missing route first, but a build doesn't run tsc.
+    // In a build tsc finds a missing route first, but dev doesn't run tsc.
     const route: string | undefined = declared.route;
     const src = srcToRootRel(declared.src, root, `page ${route ?? `#${i}`}`);
     if (route === undefined) {

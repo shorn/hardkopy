@@ -78,6 +78,14 @@ Built, and run by `npm test`.
 
 ## Fixtures
 
+- a test builds a fixture without the first step of `build()`, in which the site's own tsc
+  checks it. It calls [build-site.ts](../../internal/build-site.ts), which has every
+  other step
+  - because: a fixture has no `tsconfig.json`, and some have a type error on purpose, to
+    show what the rest of the build does with it
+  - because: that step takes about a second, and the suite builds hundreds of times
+  - [check-types.test.ts](../../test/check-types.test.ts) runs the whole of `build()`. It's
+    the only one that would notice if `build()` did anything else wrong around that step
 - a fixture stands in for a consumer-project: its own `src/`, compiled by calling
   `prepare()` then `build()` — the real verbs, never a test-only path
 - named for the site, not for the family driving it, since two families can

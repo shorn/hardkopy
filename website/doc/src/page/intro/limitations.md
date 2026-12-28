@@ -63,7 +63,9 @@ that's a good reason to use something else. The end of
 
 ## Working on a site
 
-- The build doesn't run `tsc`. Run it yourself, or in your build script.
+- The build runs `tsc` and stops at a type error, and you can't turn that off. It only
+  checks the files that your `tsconfig.json` includes. The dev server doesn't check
+  types, so watch your editor for those.
 - A new `.md` file is an error in your editor until its types are generated. The dev
   server does that when you save the file, and so does your prepare script.
 - If you run two dev servers at once, only the first one refreshes its pages.

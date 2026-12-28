@@ -23,10 +23,15 @@ generate:
 2. generate — write sidecars (`.d.md.ts`, `.d.css.ts`) into `out/sidecar/`,
    per file, never wildcard, so every content import typechecks
 3. check — tsc + eslint over the whole program
-   - ecosystem tools wired directly as an npm script; no Hardkopy file
-     exists for it, by design
-   - optional day-to-day (the IDE checks continuously), mandatory in the
-     deployment workflow
+   - `build()` runs tsc itself, before it compiles anything, and stops if tsc finds a
+     mistake. It uses the `typescript` and the `tsconfig.json` of the consumer-project,
+     so it finds what the IDE does, and refuses a consumer-project that lacks either
+     - because: Vite compiles TypeScript without checking it, so a site with a type
+       error would be published. A script that a consumer-project writes itself can
+       leave the check out, and nothing says so
+     - tsc only checks the files that `tsconfig.json` includes
+   - dev doesn't run tsc, because the IDE checks continuously
+   - eslint, and tsc without a build, are an npm script of the consumer-project's own
 4. compile — load the sitemap, then have Vite compile every declared bundle into
    `out/compiled/`
    - synthesize the browser entry of each bundle that declares islands
@@ -93,10 +98,10 @@ and not a phase of the build:
   - Its npm script is named `site:prepare` and not `prepare`. npm runs a
     script named `prepare` during `npm install`, and stage fails on a fresh
     clone, which has no asset store yet.
-- build = prepare, then Hardkopy `build()`: compile → resolve →
-  prerender → compose. One shot; check is not inside it
+- build = prepare, then Hardkopy `build()`: tsc → compile → resolve →
+  prerender → compose. One shot; eslint is not inside it
 - deployment workflow: clone → `npm install` → fetch the asset store → check
-  → build → deploy
+  → build → deploy. The check is there for eslint, because the build runs tsc
   - check and build each run prepare first.
   - Fetching the asset store and deploy are the consumer-project's own steps
     and no Hardkopy verbs.
@@ -153,7 +158,7 @@ Finding the place never decides whether something is a mistake. HTML that a rehy
 adds, and a component from an npm package, have no line of the site's to show.
 
 - typo'd content import (`./intr.md`) — while writing: no sidecar exists,
-  so tsc reports module-not-found in the editor; check repeats it. On a
+  so tsc reports module-not-found in the editor; the build repeats it. On a
   fresh file the same error shows until generate has run (dev regenerates
   on save; `npm run site:prepare` covers a cold editor)
 - broken css `url()` — fatal at `[compose]`, naming the stylesheet and the line in `src/`:

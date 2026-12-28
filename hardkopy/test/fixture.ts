@@ -1,12 +1,13 @@
 /* Locating and compiling the fixtures under fixture/.
 
    A fixture stands in for a consumer-project, so these helpers call the two verbs
-   its own script/ would — tooling/prepare.ts then tooling/build.ts. There is no
-   test-only path into Hardkopy (doc/code/testing.md). */
+   its own script/ would — tooling/prepare.ts then tooling/build.ts — but for one step
+   of the second: they don't have tsc check the fixture. That's in check-types.test.ts
+   (doc/code/testing.md says why). */
 import { cp, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from '#hardkopy/tooling/build.ts';
+import { buildSite as buildUntyped } from '#hardkopy/internal/build-site.ts';
 import { prepare } from '#hardkopy/tooling/prepare.ts';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
@@ -39,10 +40,10 @@ export async function prepareSite(root: string, facts: SiteFacts = {}): Promise<
   });
 }
 
-/** prepare() then build(), the sequence `npm run build` runs. */
+/** prepare() then build(), the sequence `npm run build` runs, without tsc. */
 export async function buildSite(root: string, facts: SiteFacts = {}): Promise<void> {
   await prepareSite(root, facts);
-  await build({
+  await buildUntyped({
     root,
     sitemap: 'src/sitemap.tsx',
     ...(facts.canonicalBase === undefined ? {} : { canonicalBase: facts.canonicalBase }),

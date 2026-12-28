@@ -2,8 +2,8 @@
 
 - `npm run build` builds the HTML. It runs [script/build.ts](./script/build.ts),
   which calls Hardkopy.
-- `npm run check` looks for type errors. The build doesn't look for them, so it can
-  succeed when there are some.
+- `npm run check` looks for type errors, and builds nothing. The build looks for them
+  too, before it does anything else, and stops if there are any.
 
 # `devDependencies`
 

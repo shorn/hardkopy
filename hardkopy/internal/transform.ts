@@ -105,7 +105,7 @@ async function run(list: Render['list'], i: number, call: Transform | Check, tre
 }
 
 /** The problems that a check returned. Refuses anything else, and anything at all from a
-    transform. tsc finds these mistakes first, but a build doesn't run tsc. */
+    transform. In a build tsc finds these mistakes first, but dev doesn't run tsc. */
 function problemsIn(result: unknown, list: Render['list']): string[] {
   const found = [result].flat(Infinity).filter((it) => it !== undefined);
   const wrong = found.find((it) => list === 'transforms' || typeof it !== 'string');

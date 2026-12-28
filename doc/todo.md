@@ -37,9 +37,6 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 
 ## Work to do
 
-- Have the build run `tsc`, and stop if it finds an error. Today a site with a type error
-  builds, unless the site's own script runs `tsc` first. The doc site's doesn't.
-  - Not decided: where it runs. If Hardkopy's `build()` does it, no site can forget it.
 - [Hardkopy's todo](/hardkopy/doc/todo.md): code cleanup, missing unit tests, and
   features that are still to be decided.
   - [Islands are not type-checked](/hardkopy/doc/island-type-checking.md) is one of

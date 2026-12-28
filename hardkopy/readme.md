@@ -72,7 +72,8 @@ Named for the phase they implement:
   domain that it's published in), `look-up` (what is at an address, for everything
   that asks), `source-link` (which page a link to a file means), `nearest` (the "did
   you mean" in an error)
-- loading and phases — `host` (the in-process Vite loader), `entries` (bundles as
+- loading and phases — `check-types` (runs the site's own tsc), `build-site` (every
+  phase of a build after that), `host` (the in-process Vite loader), `entries` (bundles as
   the build addresses them, and their synthesized browser entries), `compile-bundles`,
   `prerender`, `render-slot` (carries the site to whatever a page calls while it
   renders), `page-tree` (a page as a tree of its HTML, which its text is written
@@ -97,8 +98,8 @@ Named for the phase they implement:
 
 ## What a build does
 
-`build()` in [tooling/build.ts](./tooling/build.ts) is short, and has every step
-in order. Its types are in [internal/model.ts](./internal/model.ts). `dev()` is the
+`build()` in [tooling/build.ts](./tooling/build.ts) has the site's own tsc check it. Every
+step after that is in [internal/build-site.ts](./internal/build-site.ts), in order. Its types are in [internal/model.ts](./internal/model.ts). `dev()` is the
 same compiler in watch mode: each time that it's asked for a page, it makes the
 model and renders that page. `prepare()` runs before either.
 
