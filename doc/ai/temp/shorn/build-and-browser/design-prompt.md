@@ -92,10 +92,6 @@ Everything else in the sketches only shows what I'm after: names, props, files a
 `<Island>`, `<PageScript>` and the starter themselves. If something else is simpler or better, propose it,
 and show me how the site's code would read then.
 
-There's one more thing that I want, and how to do it is open. One `tsconfig.json` covers a whole site
-today, so using `document` in a page is no type error, and neither is using Node in an island. I think
-that's plainly wrong. A simple site should still only need one `tsconfig.json`.
-
 ## What I want back
 
 - One design, short enough to read in one sitting, in a file in this directory. No plan of steps yet.
@@ -117,8 +113,6 @@ solution-notes.md says what was tried.
 
 - Whether Vite can give each island's function a file of its own that a script downloads later, in a
   build and in dev. It only worked with esbuild, and with stand-ins for Hardkopy.
-- Whether the build can type-check a page and its browser code separately. A page imports the function
-  that it gives to an island, so tsc checks the browser code along with the page.
 - Whether IDEA copes with an import such as `#public/kopi.svg`, and where Ctrl+click leads. You can't run
   IDEA, so push something small for me to open to a branch of its own, and tell me what to look for.
 
@@ -130,3 +124,8 @@ solution-notes.md says what was tried.
 - Diagrams.
 - A bigger example site, between hello-world and the doc site.
 - A step after the build that opens each page as a browser would, to find scripts that crash.
+- Type-checking build code and browser code separately, and separate dependencies for one page or island.
+  One `tsconfig.json` covers a whole site today, so using `document` in a page is no type error, and
+  neither is using Node in an island. I want to fix that one day, and not as part of this.
+  - Don't design it. If your design would make it harder to do later, tell me. solution-notes.md has what
+    was found out about it.

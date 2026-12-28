@@ -26,6 +26,9 @@ Node's types are there in an island. The author thinks that's plainly wrong, and
 only went unnoticed because the sites have so little browser code. Search on the doc site
 would change that.
 
+The author has put this off until after the design of the islands. So has the idea of separate
+dependencies for one page or island.
+
 - One idea for it:
   - With one `tsconfig.json`, the build could run tsc twice, with settings that it works out
     from that file: one for the browser code, and one for the rest. The editor can't show
@@ -141,8 +144,8 @@ This is an idea, and wasn't tried.
 
 ## Open questions for the design
 
-- How a page refers to its bundle, or to its browser code, without tsc checking the browser code
-  as part of the page.
+- For later, with the separate type checks: how a page refers to its browser code without tsc checking
+  that code as part of the page.
 - [island-type-checking.md](/hardkopy/doc/island-type-checking.md) has a possible fix for checking
   an island's name and props.
 - Whether Ctrl+click can lead from an import to the real file in IDEA. Today it opens the
