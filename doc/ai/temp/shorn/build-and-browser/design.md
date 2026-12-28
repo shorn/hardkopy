@@ -117,8 +117,7 @@ These get through both:
   Hardkopy's `package.json`. That version reads the address that Hardkopy put in place of the page's file.
 - Nothing of the page is sent. In the prototype, the script of the picture viewer had
   `/hardkopy/intro/limitations` in it, and none of that page's text.
-- The rule has a price: an island's component can't be in the page's own file. It needs a file of its own, and
-  the build stops if it hasn't got one.
+- The rule has a price: an island's component can't be in the page's own file. The build stops if it is.
 - It can't be called while a module loads, only inside a function. The build stops if it is.
 
 ## Markdown
@@ -223,8 +222,8 @@ Not tried, so only believed:
 2. Should `<PageScript>` be able to download an island's script early, as in
    `<PageScript src={islandStarter} preload={[setUpMenu]} />`? I recommend it, because on a phone the links are
    visible until the menu's script has run. The site's code would say it, so nothing is hidden.
-3. Is it fine that a page's own file never goes to the browser, so that an island's component needs its own
-   file? I recommend it, because it's one rule, and it's what keeps pages out of scripts.
+3. Decided: a page's own file never goes to the browser, so an island's component can't be in it. The component
+   can share a file with other components.
 4. Is a path with dots right for markdown? I recommend it, because GitHub and editors understand it.
 5. Should separate type checks be documented as something that a site can choose, with addresses passed as
    props? I recommend it. Hardkopy only has to run `tsc -b`.
