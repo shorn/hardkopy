@@ -1,12 +1,18 @@
-# Error messages for the island sketches
+# Sketch of error messages for islands
 
-A sketch of what a developer should see when they get an island wrong. It goes with the code in
-[principles.md](./principles.md), and nothing here is built or decided.
+These messages are sketches of intent. They aren't requirements, and no design or code has to produce
+them.
 
+- What counts is the intent: a developer who makes one of these mistakes finds out, and can tell what to
+  do about it. The wording, the place where the message shows, the line that it gives and what it knows
+  about the mistake are all only examples.
+- If you're designing or building this, don't add anything to Hardkopy, and don't rule out a simpler
+  design, only to get one of these messages. A different message is fine. So is a worse one, if a better
+  one costs too much. Tell the author what the trade is.
+- Don't test for the wording here.
 - The messages from tsc are real. They come from making each mistake in the sketches, with tsc 6.0.3
-  and with throwaway types in place of Hardkopy's. Hardkopy can't change the wording of those, only the
-  types that lead to them.
-- The other messages are made up. They look like the ones that Hardkopy's build prints now.
+  and with throwaway types in place of Hardkopy's. Other types give other messages.
+- The other messages are made up.
 
 ## In the editor and in the build, from tsc
 
@@ -31,7 +37,7 @@ A misspelt file, `import kopi from '#public/kopy.svg'`:
 Cannot find module '#public/kopy.svg' or its corresponding type declarations.
 ```
 
-### Not good enough
+### Could be better
 
 The props are left out:
 
@@ -42,7 +48,7 @@ Type 'BrowserFunction<{ startAt: number; }>' is not assignable to type
     Type 'undefined' is not assignable to type '{ startAt: number; }'.
 ```
 
-- It should say that `props` is missing, and underline the `<Island>`. Now it underlines
+- It would be nicer if it said that `props` is missing, and underlined the `<Island>`. Now it underlines
   `runInBrowser`, and there's nothing wrong with that line.
 - The cause is probably a union in the throwaway types, for islands with and without props. That's the mistake
   "too many shapes" in principles.md.
@@ -54,8 +60,7 @@ Type '(island: any) => void' is not assignable to type
 'BrowserFunction<undefined> | BrowserFunction<unknown>'.
 ```
 
-- It should say to write `browserFunction(import.meta, …)` around it. tsc can't be made to say that,
-  but the type can have a name or a property that hints at it.
+- It doesn't say to write `browserFunction(import.meta, …)` around it.
 
 `import.meta` is left out, as in `browserFunction((island) => …)`:
 
@@ -64,9 +69,9 @@ Expected 2 arguments, but got 1.
 Parameter 'island' implicitly has an 'any' type.
 ```
 
-- It should say which argument is missing. The second message has nothing to do with the mistake.
+- It doesn't say which argument is missing. The second message has nothing to do with the mistake.
 
-## In the build, from Hardkopy
+## In the build, made up
 
 An island is on the page, and the script that starts it isn't:
 
@@ -100,10 +105,7 @@ Read the file while the page is built, and give the island what it needs as prop
     at src/menu/set-up-menu.ts:6
 ```
 
-- If the import is in a file that the function's file imports, the message has to show how one leads to
-  the other.
-
-## In the browser, in the console
+## In the browser's console, made up
 
 An island's function throws an error:
 
@@ -118,12 +120,4 @@ An island's file can't be downloaded:
 [hardkopy] An island didn't start, because the browser couldn't download its function, setUpMenu.
 ```
 
-- In dev, both also give the file and line of the function and of the `<Island>`.
-- The rest of the page goes on working in both cases, and so do the other islands.
-
-## What this says about the design
-
-- The types for `props` need another shape than the throwaway ones.
-- `import.meta` as the first argument makes for a poor message when it's left out.
-- The build has to know the file and line of an `<Island>`, and which `<PageScript>` is on which page.
-- The browser needs the name of an island's function, also on the published site.
+- In dev, there could be more, such as the file and line of the `<Island>`.

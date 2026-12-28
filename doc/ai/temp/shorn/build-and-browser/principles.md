@@ -170,6 +170,10 @@ Roughly in the order that they happen:
 4. Build it.
 
 - Any step can turn up a real problem that changes an earlier one.
+- For whoever does steps 3 and 4: a sketch shows intent, whether it's code, a name or an error message.
+  What's decided is the numbered principles, what's out of scope, and what this file says that the
+  author has settled on. If a design is simpler or better
+  with something else than what's sketched, propose that to the author.
 - A sketch isn't a requirement, and neither is a remark that the author makes about one. Working
   out what's possible too early turns small issues into requirements that nobody meant.
 - While sketching, talk about how the code reads. Put anything about how hard it is to build in
@@ -273,10 +277,8 @@ without their comments.
 - Open that code in IDEA. See what autocompletes, what the documentation popup says, where
   Ctrl+click leads, what a rename changes, and what's underlined after a mistake.
 - For each mistake, ask what would stop the build as well.
-- [error-messages.md](./error-messages.md) does this for the sketches: list the mistakes that somebody
-  is likely to make. For each, write the message that they should
-  get, and say which place gives it. For search, that could be a misspelt prop, a function without
-  `browserFunction`, or
-  `document` in the static half.
+- List the mistakes that somebody is likely to make, and write a message that would help with each.
+  [error-message-sketch.md](./error-message-sketch.md) has some. They're sketches of intent, and not
+  messages that a design has to produce.
 - Write the section of the intro docs that would explain the code, and see how much of it has to
   say what the code does.
