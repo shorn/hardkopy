@@ -3,7 +3,7 @@
    updated, and a literal entry that is its own announcement — no page behind
    it, so it carries id and content instead of a link, and its text exercises
    the escaping. The contract family builds this with a canonicalBase; built
-   without one, the same feeds row is the refusal (internal/compose.ts). */
+   without one, the same feeds row is the refusal (internal/document.ts). */
 import type { ReactNode } from 'react';
 import type { FeedEntry } from '#hardkopy/declaration/feed.ts';
 import type { Page, Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -16,7 +16,7 @@ interface Metadata {
   blurb: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -54,7 +54,8 @@ const entry = ({ route, metadata }: Page<Metadata>): FeedEntry => ({
 
 export default {
   pages,
-  shell,
+  layout,
+  siteUrls: ['https://feed.example', 'https://example.com'],
   feeds: [
     {
       path: '/feed/site.atom',

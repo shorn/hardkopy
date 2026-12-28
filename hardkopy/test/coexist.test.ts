@@ -43,24 +43,24 @@ test("site chrome and the article's island activate beside each other", async ({
   }
 });
 
-/** A page's declared scripts, read off its built html: its lineage's packs in
-    order, which is what lets the test below tell the shared site pack from
+/** A page's declared scripts, read off its built html: its bundles in
+    order, which is what lets the test below tell the shared site bundle from
     each article's own. */
 async function declaredScripts(outFile: string): Promise<string[]> {
   const html = await readFile(join(root, 'out', 'site', outFile), 'utf8');
   return [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1]!);
 }
 
-/* Independence: each page fetches everything its lineage declares and never
-   the other article's pack. The set arithmetic is pinned first, so a fixture
-   edit that collapses the packs fails naming that rather than as a vacuous
+/* Independence: each page fetches everything its bundles declare and never
+   the other article's bundle. The set arithmetic is pinned first, so a fixture
+   edit that collapses the bundles fails naming that rather than as a vacuous
    pass (doc/code/testability-guide.md on reaching the condition under test). */
-test("a page fetches its own framework's pack and not the other article's", async ({ page }) => {
+test("a page fetches its own framework's bundle and not the other article's", async ({ page }) => {
   const react = await declaredScripts('react.html');
   const preact = await declaredScripts('preact.html');
   const reactOwn = react.filter((s) => !preact.includes(s));
   const preactOwn = preact.filter((s) => !react.includes(s));
-  expect(react.filter((s) => preact.includes(s))).toHaveLength(1); // the site pack
+  expect(react.filter((s) => preact.includes(s))).toHaveLength(1); // the site bundle
   expect(reactOwn).toHaveLength(1);
   expect(preactOwn).toHaveLength(1);
 

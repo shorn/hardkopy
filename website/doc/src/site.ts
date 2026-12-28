@@ -11,5 +11,3 @@ export const canonicalBase = 'https://shorn.github.io/hardkopy';
 
 /** Module path of the sitemap, relative to the consumer-project's root. */
 export const sitemap = 'src/sitemap.tsx';
-
-export const highlight = { theme: 'github-dark', langs: ['ini', 'json', 'ts', 'tsx'] };

@@ -1,5 +1,5 @@
 /* Loads, on a click, what only a script knows the URL of:
-   - an asset, and a module with a stylesheet of its own. The bundler writes
+   - an asset, and a module with a stylesheet of its own. Vite writes
      their URLs into the script. ?no-inline keeps the small svg a file instead
      of a data: URI
    - a public/ file, whose URL the script puts together itself */

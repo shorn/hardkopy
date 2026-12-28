@@ -4,47 +4,55 @@
    through transformIndexHtml so Vite can inject its HMR client and the
    React-refresh preamble. Island edits hot-reload in place; any other src edit
    pushes a full reload. Errors render Vite's overlay and clear themselves on
-   the next good reload. An unknown route serves the declared notFound page at
-   404 (the route-listing diagnostic without it, and a terminal line either
-   way), and a redirect `from` serves the same stub the artifact would —
-   parity over a live 302. On a site with a prefix (internal/address.ts), only
-   URLs under the prefix are answered, as on the published site.
+   the next good reload. A page is checked as the build checks it (internal/check.ts),
+   but for what takes the other pages or the compiled files.
+
+   What is at an address comes from the model of the site (internal/model.ts), as
+   in a build, so a redirect or a feed is answered with the very text that the
+   build writes. An address that isn't in it serves the declared notFound page at
+   404 (the route-listing diagnostic without it, and a terminal line either way).
+   The model is made again for each page and isn't kept, because nothing says
+   reliably when it's out of date: Vite's watcher reports an edit some time after
+   it's made, and never sees one outside the root, which a link in public/ can lead
+   to. On a site with a prefix (internal/address.ts), only URLs under the prefix are
+   answered, as on the published site.
 
    Deliberately not a polished framework dev experience — enough to author
    against, and small enough to read. */
 import http from 'node:http';
 import { existsSync, watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { extname, resolve } from 'node:path';
+import { resolve } from 'node:path';
+import type { Root } from 'hast';
 import { normalizePath, type ViteDevServer } from 'vite';
-import { outsideSiteHtml, prefixOf, withoutPrefix } from '#hardkopy/internal/address.ts';
-import { packEntry, packEntryUrl } from '#hardkopy/internal/entries.ts';
-import { createHost, loadPrerender, loadSitemap } from '#hardkopy/internal/host.ts';
 import {
-  buildRoutes,
-  htmlEscape,
-  nearestRoute,
-  redirectStubHtml,
-  type RouteEntry,
-  type RouteTable,
-} from '#hardkopy/internal/routes.ts';
-import type { PrerenderOptions } from '#hardkopy/internal/prerender.tsx';
-import {
-  imageMime,
-  imageModulesPlugin,
-  type ImageCollection,
-} from '#hardkopy/internal/image-modules.ts';
+  outsideSiteHtml,
+  prefixOf,
+  readAddress,
+  withoutPrefix,
+} from '#hardkopy/internal/address.ts';
+import { linesFor, runChecks } from '#hardkopy/internal/check.ts';
+import { contentTypeOf } from '#hardkopy/internal/content-type.ts';
+import { escapeMarkup } from '#hardkopy/internal/document.ts';
+import { bundleEntry, bundleEntryUrl } from '#hardkopy/internal/entries.ts';
+import { createHost, loadPrerender, loadSitemap, markdownIn } from '#hardkopy/internal/host.ts';
+import type { Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/model.ts';
+import { nearestRoute } from '#hardkopy/internal/nearest.ts';
+import { elementsOf, pageText } from '#hardkopy/internal/page-tree.ts';
+import type { ResolveBundle } from '#hardkopy/internal/prerender.tsx';
+import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
 import { assetDirOf, generateSidecars, isSidecarSource } from '#hardkopy/internal/sidecar.ts';
-import type { HighlightFn } from '#hardkopy/build-library/highlight.ts';
-import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import { makeSite } from '#hardkopy/internal/site.ts';
+import type { OutputFile } from '#hardkopy/internal/write-site.ts';
 
 export interface DevServerOptions {
   root: string;
   /** Root-relative module path of the site's sitemap (no leading slash). */
   sitemap: string;
   port: number;
-  highlight: HighlightFn;
-  canonicalBase: string | undefined;
+  /** The same as in the build (BuildOptions), and so is robots. */
+  canonicalBase?: string;
+  robots?: string;
 }
 
 /** The render-failure flag, shared by the two halves that need it: servePage
@@ -55,29 +63,26 @@ interface RenderState {
 }
 
 /** What rendering one page needs, minus the request itself. */
-interface PageRenderer {
+interface PageRenderer extends DevServerOptions {
   host: ViteDevServer;
-  root: string;
-  sitemapPath: string;
-  highlight: HighlightFn;
+  /** Every image imported in this session. One that has been edited since then has
+      a new address, and is still at the old one too. */
   images: ImageCollection;
-  canonicalBase: string | undefined;
-  prefix: string;
+  /** What the terminal already has about the site's transforms. */
+  said: Set<string>;
 }
 
 export async function startDevServer(opts: DevServerOptions): Promise<void> {
-  const { root, sitemap: sitemapPath, port, highlight, canonicalBase } = opts;
+  const { root, port, canonicalBase } = opts;
   const prefix = prefixOf(canonicalBase);
 
   watchSidecars(root);
-  // The session's image collection: pages rendering through the host fill it,
-  // and serveImage answers those URLs — the very ones build would emit.
   const images: ImageCollection = new Map();
   const host = await createHost(root, prefix, 'info', [imageModulesPlugin(root, images, prefix)]);
   const render: RenderState = { broken: false };
   wireLiveReload(host, root, render);
 
-  const page: PageRenderer = { host, root, sitemapPath, highlight, images, canonicalBase, prefix };
+  const page: PageRenderer = { ...opts, host, images, said: new Set() };
   const server = http.createServer((req, res) => {
     const requested = req.url ?? '/';
     const url = withoutPrefix(requested, prefix);
@@ -140,15 +145,16 @@ function watchSidecars(root: string): void {
    are skipped: they are Vite's own HMR business — React refresh hot-swaps
    React islands in place, and other frameworks' island files (excluded from
    plugin-react in vite.config.ts) dead-end into Vite's own full reload.
-   (Generated sidecars land outside the src/ filter.)
-   The src/-only filter is a decision, not an oversight: reload serves site
-   authoring, not framework work — Hardkopy edits (the prerender module included)
-   take effect on manual refresh. */
+   (Generated sidecars land outside the filter.)
+   A file in public/ counts too, because a page can be refused for what's there or
+   isn't. Nothing else does, and that's a decision, not an oversight: reload serves
+   site authoring, not framework work — Hardkopy edits (the prerender module
+   included) take effect on manual refresh. */
 function wireLiveReload(host: ViteDevServer, root: string, render: RenderState): void {
-  const srcDir = normalizePath(resolve(root, 'src'));
+  const watched = ['src', 'public'].map((dir) => `${normalizePath(resolve(root, dir))}/`);
   host.watcher.on('all', (_event, file) => {
     const f = normalizePath(file);
-    if (!f.startsWith(`${srcDir}/`)) return;
+    if (!watched.some((dir) => f.startsWith(dir))) return;
     if (render.broken) {
       // A module whose transform FAILED never joined the module graph (vite
       // 8.0.16, verified empirically), so the edit that fixes it invalidates
@@ -162,37 +168,42 @@ function wireLiveReload(host: ViteDevServer, root: string, render: RenderState):
   });
 }
 
-/** The route a request names: percent-decoded, query dropped, and nothing
-    else. A page's file name (/about.html) is not a route, so it misses like
-    any unknown one, as it does in preview (internal/static-server.ts). A
-    malformed escape keeps the raw path and misses the same way. */
-const routeFor = (url: string): string => {
-  const path = url.split('?')[0] ?? '/';
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-};
-
-/* The elements whose URLs Vite's HTML transform changes, written as React
-   writes them. A script without a src is left out, because Vite has to
-   transform the code inside it. */
-const URL_ELEMENT_RE =
-  /<(?:audio|embed|image|img|input|link|meta|object|source|track|use|video|script(?=[^<>]*\ssrc="))(?=[\s/>])/gi;
+/** The elements whose URLs Vite's HTML transform changes. A script is one only
+    when it has a src, because Vite has to transform the code inside any other. */
+const URL_ELEMENTS: ReadonlySet<string> = new Set([
+  'audio', 'embed', 'image', 'img', 'input', 'link', 'meta', 'object', 'source', 'track', 'use', 'video',
+]);
 
 /** A rendered page with what Vite adds to it in dev.
 
     Vite also puts its base in front of every '/'-rooted src and href on the
-    page (vite 8.0.16), and on a site with a prefix that is always wrong. A URL
-    that Hardkopy wrote would get the prefix twice. A typed URL that lacks the
-    prefix would get it here and not in the build, so it would work in dev and
-    break when published. vite-ignore is Vite's own way to leave an element
-    alone, and Vite takes the attribute off again. */
-function toDevHtml(page: PageRenderer, url: string, html: string): Promise<string> {
-  const urlsAsWritten =
-    page.prefix === '' ? html : html.replace(URL_ELEMENT_RE, '$& vite-ignore');
-  return page.host.transformIndexHtml(url, urlsAsWritten);
+    page (vite 8.0.16), and on a site with a prefix every one of them has it
+    already. vite-ignore is Vite's own way to leave an element alone, and Vite takes
+    the attribute off again. The tree is this request's own, so changing it changes
+    no other page.
+
+    Vite doesn't get to see the contents of a sealed island (internal/page-tree.ts).
+    They go back in afterwards, because its framework expects them as they were. */
+async function toDevHtml(
+  host: ViteDevServer,
+  site: Site,
+  url: string,
+  tree: Root,
+): Promise<string> {
+  if (site.prefix !== '') {
+    for (const { tagName, properties } of elementsOf(tree)) {
+      const isScriptFile = tagName === 'script' && properties['src'] !== undefined;
+      if (isScriptFile || URL_ELEMENTS.has(tagName)) properties['vite-ignore'] = true;
+    }
+  }
+  const sealed: string[] = [];
+  for (const { properties } of elementsOf(tree)) {
+    const { dataHardkopySealed: text } = properties;
+    if (typeof text !== 'string') continue;
+    properties['dataHardkopySealed'] = `<!--sealed island ${sealed.push(text) - 1}-->`;
+  }
+  const html = await host.transformIndexHtml(url, pageText(tree));
+  return html.replace(/<!--sealed island (\d+)-->/g, (_, index) => sealed[Number(index)] ?? '');
 }
 
 const sendHtml = (res: http.ServerResponse, status: number, html: string): void => {
@@ -201,10 +212,8 @@ const sendHtml = (res: http.ServerResponse, status: number, html: string): void 
   res.end(html);
 };
 
-/* Anything the prerender throws is a real error and gets the overlay — the md
-   errors are loud and descriptive on purpose, and used to be swallowed into a
-   bare 404 here. Building the route table per request keeps its refusals
-   (colliding routes, a dangling redirect) on the overlay too.
+/* Anything that making the site or rendering the page throws gets the overlay, and
+   never a bare 404, because its message is what the author needs to read.
    `url` is the requested one without the site's prefix. */
 async function servePage(
   page: PageRenderer,
@@ -212,100 +221,111 @@ async function servePage(
   url: string,
   res: http.ServerResponse,
 ): Promise<void> {
-  // An image URL is not a route: the collection knows every image URL the
-  // rendered pages carry, and dev streams the source bytes at that same URL —
-  // the parity the build's emitted copy has, without a copy.
-  if (await serveImage(page.images, url, res)) return;
+  const address = readAddress(url);
   try {
-    const sitemap = await loadSitemap(page.host, page.sitemapPath);
-    const table = buildRoutes(sitemap, page.root, page.prefix);
-    const route = routeFor(url);
-
-    const entry = table.entries.find((e) => e.route === route);
-    if (entry !== undefined) {
-      const html = await renderRoute(page, sitemap, table, entry);
-      sendHtml(res, 200, await toDevHtml(page, url, html));
+    // Before the model is made, because a page can have many images, and each would
+    // wait for a model of its own.
+    const image = address === undefined ? undefined : page.images.get(address);
+    if (image !== undefined && existsSync(image)) {
+      await sendFile(res, { file: image, content: { copyOf: image } });
       return;
     }
-    const redirectTo = table.redirectFroms.get(route);
-    if (redirectTo !== undefined) {
-      // the very bytes the artifact would serve
-      sendHtml(res, 200, redirectStubHtml(redirectTo, page.canonicalBase));
-      return;
+    const site = await loadSite(page);
+    const item = address === undefined ? undefined : site.byAddress.get(address);
+    if (item === undefined) {
+      await serveNotFound(page, site, address ?? url, res);
+    } else if (item.kind === 'page') {
+      const tree = await renderPage(page, site, item);
+      sendHtml(res, 200, await toDevHtml(page.host, site, url, tree));
+    } else {
+      await sendFile(res, item);
     }
-    console.log(`[dev] no route ${route}${nearestRoute(route, table.routes)}`);
-    const notFound = await renderNotFound(page, sitemap, table);
-    if (notFound !== null) {
-      sendHtml(res, 404, await toDevHtml(page, url, notFound));
-      return;
-    }
-    sendHtml(res, 404, await toDevHtml(page, url, devNotFoundHtml(route, table)));
   } catch (err) {
     const e = err instanceof Error ? err : new Error(String(err));
     render.broken = true;
     page.host.ssrFixStacktrace(e);
     console.error(e); // render throws aren't logged by Vite (module-load ones are)
-    sendHtml(res, 500, errorOverlayHtml(e, page.prefix));
+    sendHtml(res, 500, errorOverlayHtml(e, prefixOf(page.canonicalBase)));
   }
 }
 
-/** Streams a collected image, true when the URL was one. A read failure is a
-    404, not a crash: the source vanished since the page rendered, and the
-    next render re-collects. Stale entries (an old hash after an edit) keep
-    serving the current bytes — garbage a reload clears, deliberately not
-    chased. */
-async function serveImage(
-  images: ImageCollection,
-  url: string,
+/** The model that a build would make, but for the compiled files, which dev doesn't have. */
+async function loadSite(page: PageRenderer): Promise<Site> {
+  const { host, root, canonicalBase, robots } = page;
+  const sitemap = await loadSitemap(host, page.sitemap);
+  return makeSite({
+    root,
+    sitemap,
+    canonicalBase,
+    robots,
+    images: importedImages(page),
+    markdownIn: (src) => markdownIn(host, src),
+    compiled: undefined,
+  });
+}
+
+/** The images that the site imports now. One that it imported earlier in the session
+    isn't on the site any more, whether its file is still there or not, and then Vite
+    has no importer for it.
+
+    Don't look for the images by going through the imports, from the sitemap on. Vite
+    doesn't know that a module is imported if the sitemap works out its name, as in
+    import(new URL(name, import.meta.url).href). */
+function importedImages({ host, images }: PageRenderer): ImageCollection {
+  const { moduleGraph } = host.environments.ssr;
+  const isImported = (file: string): boolean => Boolean(moduleGraph.getModuleById(file)?.importers.size);
+  return new Map([...images].filter(([, file]) => isImported(file)));
+}
+
+async function serveNotFound(
+  page: PageRenderer,
+  site: Site,
+  address: string,
   res: http.ServerResponse,
-): Promise<boolean> {
-  const path = url.split('?')[0] ?? '';
-  const source = images.get(path);
-  if (source === undefined) return false;
-  try {
-    const bytes = await readFile(source);
-    res.statusCode = 200;
-    res.setHeader('content-type', imageMime(extname(source)) ?? 'application/octet-stream');
-    res.end(bytes);
-  } catch {
-    res.statusCode = 404;
-    res.end(`No image source for ${path}`);
-  }
-  return true;
+): Promise<void> {
+  console.log(`[dev] no route ${address}${nearestRoute(address, site.pages)}`);
+  // For Vite the page is always at the same address, because Vite stops at one with a
+  // broken escape (vite 8.0.16).
+  const url = '/404';
+  const html =
+    site.notFound === undefined
+      ? await page.host.transformIndexHtml(url, devNotFoundHtml(address, site))
+      : await toDevHtml(page.host, site, url, await renderPage(page, site, site.notFound));
+  sendHtml(res, 404, html);
 }
 
-/* Packs resolve to their source paths: Vite serves and transforms them (and
-   the synthesized entries) on demand, so dev needs no bundle step. Styles
+async function sendFile(res: http.ServerResponse, { file, content }: OutputFile): Promise<void> {
+  const body = 'text' in content ? content.text : await readFile(content.copyOf);
+  res.statusCode = 200;
+  res.setHeader('content-type', contentTypeOf(file));
+  res.end(body);
+}
+
+/* Bundles resolve to their source paths: Vite serves and transforms them (and
+   the synthesized entries) on demand, so dev has nothing to compile. Styles
    arrive through the modules (Vite injects them on css import), so dev pages
    carry no <link> — a brief unstyled flash is the trade, and it is also why a
-   css-only pack loads its own module here where the artifact would load
+   css-only bundle loads its own module here where the artifact would load
    nothing. */
-const prerenderOptions = (page: PageRenderer, table: RouteTable<unknown>): PrerenderOptions => ({
-  highlight: page.highlight,
-  resolvePack: (pack) => ({
-    script: `${page.prefix}${packEntryUrl(packEntry(page.root, pack))}`,
+const resolverFor =
+  ({ root }: PageRenderer, prefix: string): ResolveBundle =>
+  (bundle) => ({
+    script: `${prefix}${bundleEntryUrl(bundleEntry(root, bundle))}`,
     stylesheets: [],
-  }),
-  routes: table,
-});
+  });
 
-async function renderRoute(
+async function renderPage(
   page: PageRenderer,
-  sitemap: Sitemap<unknown>,
-  table: RouteTable<unknown>,
-  entry: RouteEntry<unknown>,
-): Promise<string> {
+  site: Site,
+  wanted: SitePage | SiteNotFoundPage,
+): Promise<Root> {
   const { prerenderPage } = await loadPrerender(page.host);
-  return prerenderPage(sitemap, entry, prerenderOptions(page, table)).html;
-}
-
-async function renderNotFound(
-  page: PageRenderer,
-  sitemap: Sitemap<unknown>,
-  table: RouteTable<unknown>,
-): Promise<string | null> {
-  const { prerenderNotFound } = await loadPrerender(page.host);
-  return prerenderNotFound(sitemap, prerenderOptions(page, table))?.html ?? null;
+  const rendered = await prerenderPage(site, wanted, resolverFor(page, site.prefix));
+  const unsaid = rendered.unchanged.filter(({ what }) => !page.said.has(what));
+  for (const { what } of unsaid) page.said.add(what);
+  for (const line of linesFor(unsaid)) console.log(`[dev]${line}`);
+  runChecks(site, [rendered]);
+  return rendered.tree;
 }
 
 /* The developer-facing 404 for a site with no declared notFound page: the
@@ -313,13 +333,13 @@ async function renderNotFound(
    link, declaration order. Served through transformIndexHtml like any page,
    so it joins live reload — declaring the missing page replaces the
    diagnostic by itself. */
-const devNotFoundHtml = (route: string, table: RouteTable<unknown>): string => {
-  const links = table.entries
-    .map(({ route: r }) => `<li><a href="${htmlEscape(table.prefix + r)}">${htmlEscape(r)}</a></li>`)
+const devNotFoundHtml = (address: string, { pages, prefix }: Site): string => {
+  const links = pages
+    .map((page) => `<li><a href="${escapeMarkup(prefix + page.address)}">${escapeMarkup(page.address)}</a></li>`)
     .join('\n');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>404 — dev</title></head><body>
-<h1>${htmlEscape(`${route} is not a declared route${nearestRoute(route, table.routes)}`)}</h1>
+<h1>${escapeMarkup(`${address} is not a declared route${nearestRoute(address, pages)}`)}</h1>
 <p>Declared routes:</p>
 <ul>
 ${links}

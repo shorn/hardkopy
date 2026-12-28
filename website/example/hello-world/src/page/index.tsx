@@ -1,5 +1,5 @@
 /* The page that says hello world. `body` is what's on the page, `metadata` has the
-   title for the browser tab, and `src` tells Hardkopy which folder the page is in. */
+   title for the browser tab, and `src` tells Hardkopy which file the page is. */
 
 export const src = import.meta;
 

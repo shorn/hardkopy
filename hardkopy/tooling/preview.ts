@@ -53,7 +53,7 @@ export const cloudfrontCompression: CompressionPolicy = {
 
 export interface PreviewOptions {
   /** Absolute path of the consumer-project's root — the built site lives under it
-      (the layout convention, rules.md). */
+      (the folder convention, rules.md). */
   root: string;
   /** The address the site was built for (BuildOptions.canonicalBase). Preview
       reads the site's prefix from it, and answers the site there. A site
@@ -81,5 +81,5 @@ export function preview({
   if (!existsSync(siteDir)) {
     throw new Error(`[preview] no built site at ${siteDir} — run \`npm run build\` first`);
   }
-  startStaticServer(siteDir, port, compression, prefixOf(canonicalBase));
+  startStaticServer(siteDir, resolve(root, 'public'), port, compression, prefixOf(canonicalBase));
 }

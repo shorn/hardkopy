@@ -39,10 +39,12 @@
   },
   "dependencies": {
     "@types/hast": "3.0.5",
+    "hast-util-from-parse5": "8.0.4",
+    "hast-util-to-html": "9.0.7",
     "hast-util-to-jsx-runtime": "2.3.6",
+    "parse5": "8.1.1",
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
-    "shiki": "4.2.0",
     "unified": "11.0.5"
   },
   "peerDependencies": {

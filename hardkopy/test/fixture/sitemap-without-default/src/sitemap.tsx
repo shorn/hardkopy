@@ -9,7 +9,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -22,5 +22,5 @@ export const sitemap = {
   pages: [
     { route: '/', src: import.meta, metadata: { title: 'Named export' }, body: () => <h1>named</h1> },
   ],
-  shell,
+  layout,
 } satisfies Sitemap<Metadata>;

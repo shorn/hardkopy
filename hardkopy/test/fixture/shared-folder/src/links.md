@@ -1,0 +1,5 @@
+[a page's file](./guide/what.tsx)
+[a file that the page imports](./guide/what.md)
+[a place on that page](./guide/what.md#place)
+[a space](<./guide/my page.md>)
+[a space that is escaped](./guide/my%20page.md)

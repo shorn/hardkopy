@@ -10,9 +10,9 @@ gets, and which part of that Hardkopy does.
 - The source is what the site's author writes: TSX, markdown and the
   assets.
 - The build is Hardkopy turning the source into the output. It is a
-  pipeline of its own, which [Build lifecycle](../lifecycle/) describes.
+  pipeline of its own, which [Build lifecycle](../lifecycle/lifecycle.md) describes.
 - The output is the `out/site/` folder that the build writes.
-  [Output format](../output-format/) describes it.
+  [Output format](../output-format/output-format.md) describes it.
 - Hosting is the platform that serves the site, the configuration of that
   platform, and the script that puts the output on it.
 - The website is what a visitor gets. It is the result of the whole chain.
@@ -34,9 +34,9 @@ whatever its content. This list is not settled.
   - Anything beyond plain HTML, JavaScript included, is not the point of
     Hardkopy. It supports a small amount, because most websites need a
     little.
-  - A page ships no JavaScript unless a level opts in: it loads only the
-    packs declared for its lineage, and a site that declares none ships
-    none. [Model](../model/) defines a pack and a lineage.
+  - A page ships no JavaScript unless the page or the site opts in: it loads only
+    its own bundle and the site's, and a site that declares none ships none.
+    [Model](../model/model.md) says what a bundle is.
   - The more of it a site adds, the further that site is from what
     Hardkopy is designed for.
 - It is self-contained: fonts, images and scripts ship with the site, and
@@ -68,9 +68,9 @@ whatever its content. This list is not settled.
   `/hardkopy/help` works, and a typed link to `/help` fails the build.
   - Adding the prefix silently would make the source say one thing and the page
     another.
-  - The refusal isn't only for links. It covers images, icons and the like as
-    well, and [Build lifecycle](../lifecycle/) lists where the build looks. It
-    doesn't look inside scripts.
+  - The refusal isn't only for links. It covers images, icons, stylesheets in
+    `public/` and the like as well, and [Build lifecycle](../lifecycle/lifecycle.md) lists
+    where the build looks. It doesn't look inside scripts.
 - A route, a redirect and a feed's path are written without the prefix in the
   sitemap: `/help`, and not `/hardkopy/help`. They say where something is within
   the site, and aren't links.
@@ -80,6 +80,8 @@ whatever its content. This list is not settled.
   works in a page and in a browser script.
 - The output works at the address it was built for, and at no other. To publish
   the site at a second address, build it again for that address.
+  - The sitemap lists every one of those addresses as `siteUrls`, and the
+    `canonicalBase` of a build has to be one of them.
 - The files in the output are named as they are without a prefix. The host
   serves `out/site/` as the folder.
 - A search engine only reads `robots.txt` at the root of a domain, so the one
@@ -91,6 +93,7 @@ whatever its content. This list is not settled.
   owner builds, has to make these things true.
   - The URL `/` returns `index.html`.
   - A page's URL returns the page's file, so `/help` returns `help.html`.
+  - Any other file is at its own name, a `.html` one from `public/` included.
   - Each file is sent as the type its extension names.
   - Any other URL returns the not-found page, `404.html`, with status 404.
   - A site in a folder has all of this under its prefix: `/hardkopy/` returns

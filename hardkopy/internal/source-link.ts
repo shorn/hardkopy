@@ -1,0 +1,84 @@
+/* The links that name a page by its file: a relative one in markdown, and routeTo. Each
+   becomes the page's URL while the page that it's on renders. */
+import { existsSync } from 'node:fs';
+import { dirname, posix, relative, resolve } from 'node:path';
+import { normalizePath } from 'vite';
+import { decode } from '#hardkopy/internal/address.ts';
+import { isImage } from '#hardkopy/internal/content-type.ts';
+import { isRelative } from '#hardkopy/internal/look-up.ts';
+import type { Site, SitePage } from '#hardkopy/internal/model.ts';
+import { currentRender } from '#hardkopy/internal/render-slot.ts';
+import { pageLabel, srcToRootRel } from '#hardkopy/internal/routes.ts';
+
+/** The page that a path from the root means, or what's wrong with the path. This is the
+    only place that answers it, for links in markdown and for routeTo. The path can be a
+    page's own file, or a `.md` file that the page imports. */
+function pageOfSource(site: Site, path: string): { page?: SitePage; problem?: string } {
+  const meant = site.pages.filter(({ src, markdown }) => src === path || markdown.includes(path));
+  const [page, ...others] = meant;
+  if (page === undefined) return { problem: whyNoPage(site, path) };
+  if (others.length === 0) return { page };
+  // The file of two pages doesn't say which of them is meant.
+  const isFileEnough = new Set(meant.map(({ src }) => src)).size === meant.length;
+  return {
+    problem:
+      `${path} could mean ${meant.map(({ name }) => name).join(' or ')} — ` +
+      `write the ${isFileEnough ? 'file or the ' : ''}address of the one that you mean`,
+  };
+}
+
+function whyNoPage({ root, pages, notFound }: Site, path: string): string {
+  if (notFound !== undefined && [notFound.src, ...notFound.markdown].includes(path)) {
+    return `${path} is not a page — it's part of the not-found page, which has no address`;
+  }
+  // For a folder: the pages in it, and the page beside it with the same name.
+  const near = pages
+    .filter(({ src }) => [posix.dirname(src), src.replace(/\.[^./]+$/, '')].includes(path))
+    .map(({ src, markdown }) => (markdown.length === 1 ? markdown[0] : src));
+  if (near.length > 0) {
+    return `${path} is not a page — link to a page's file, such as ${near.slice(0, 5).join(' or ')}`;
+  }
+  if (!existsSync(resolve(root, path))) return `there's no file at ${path}`;
+  if (isImage(path)) {
+    return `${path} is an image — show it with ![](), or put it in public/ and link its address there`;
+  }
+  return `${path} is not a page — ${path.endsWith('.md') ? "no page's own file imports it" : 'no page claims it'}`;
+}
+
+/** The href of a link in markdown. A relative one in a `.md` file names a file, and
+    gets the URL of its page. Any other stays as it's written. Whether it leads anywhere
+    is checked with everything else on the page, so that one build finds every broken
+    link. `file` is undefined in an md template. */
+export function hrefForMarkdown(written: string, file: string | undefined): string | undefined {
+  const name = `md link (${written}) in ${file ?? 'an md template'}`;
+  const { site, page: writtenOn, markdownLinks, problems } = currentRender(name);
+  if (file === undefined || !isRelative(written) || written.startsWith('#')) {
+    markdownLinks.push({ name, href: written });
+    return written;
+  }
+  const [path, fragment] = splitFragment(written);
+  // An author can write './my%20page.md', and remark escapes a link that's written as
+  // <./my page.md>.
+  const target = resolve(site.root, dirname(file), decode(path) ?? path);
+  const { page, problem } = pageOfSource(site, normalizePath(relative(site.root, target)));
+  if (page === undefined) {
+    problems.push({ where: pageLabel(writtenOn), what: `${name}: ${problem}` });
+    return undefined;
+  }
+  const href = `${site.prefix}${page.address}${fragment}`;
+  markdownLinks.push({ name, href });
+  return href;
+}
+
+const splitFragment = (ref: string): [string, string] => {
+  const at = ref.indexOf('#');
+  return at === -1 ? [ref, ''] : [ref.slice(0, at), ref.slice(at)];
+};
+
+/** The URL of the page whose module identity this is — routeTo's engine. */
+export function hrefForSrc(src: ImportMeta, context: string): string {
+  const { site } = currentRender(context);
+  const { page, problem } = pageOfSource(site, srcToRootRel(src, site.root, `[prerender] ${context}`));
+  if (page === undefined) throw new Error(`[prerender] ${context}: ${problem}`);
+  return `${site.prefix}${page.address}`;
+}

@@ -1,9 +1,15 @@
 # Problems in Hardkopy that the prototype found
 
+Since 2026-12-27 a pack is called a bundle, and the shell is called the layout.
+
 The abandoned branch `doc-for-people` found these.
 [handover.md](./handover.md) says what the branch was, and why it was abandoned.
 
-- They're all still open on main, because none of the branch's fixes was merged.
+- None of the branch's fixes was merged.
+- The new [structure of the build](../build-structure/plan.md) fixes these, on the branch
+  `build-structure`: 2, 6, 10, 11, 25, 26, 32, 34, 37, 38, 41, 44 and 45. A file that isn't
+  published (1 and 27) stops the build now, with what to do. Nobody has gone through the
+  others since.
 - They were found and tested on the branch. Most haven't been tested again on
   main, so make a problem happen there before you work on it.
 - They're real, but they're symptoms. Read [root-cause.md](./root-cause.md) first,

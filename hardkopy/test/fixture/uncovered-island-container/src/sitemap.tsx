@@ -1,6 +1,6 @@
 /* Defect: the page emits an island container called Ghost and the site
-   declares no pack at all, so nothing will ever activate it. The container
-   would render and sit inert in a browser; internal/islands-check.ts is what
+   declares no bundle at all, so nothing will ever activate it. The container
+   would render and sit inert in a browser; internal/check-island.ts is what
    makes it fatal at build. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -10,7 +10,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -27,5 +27,5 @@ export default {
       body: () => <Island name="Ghost">nobody activates this</Island>,
     },
   ],
-  shell,
+  layout,
 } satisfies Sitemap<Metadata>;

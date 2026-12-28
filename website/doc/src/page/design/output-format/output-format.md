@@ -2,12 +2,12 @@
 
 What Hardkopy's build output is, and why. The build output is the
 `out/site/` folder.
-[Website lifecycle](../website-lifecycle/) says where the output sits
+[Website lifecycle](../website-lifecycle/website-lifecycle.md) says where the output sits
 between the source and the website.
 
 The URLs on this page are those of a site at the root of its domain. A site in a
 folder of its domain has that folder, its prefix, in front of every URL, and its
-files are named the same. [Website lifecycle](../website-lifecycle/) says what a
+files are named the same. [Website lifecycle](../website-lifecycle/website-lifecycle.md) says what a
 prefix does.
 
 ## The principle
@@ -41,7 +41,7 @@ prefix does.
     need.
   - A page with pages beneath it has a file and a folder of the same name:
     `help.html` beside `help/`.
-- The other familiar layout gives each page a folder that holds
+- The other familiar way gives each page a folder that holds
   `index.html`. It is not used, because every page's file would then have
   the same name.
 - A page's file name is not one of the site's URLs. The dev server and
@@ -56,8 +56,8 @@ prefix does.
 
 ## Other files
 
-- Every other file sits at its own URL: the file `assets/pack-DrEuqxuv.js`
-  is the URL `/assets/pack-DrEuqxuv.js`.
+- Every other file sits at its own URL: the file `assets/bundle-DrEuqxuv.js`
+  is the URL `/assets/bundle-DrEuqxuv.js`.
 - Styles, scripts, fonts and images are under `assets/`, and each has a
   hash in its name that changes when its content changes.
   - An asset's URL keeps its extension. This is a choice and not a
@@ -65,7 +65,9 @@ prefix does.
     extension cannot go stale, and an asset URL with no extension is rare
     enough to confuse a reader.
 - A file from the consumer-project's `public/` folder keeps the exact name it was
-  given, such as `favicon.svg`.
+  given, such as `favicon.svg`. That's also true of a `.html` file, which isn't a
+  page: `public/google123.html` is at `/google123.html`, because somebody else may
+  have asked for that name.
 - The build also writes `sitemap.xml`, `robots.txt` and the feeds.
 - A file's extension is the only record of its type.
 

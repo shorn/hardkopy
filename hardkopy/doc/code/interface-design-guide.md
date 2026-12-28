@@ -57,8 +57,8 @@ not content authors", and is "glue between proven tools, not a new law".
     body
   - the reader's test: can they answer "why did it do that?" from the value
     alone, without opening the code that consumes it
-  - model: `HighlightPolicy` (`tooling/build.ts`) — "a property, not a
-    mechanism"
+  - model: `CompressionPolicy` (`tooling/preview.ts`), which says what gets
+    compressed, and how
   - a value is also what a test can aim: it names the exact condition to
     exercise, where a flag can only be on or off
     ([testability-guide.md](./testability-guide.md) on fixtures reaching the
@@ -107,7 +107,7 @@ Applied without brakes, this guide produces the god-abstraction
 - do not wrap a TypeScript mechanism in a Hardkopy helper; that is the root
   principle inverted
   - this governs sugar over what TypeScript already expresses. A helper doing
-    something no idiom does is not a wrapper — `pack(import.meta, islands)`
+    something no idiom does is not a wrapper — `bundle(import.meta, islands)`
     records a module's own identity, and nothing in the language does that
   - for sugar, the line is the delete test: remove the helper and callers get
     wordier, never broken

@@ -5,7 +5,7 @@
     marketing pages plus its help and blog articles
 - it builds one kind of website: static, every page complete as plain HTML,
   self-contained, with clean URLs
-  - [Website lifecycle](../website-lifecycle/) lists those traits, and
+  - [Website lifecycle](../website-lifecycle/website-lifecycle.md) lists those traits, and
     says how a site's source becomes a website and which part of that
     Hardkopy does
 - for publishing websites: landing pages, documentation, articles, marketing
@@ -26,7 +26,7 @@ Three earlier attempts at the same site established that:
   write — and every piece of external content must be hand-ported into TSX
 - Astro: the same site built head-to-head against this codebase; the
   comparison favoured this approach — why, per framework:
-  [Alternatives](../alternatives/)
+  [Alternatives](../alternatives/alternatives.md)
 
 Pure TSX came closest, lacking only a writing mode. The current design is that
 attempt with the writing mode added.
@@ -62,7 +62,7 @@ attempt with the writing mode added.
 ## A consumer-project's own checks
 
 - A consumer-project is a project that depends on Hardkopy
-  ([Model](../model/)).
+  ([Model](../model/model.md)).
 - The type checker is the first check on a consumer-project's code. Eslint is
   the second: it enforces whatever a consumer-project decides to allow or
   forbid in its own repo.
@@ -72,6 +72,9 @@ attempt with the writing mode added.
 - This is the choice Hardkopy makes everywhere: use the tools the ecosystem
   already has. A Hardkopy-specific mechanism would be one more thing to
   learn, and editors and other tools would not understand it.
+- Those two can't see a finished page. A mistake that only shows there, such as an image
+  without an `alt`, takes a check of the page: an ordinary function, which the site lists
+  in its sitemap ([Transforms and checks](../transform/transform.md)).
 
 ## References
 
@@ -93,7 +96,7 @@ attempt with the writing mode added.
       target fails the build
 - always the native resolver, never a plugin: a design whose references need
   a dedicated IDE plugin is wrong — that failure is Astro's
-  ([Alternatives](../alternatives/))
+  ([Alternatives](../alternatives/alternatives.md))
 - the failure contract is uniform: a dangling reference is visible while
   writing and fatal at build
 
@@ -121,4 +124,4 @@ attempt with the writing mode added.
     images) landing in the same `out/asset-root/` tree — the anticipated
     per-route case
 
-The structural model serving these goals: [Model](../model/).
+The structural model serving these goals: [Model](../model/model.md).

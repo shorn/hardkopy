@@ -35,9 +35,9 @@ larger than six pages.
 Later, and few: the interesting behaviour is integration, and the pure
 functions are small. The shape that earns one is a pure function whose input is
 a plain value — a hand-written manifest is data, not a mock. `collectCss`
-(`internal/bundle.ts`) is the strongest candidate: a recursive walk with dedup
+(`internal/compile-bundles.ts`) is the strongest candidate: a recursive walk with dedup
 and a cycle guard that silently drops stylesheets when wrong. Others: `dedent`,
-`splitOnSentinels`, `routeFor`, `candidatePaths`, `routeToOutFile`.
+`splitOnSentinels`, `routeFor`, `routeToOutFile`, `urlsInCss`.
 
 Settle this first: almost none of them are exported. Testing them means
 widening the module surface for the test's sake, or reaching them through the
@@ -54,8 +54,6 @@ decided.
 
 # image pipeline and article images
 
-## svg images committed
-
 ## puml diagrams converted to svg in pipeline
 
 
@@ -64,23 +62,6 @@ decided.
 FeedEntry carries plain text only (declaration/feed.ts). An entry wanting the
 rendered article HTML needs render access into prerender — a Hardkopy hook.
 Build it when a real feed wants full content.
-
-# a .html file in public/ has two answers
-
-- [output-format.md](/website/doc/src/page/design/output-format/output-format.md) says a `.html` file
-  is a page, whose URL is its path without `.html`. Preview follows that, so
-  it answers `public/verify.html` at `/verify` and not at `/verify.html`.
-- The build's link check disagrees: it accepts a link to `/verify.html`,
-  because the file ships from `public/` at that path.
-- No consumer-project has such a file today. Decide which is right when one does.
-
-# the name "sitemap" means three things
-
-- Three things carry the name: the value in which a consumer-project declares the
-  site's pages (`src/sitemap.tsx`), the generated `sitemap.xml`, and a site's own
-  `/sitemap` page.
-- So a sentence that says "the sitemap" is ambiguous. Decide whether the
-  Hardkopy concept needs a different name.
 
 # tell a consumer-project which Hardkopy commit it uses
 

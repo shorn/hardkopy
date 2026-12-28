@@ -1,4 +1,4 @@
-/* The island itself: prerendered by CounterIsland.tsx, hydrated by the pack's
+/* The island itself: prerendered by CounterIsland.tsx, hydrated by the bundle's
    reactActivate. The count is what proves activation happened — the markup is
    in the HTML either way, so only a state change distinguishes an activated
    container from an inert one. */

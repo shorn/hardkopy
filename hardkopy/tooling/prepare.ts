@@ -13,7 +13,7 @@ import { mirrorAssetStore } from '#hardkopy/internal/stage.ts';
 
 export interface PrepareOptions {
   /** Absolute path of the consumer-project's root — src/ and the generated mirror
-      live under it (the layout convention, rules.md). */
+      live under it (the folder convention, rules.md). */
   root: string;
   /** Absolute path of the consumer-project's local asset store. Outside the
       consumer-project's root, so the consumer-project names it rather than Hardkopy

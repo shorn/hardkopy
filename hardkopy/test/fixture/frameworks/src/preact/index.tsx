@@ -1,4 +1,4 @@
-/* The Preact article page. No route declared: /preact derives from this dir. */
+/* The Preact article page. */
 import { PreactCounterIsland } from './CounterIsland';
 
 export const src = import.meta;

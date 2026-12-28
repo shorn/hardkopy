@@ -1,4 +1,4 @@
-/* The React article page. No route declared: /react derives from this dir. */
+/* The React article page. */
 import { ReactCounterIsland } from './CounterIsland';
 
 export const src = import.meta;

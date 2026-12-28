@@ -21,11 +21,7 @@ export function markdownPlugin({ vocabulary }: MarkdownPluginOptions): Plugin {
     },
     transform(code, id) {
       if (!isMdModuleId(id)) return null;
-      const md = mdModuleSource(code, vocabulary, root, id);
-      // a link target is checked but never imported, so watch it by hand: a
-      // delete or rename must re-run this transform, not serve a stale pass
-      for (const file of md.watched) this.addWatchFile(file);
-      return { code: md.code, map: null };
+      return { code: mdModuleSource(code, vocabulary, root, id), map: null };
     },
   };
 }

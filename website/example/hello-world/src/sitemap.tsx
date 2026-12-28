@@ -8,7 +8,7 @@ export default {
   // A page that isn't in this list isn't in the build output.
   pages: [{ route: '/', ...home }],
   // The HTML around the page.
-  shell: (body, { title }) => (
+  layout: (body, { title }) => (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />

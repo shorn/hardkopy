@@ -1,7 +1,8 @@
-/* One deliberate defect: the page directory is named "bad name", and with no
-   declared route the name would become the URL segment — whitespace and all.
-   internal/routes.ts shape-checks derived routes exactly as declared ones. */
+/* One deliberate defect: the site works its route out from its file, in a
+   folder named "bad name", and a route can't have a space in it. internal/routes.ts
+   refuses it like any other. */
 import type { ReactNode } from 'react';
+import { withRoutesFromFiles } from '#hardkopy/declaration/routes-from-files.ts';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import badBody, { src as badSrc } from './bad name/index.tsx';
 
@@ -9,7 +10,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -19,7 +20,9 @@ const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
 );
 
 export default {
-  pageRoot: new URL('.', import.meta.url).href,
-  pages: [{ src: badSrc, metadata: { title: 'Bad name' }, body: badBody }],
-  shell,
+  pages: withRoutesFromFiles(
+    [{ src: badSrc, metadata: { title: 'Bad name' }, body: badBody }],
+    new URL('.', import.meta.url),
+  ),
+  layout,
 } satisfies Sitemap<Metadata>;

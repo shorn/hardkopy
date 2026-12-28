@@ -18,7 +18,7 @@ re-derived one by one, not grandfathered.
     couples the machinery to one consumer-project's internals
   - because: the declaration types live with Hardkopy, so the boundary is
     typechecked, not policed
-  - noted: Hardkopy still assumes the layout convention (src/, out/,
+  - noted: Hardkopy still assumes the folder convention (src/, out/,
     public/); paths arrive as options, never as imports
   - serves: the boundary; the multi-site vision
   - enforcement: structural — a consumer-project is a package of its own, and
@@ -33,7 +33,7 @@ re-derived one by one, not grandfathered.
   - noted: `version` in Hardkopy's `/package.json` stays at `0.0.0`. Git already
     names the code, and a number kept by hand goes wrong across commits,
     branches and forks. The price is that npm can leave an old Hardkopy
-    installed ([Site anatomy](../site-anatomy/) says when, and the fix)
+    installed ([Site anatomy](../site-anatomy/site-anatomy.md) says when, and the fix)
   - serves: the boundary; the multi-site vision
   - enforcement: none (structural fact)
 
@@ -50,68 +50,126 @@ re-derived one by one, not grandfathered.
   - serves: the boundary; the multi-site vision
   - enforcement: none (judgment)
 
-- code and styles reach a browser only through a pack
-  - because: the shipped bundles are the import graphs rooted in pack
-    modules, one per level; nothing outside those graphs is bundled, and
-    everything inside them is reference-checked
+- code and styles reach a browser only through a bundle
+  - because: what ships is the import graph of each bundle module, one for the
+    site and at most one for a page; nothing outside those graphs is compiled,
+    and everything inside them is reference-checked
   - noted: `public/` still ships verbatim outside every declaration — the
     escape hatch, down to the favicon in kopi.cloud (the OG image rides the
     image pipeline); it shrinks, it is not fed
   - serves: content complete without JavaScript; a page ships only its
-    lineage
-  - enforcement: structural — bundle inputs are exactly the declared packs
+    own bundle and the site's
+  - enforcement: structural — the build gives Vite the declared bundles as its
+    inputs, and nothing else
 
-- pack modules are inert at import time: they define and export, never run
-  - because: the sitemap statically imports packs, so they load in node
+- bundle modules are inert at import time: they define and export, never run
+  - because: the sitemap statically imports bundles, so they load in node
     during build and dev — top-level browser effects would crash the host
     (the in-process node loader that imports the sitemap)
   - because: startup belongs to Hardkopy's emitted entry (`activate` runs
     there), so behavior stays a consequence of the declaration
-  - serves: the pack mechanism; the emitted-entry model
-  - enforcement: structural — a violating pack crashes at sitemap load with
+  - serves: the emitted-entry model
+  - enforcement: structural — a violating bundle crashes at sitemap load with
     the module named
 
-- one pack per module, declared with `pack(import.meta, …)` as its default
+- one bundle per module, declared with `bundle(import.meta, …)` as its default
   export
-  - because: the module's identity is the unit the bundler builds; two packs
+  - because: the module's identity is the unit that Vite compiles; two bundles
     in one module would share one graph and one URL, silently merging what
     ships
-  - serves: "a page ships only its lineage's declared packs"
-  - enforcement: bundle fails a module whose default export is not its own
-    pack
+  - serves: a page ships only the bundles that are declared for it
+  - enforcement: the compile phase fails a module whose default export is not its
+    own bundle
 
-- every page is a directory, and a directory is one page's identity: the
-  page module exports the same line everywhere — `export const src =
-  import.meta;` — and its sitemap row carries it
-  - because: the filesystem is then the route namespace. A link names the
-    target's source, so every native resolver — editor completion, md link
-    resolution, rename refactoring — is a route checker while writing, and
-    the build maps file → page → actual route, which is why a declared
-    route override never breaks a link
-  - because: two pages in one directory would make that mapping ambiguous
-  - serves: references visible while writing; route derivation; the
-    failure contract
-  - enforcement: the route table (internal/routes.ts) refuses a missing
-    src, a shared directory, a colliding route and an underivable route —
-    at build, and on the dev server's next request
+- every page says which file it is and what its route is. The page module exports
+  the same line everywhere — `export const src = import.meta;` — and its sitemap
+  row carries that and the route
+  - because: a link names the target's source, so every native resolver — editor
+    completion, md link resolution, rename refactoring — is a route checker while
+    writing, and the build maps file → page → route, which is why changing a
+    route never breaks a link
+  - serves: references visible while writing; the failure contract
+  - enforcement: tsc, and internal/routes.ts refuses a page without a src or a
+    route — at build, and on the dev server's next request
+
+- Hardkopy works nothing out from what a page's file is called or which folder
+  it's in. A convention that a site wants is a function that the site calls, such
+  as `withRoutesFromFiles` in `declaration/routes-from-files.ts`
+  - because: something that happens because of a name, without being asked for, is
+    a surprise. A function call can be seen, and replaced by another one
+  - because: a rule about names or folders is a restriction on every site, also on
+    the ones that have no use for it
+  - serves: the site IS its list of pages
+  - enforcement: none (judgment)
+
+- a link that names a file has to mean one page. That's the page whose file it is, or
+  the page that imports it if it's a `.md` file. A link can't name a folder
+  - because: if more than one page could be meant, picking one would publish a link
+    to the wrong page without a word
+  - because: only the page's own imports count. A component can import a `.md` file
+    too, and then the file can be on any number of pages
+  - serves: the failure contract
+  - enforcement: internal/source-link.ts answers it for `routeTo` and for markdown, and
+    refuses the link, naming the pages that it could mean
+
+- no two things that a site publishes have the same address, or end up as the
+  same file in `out/site/`. Two names that differ only in capitals count as the
+  same, and so do two that differ only in whether an accent is a character of its
+  own, and a file and a folder with one name
+  - because: one of them would silently replace the other
+  - because: Windows and macOS treat `About.html` and `about.html` as one file. A
+    site that has both would build on one machine and lose a page on another
+  - serves: the failure contract
+  - enforcement: internal/clash.ts refuses the site and names both things — at
+    build, and on the dev server's next request
+
+- only internal/write-site.ts writes to `out/site/`. It's given the finished list
+  of files, and decides nothing
+  - because: a build that's refused has to leave the last good site as it was. So
+    anything that can go wrong with a file comes before the first change to that
+    folder, and copying the file is part of that: the whole site is written to
+    `out/site-next/` first
+  - serves: the failure contract
+  - enforcement: none (judgment); the tests refuse a site at each step, and look at
+    what is left in `out/site/`
 
 - a route is written without the site's prefix, and a typed URL with it. The
   prefix is the folder of its domain that a site is published in, such as
-  `/hardkopy` ([Website lifecycle](../website-lifecycle/))
+  `/hardkopy` ([Website lifecycle](../website-lifecycle/website-lifecycle.md))
   - because: a route says where a page is within the site, and so do a redirect
     and a feed's path. All of them stay right when the site moves to another
     folder
   - because: a typed URL reaches the browser as it was typed. If the build added
     the prefix to it, the source would say one thing and the page another
   - serves: the failure contract
-  - enforcement: the build refuses a typed URL that lacks the prefix, in
-    markdown (internal/routes.ts) and everywhere else on a page
-    (internal/link-audit.ts)
+  - enforcement: the build refuses a typed URL that lacks the prefix, wherever it
+    is (internal/look-up.ts)
+
+- every address that a site uses on its own domain is either on the site or in the
+  sitemap's `externalUrls`, the list of what it uses and doesn't build
+  - because: a broken link, image or stylesheet shows nothing until a reader meets
+    it, and nobody else tells the author
+  - noted: an address on another website only has to be well formed. Checking more
+    would need the internet, and a build could then fail because of somebody
+    else's website
+  - noted: a page can't have a `<base href>`, because the build would have to work out
+    every address on the page from there
+  - serves: the failure contract
+  - enforcement: internal/check.ts has the list of checks. The ones about addresses ask
+    internal/look-up.ts what is at an address, and nothing else answers that
+
+- a site lists every address that it's published at, in the sitemap's `siteUrls`,
+  and the build stops if the one that it's for isn't there
+  - because: a full link to one of them, such as `https://kopi.cloud/pricing`, is
+    checked by every build. If only the build for kopi.cloud checked it, a broken
+    one would pass on the test site and then stop the production build
+  - serves: the failure contract
+  - enforcement: internal/check.ts
 
 - inside the typed world, references are never strings; bootstrap strings
   live only in the bootstrap
   - because: the typed program has native resolvers (tsc for modules and
-    content, the pack constructor for shipped graphs); a string reference
+    content, the bundle constructor for shipped graphs); a string reference
     there is an unchecked reference
   - because: the bootstrap runs before the typed world exists, so its
     references are necessarily strings — corralled in one named ring, each
@@ -177,13 +235,13 @@ re-derived one by one, not grandfathered.
   - serves: the lifecycle direction
   - enforcement: an eslint rule in the consumer-project's own config
 
-- island names are unique per page lineage, and every emitted container is
-  covered by a lineage pack
+- only one of the bundles that a page loads declares an island name, and every
+  island container on the page has a name that one of them declares
   - because: activation claims containers by `data-island` name across the
     whole document — a duplicate would double-activate, an uncovered
     container would silently never activate
   - serves: the island contract
-  - enforcement: the prerender islands check, fatal both directions
+  - enforcement: the islands check at compose, fatal both directions
     (upgrades v1's convention-only rule)
 
 - declaration files are data: object literals and typed constructors;
@@ -198,7 +256,7 @@ re-derived one by one, not grandfathered.
 
 - names that surface in output are the declared names, verbatim: phase
   names prefix diagnostics; `out/` dirs are named for their contents
-  (`sidecar/`, `bundle/`, `site/`)
+  (`sidecar/`, `compiled/`, `site/`)
   - because: a name differing between declaration and observable output
     makes users hunt for a thing that doesn't exist
   - serves: the compiler frame earning its keep

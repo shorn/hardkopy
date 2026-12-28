@@ -1,5 +1,5 @@
 /* One deliberate defect: an entry date that is neither YYYY-MM-DD nor
-   RFC 3339. Refused by internal/compose.ts, naming feed, entry and field. */
+   RFC 3339. Refused by internal/document.ts, naming feed, entry and field. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 
@@ -7,7 +7,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -18,7 +18,8 @@ const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
 
 export default {
   pages: [{ route: '/', src: import.meta, metadata: { title: 'Bad date' }, body: () => <h1>home</h1> }],
-  shell,
+  layout,
+  siteUrls: ['https://feed.example', 'https://refused.example', 'https://example.com'],
   feeds: [
     {
       path: '/feed/site.atom',

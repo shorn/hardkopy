@@ -1,6 +1,6 @@
 /* A URL the site has is answered, and a file name is not a URL: how a URL maps
    to a file in the output, seen from the two servers that answer URLs locally
-   — preview over the built files, dev over the route table. Artifact and dev
+   — preview over the built files, dev over the model of the site. Artifact and dev
    families (doc/code/testing.md), driven with fetch because every claim here
    is a status and a body.
 
@@ -45,6 +45,27 @@ test("a page's file name is not a URL", async () => {
       const url = `${server.url}${path}`;
       expect((await fetch(url)).status, url).toBe(404);
     }
+  }
+});
+
+/* Somebody else may have asked for the name of a file in public/, such as Google to
+   prove who owns the site, so a .html one isn't treated as a page. */
+test('a .html file from public/ is at its own name, and at no other', async () => {
+  for (const server of [preview, dev]) {
+    const res = await fetch(`${server.url}/google123.html`);
+    expect(res.status, server.url).toBe(200);
+    expect(await res.text(), server.url).toContain('google-site-verification');
+    expect((await fetch(`${server.url}/google123`)).status, server.url).toBe(404);
+  }
+});
+
+/* The browser asks for exactly this if a link has a % that isn't escaped, and the
+   build refuses such a link. */
+test('a URL with a broken escape returns the notFound page', async () => {
+  for (const server of [preview, dev]) {
+    const res = await fetch(`${server.url}/50%off`);
+    expect(res.status, server.url).toBe(404);
+    expect(await res.text(), server.url).toContain('urls not found');
   }
 });
 

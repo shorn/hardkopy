@@ -27,6 +27,8 @@ const HMR_PORT = 24678;
 
 export interface FixtureServer {
   url: string;
+  /** What it has printed so far. */
+  printed: () => string;
   /** Kills the child and waits until every port it held is free again. */
   stop: () => Promise<void>;
 }
@@ -49,14 +51,18 @@ export const startPreview = (
   ]);
 
 /** The dev server, rendering per request out of the same host build uses. */
-export const startDev = (root: string, canonicalBase?: string): Promise<FixtureServer> =>
+export const startDev = (
+  root: string,
+  canonicalBase?: string,
+  robots?: string,
+): Promise<FixtureServer> =>
   start(
     'dev',
     root,
     DEV_PORT,
     [DEV_PORT, HMR_PORT],
     // dev has no compression, but the address comes after it in serve.ts's argv
-    canonicalBase === undefined ? [] : ['none', canonicalBase],
+    canonicalBase === undefined ? [] : ['none', canonicalBase, ...(robots === undefined ? [] : [robots])],
   );
 
 async function start(
@@ -68,8 +74,13 @@ async function start(
   args: readonly string[] = [],
 ): Promise<FixtureServer> {
   const child = spawn(process.execPath, [serveScript, verb, root, String(port), ...args], {
-    stdio: 'inherit',
+    stdio: ['inherit', 'pipe', 'inherit'],
     env: devEnv(),
+  });
+  let printed = '';
+  child.stdout.on('data', (text: Buffer) => {
+    printed += text.toString();
+    process.stdout.write(text);
   });
   // undefined until it exits, so both the startup wait and stop() can ask
   // whether there is still a process to wait on.
@@ -87,6 +98,7 @@ async function start(
 
   return {
     url: `http://localhost:${port}`,
+    printed: () => printed,
     stop: async () => {
       if (exitCode === undefined) {
         child.kill();

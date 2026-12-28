@@ -1,30 +1,17 @@
 /* The same compiler as build, in watch mode: pages prerender per request
-   rather than once into out/site/.
-
-   This file holds only the option type and the highlighter a whole session
-   shares — building one per request would cost seconds each. The server is
-   internal/dev-server.ts. */
+   rather than once into out/site/. This file holds only the option type. The
+   server is internal/dev-server.ts. */
 import { startDevServer } from '#hardkopy/internal/dev-server.ts';
-import { createHighlight, type BuildOptions } from '#hardkopy/tooling/build.ts';
+import type { BuildOptions } from '#hardkopy/tooling/build.ts';
 
-/** Build's options minus robots: that is compose's input, and dev never
-    composes — pages render per request, nothing derives sitemap.xml or
-    robots.txt. canonicalBase is here for the site's prefix. A site without a
-    prefix can leave it out. */
-export interface DevOptions extends Omit<BuildOptions, 'robots'> {
+/** Build's options, and a port. Give both the same ones, or dev and the build
+    disagree about what the site has. Without `robots` here, for example, a markdown
+    link to /robots.txt is an error in dev and not in the build. */
+export interface DevOptions extends BuildOptions {
   /** Dev server port; 5173 when omitted. */
   port?: number;
 }
 
 export async function dev(cfg: DevOptions): Promise<void> {
-  // Never disposed: the session ends with the process.
-  const { highlight } = await createHighlight(cfg.highlight);
-
-  await startDevServer({
-    root: cfg.root,
-    sitemap: cfg.sitemap,
-    port: cfg.port ?? 5173,
-    highlight,
-    canonicalBase: cfg.canonicalBase,
-  });
+  await startDevServer({ ...cfg, port: cfg.port ?? 5173 });
 }

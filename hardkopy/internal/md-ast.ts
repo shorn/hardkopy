@@ -4,8 +4,7 @@
 
    .md files are PURE markdown — no holes, no special syntax: what renders is
    what any CommonMark renderer would show (goal.md). Parameterised prose is
-   the md`` tag's job, where ${} is real JavaScript. An earlier design let .md
-   files carry ${name} holes and was abandoned; vision.md has why. */
+   the md`` tag's job, where ${} is real JavaScript. vision.md has why. */
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkRehype, { type Options as RemarkRehypeOptions } from 'remark-rehype';
@@ -20,7 +19,7 @@ const S1 = '\uE001';
 const SENTINEL_RE = new RegExp(`${S0}(\\d+)${S1}`, 'g');
 const SENTINEL_ANY = new RegExp(`[${S0}${S1}]`);
 
-/** The carrier element for a substitution point; md.tsx maps it to the value
+/** The carrier element for a substitution point; markdown.ts maps it to the value
     (the name property carries the template value's index). */
 const holeEl = (index: string): Element => ({
   type: 'element',
@@ -30,8 +29,8 @@ const holeEl = (index: string): Element => ({
 });
 
 /* Fenced code becomes a carrier element with the raw source and lang as
-   properties, so CodeBlock can Shiki-highlight the original string; the default
-   remark-rehype <pre><code> output would bury it in encoded child text.
+   properties, because that's how the vocabulary's codeBlock gets them; the default
+   remark-rehype <pre><code> output would bury them in child text and a class.
    Images become a carrier for the same reason: the vocabulary decides what an
    image renders as, and the ref map (md-transform's emitted imports) decides
    what src means. */
@@ -70,29 +69,16 @@ interface MdNode {
   children?: MdNode[];
 }
 
-/** Every url carried by the wanted node types, as written, in document order.
-    The transform classifies them (md-transform.ts); this layer only knows the
-    grammar. */
-function collectRefs(source: string, wanted: ReadonlySet<string>): string[] {
+/** Every image ref in a .md source, as written, in document order. The transform
+    classifies them (md-transform.ts); this layer only knows the grammar. */
+export function listImageRefs(source: string): string[] {
   const refs: string[] = [];
   const walk = (node: MdNode): void => {
-    if (wanted.has(node.type) && typeof node.url === 'string') refs.push(node.url);
+    if (node.type === 'image' && typeof node.url === 'string') refs.push(node.url);
     for (const child of node.children ?? []) walk(child);
   };
   walk(processor.parse(source) as MdNode);
   return refs;
-}
-
-/** Every image ref in a .md source. */
-export function listImageRefs(source: string): string[] {
-  return collectRefs(source, new Set(['image']));
-}
-
-/** Every link destination in a .md source: inline links and reference
-    definitions (a `[x][ref]` link resolves through its definition's url, so
-    the definition is where the destination lives). */
-export function listLinkRefs(source: string): string[] {
-  return collectRefs(source, new Set(['link', 'definition']));
 }
 
 /** Join an md`` template's string parts with indexed sentinels and dedent. */

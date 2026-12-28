@@ -1,12 +1,4 @@
-import { useHighlight } from 'hardkopy/build-library/highlight';
 import { markdown } from 'hardkopy/build-library/markdown';
-
-/* A component of its own, because useHighlight only works inside a rendered
-   component, and the entries below are called as plain functions. */
-function CodeBlock({ code, lang }: { code: string; lang: string }) {
-  const highlight = useHighlight();
-  return <div dangerouslySetInnerHTML={{ __html: highlight(code.trimEnd(), lang) }} />;
-}
 
 export const { md, compileMd } = markdown({
   link: ({ href, title, children }) => (
@@ -15,5 +7,11 @@ export const { md, compileMd } = markdown({
     </a>
   ),
   inlineCode: ({ children }) => <code>{children}</code>,
-  codeBlock: ({ code, lang }) => <CodeBlock code={code ?? ''} lang={lang ?? 'text'} />,
+  // The class says which language it is to rehypeShiki, which gives it its colours
+  // (sitemap.tsx).
+  codeBlock: ({ code, lang }) => (
+    <pre>
+      <code className={`language-${lang}`}>{code}</code>
+    </pre>
+  ),
 });

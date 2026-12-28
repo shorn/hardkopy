@@ -62,8 +62,8 @@ Run in this order; each pass changes what the next one has to do.
 
 - edge cases are guard clauses, not branches wrapped around the main line
   - signal: the main path sits inside an `if`, or nesting passes one level
-  - already the norm: `internal/prerender.tsx`, `declaration/pack.ts`,
-    `internal/bundle.ts`, `internal/entries.ts`
+  - already the norm: `internal/prerender.tsx`, `declaration/bundle.ts`,
+    `internal/compile-bundles.ts`, `internal/entries.ts`
   - enforcement: none (judgment)
 
 - a closure that closes over nothing from its parent is a module-level function
@@ -190,7 +190,7 @@ evidence; where the fix is a new concept, its absence is disqualifying.
     and that divergence is the recheck signal
   - "verified empirically" always carries a version: it means nobody promised
     the behaviour
-  - model: `internal/bundle.ts` on the `rolldownOptions` key
+  - model: `internal/compile-bundles.ts` on the `rolldownOptions` key
   - enforcement: none; mechanically detectable, no rule configured
 
 - a comment attaches to the thing it constrains
@@ -204,7 +204,7 @@ evidence; where the fix is a new concept, its absence is disqualifying.
     decision is a copy that
     drifts from the one that gets maintained
   - models: `build-library/markdown.ts` citing rules.md,
-    `internal/css-refs.ts` citing goal.md and naming the ecosystem gap it closes
+    `internal/check-stylesheet.ts` citing goal.md and naming the ecosystem gap it closes
   - enforcement: none (judgment)
 
 - ceremony is the smell, not density

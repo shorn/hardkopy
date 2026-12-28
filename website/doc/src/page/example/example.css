@@ -1,0 +1,10 @@
+.beans {
+  height: 24px;
+  /* `round` stretches the beans a little, so that the row ends on a whole one. */
+  background: url('./bean.svg?no-inline') round;
+}
+
+.loaded-files button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}

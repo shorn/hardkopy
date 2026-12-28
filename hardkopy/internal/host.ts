@@ -3,35 +3,35 @@
    - build and dev use the same one, which is why a page renders identically in
      both; dev additionally uses its middlewares, HMR client and watcher
    - it loads Hardkopy's prerender module too, so that module and the
-     consumer-project's components share one copy of React, and one copy of the
-     Hardkopy modules that hold state
+     consumer-project's components share one copy of React
 
    `ssrLoadModule` is Vite's name for the mechanism, not a claim about the
    output — the artifact needs no server. */
+import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, normalizePath, type LogLevel, type Plugin, type ViteDevServer } from 'vite';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { packEntryPlugin } from '#hardkopy/internal/entries.ts';
-import type { prerenderNotFound, prerenderPage } from '#hardkopy/internal/prerender.tsx';
+import { bundleEntryPlugin } from '#hardkopy/internal/entries.ts';
+import { isMdModuleId } from '#hardkopy/internal/md-transform.ts';
+import type { prerenderPage } from '#hardkopy/internal/prerender.tsx';
 
 /** The prerender module's surface, as the host hands it back. */
 export interface PrerenderModule {
   prerenderPage: typeof prerenderPage;
-  prerenderNotFound: typeof prerenderNotFound;
 }
 
 export function createHost(
   root: string,
   prefix: string,
-  logLevel: LogLevel = 'info',
-  plugins: readonly Plugin[] = [],
+  logLevel: LogLevel,
+  plugins: readonly Plugin[],
 ): Promise<ViteDevServer> {
   return createServer({
     root,
     // The site's prefix (internal/address.ts) is what Vite calls its base. dev
-    // then serves every module and public/ file under it. The bundle gets the
-    // same one (internal/bundle.ts), so import.meta.env.BASE_URL has one value
-    // everywhere.
+    // then serves every module and public/ file under it. A build compiles the
+    // scripts with the same one (internal/compile-bundles.ts), so
+    // import.meta.env.BASE_URL has one value everywhere.
     base: `${prefix}/`,
     appType: 'custom',
     // In middleware mode Vite opens a port of its own for hot reload, and
@@ -41,17 +41,16 @@ export function createHost(
     // browser client as the address to connect to.
     server: { middlewareMode: true, hmr: { host: '127.0.0.1' } },
     logLevel,
-    // always the consumer-project's own React, for the reason given in bundle.ts
+    // always the consumer-project's own React, for the reason given in
+    // compile-bundles.ts
     resolve: { dedupe: ['react', 'react-dom'] },
-    // Vite leaves an installed package for node to load, and node would give
-    // the consumer-project's components a second copy of Hardkopy's modules. Two of
-    // those hold what prerender sets for the components to read: the highlighter
-    // (build-library/highlight.ts) and the route table (internal/routes.ts).
+    // Vite leaves an installed package for node to load, and not one that npm links to.
+    // Hardkopy can be either, and with this it's loaded in one way.
     ssr: { noExternal: ['hardkopy'] },
-    // dev serves the synthesized pack entries from the same plugin the bundle
+    // dev serves the synthesized bundle entries from the same plugin the build
     // uses, so a page's <script> url means the same thing in both; callers
     // append per-run plugins (the image collection) the same way
-    plugins: [packEntryPlugin(root), ...plugins],
+    plugins: [bundleEntryPlugin(root), ...plugins],
   });
 }
 
@@ -64,12 +63,26 @@ export async function loadSitemap(
 ): Promise<Sitemap<unknown>> {
   const mod = (await host.ssrLoadModule(`/${sitemapPath}`)) as { default?: Sitemap<unknown> };
   const sitemap = mod.default;
-  if (!sitemap || !Array.isArray(sitemap.pages) || typeof sitemap.shell !== 'function') {
+  if (!sitemap || !Array.isArray(sitemap.pages) || typeof sitemap.layout !== 'function') {
     throw new Error(
-      `/${sitemapPath} must default-export a Sitemap: { pages, shell } (hardkopy/declaration/sitemap.ts)`,
+      `/${sitemapPath} must default-export a Sitemap: { pages, layout } (hardkopy/declaration/sitemap.ts)`,
     );
   }
   return sitemap;
+}
+
+/** The `.md` files that a loaded module imports itself, from Vite's graph of modules.
+    All of the paths start at the root. The graph has every module that was loaded,
+    also one that a sitemap imports with a computed `import()`. What a computed
+    `import()` leads to isn't in the graph, so a `.md` file that's imported that way
+    isn't found (vite 8.0.16). */
+export function markdownIn(host: ViteDevServer, src: string): string[] {
+  const { root } = host.config;
+  const module = host.environments.ssr.moduleGraph.getModuleById(normalizePath(resolve(root, src)));
+  return [...(module?.importedModules ?? [])]
+    .flatMap(({ id }) => id ?? [])
+    .filter(isMdModuleId)
+    .map((id) => normalizePath(relative(root, id)));
 }
 
 export async function loadPrerender(host: ViteDevServer): Promise<PrerenderModule> {

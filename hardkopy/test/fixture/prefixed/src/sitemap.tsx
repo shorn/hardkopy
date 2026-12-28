@@ -7,18 +7,19 @@
    - put together from Vite's BASE_URL, which is the prefix with a slash after
      it: the icon, here and in the widget's island
    - written by the build: routeTo's links, the relative link in help/prose.md,
-     the photo, both packs' files, the css url(), what the widget's island
+     the photo, the import of public/icon.svg, both bundles' files, the css url(), what the widget's island
      loads, the redirect, the feed and the notFound page's link */
 import type { ReactNode } from 'react';
-import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import icon from '/icon.svg';
+import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { routeTo } from '#hardkopy/build-library/route.ts';
 import dot from './dot.jpg';
 import helpBody, { src as helpSrc } from './help/index.tsx';
 import mailBody, { src as mailSrc } from './help/mail/index.tsx';
-import sitePack from './pack.ts';
+import siteBundle from './bundle.ts';
 import { url as photoUrl } from './photo.png';
 import widgetBody, { src as widgetSrc } from './widget/index.tsx';
-import widgetPack from './widget/island/pack.ts';
+import widgetBundle from './widget/island/bundle.ts';
 
 interface Metadata {
   title: string;
@@ -34,7 +35,7 @@ const Nav = () => (
   </nav>
 );
 
-const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -48,6 +49,7 @@ const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNo
       <header style={{ backgroundImage: "url('/docs/icon.svg')" }}>Prefixed</header>
       <Nav />
       <img id="photo" src={photoUrl} alt="" width="1" height="1" />
+      <img id="icon" src={icon} alt="" width="1" height="1" />
       {/* dot.jpg is small enough to be a data: URI, which has a comma in it and,
           for a jpeg, a `/` after the comma. It is still one URL of the two. */}
       <img srcSet={`${dot} 1x, ${photoUrl} 2x`} alt="" width="1" height="1" />
@@ -60,15 +62,15 @@ const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNo
 );
 
 export default {
-  pageRoot: new URL('.', import.meta.url).href,
   pages: [
-    { src: home, metadata: { title: 'Home' }, body: () => <h1>prefixed home</h1> },
-    { src: helpSrc, metadata: { title: 'Help' }, body: helpBody },
-    { src: mailSrc, metadata: { title: 'Mail' }, body: mailBody },
-    { src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody, pack: widgetPack },
+    { route: '/', src: home, metadata: { title: 'Home' }, body: () => <h1>prefixed home</h1> },
+    { route: '/help', src: helpSrc, metadata: { title: 'Help' }, body: helpBody },
+    { route: '/help/mail', src: mailSrc, metadata: { title: 'Mail' }, body: mailBody },
+    { route: '/widget', src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody, bundle: widgetBundle },
   ],
-  shell,
-  pack: sitePack,
+  layout,
+  siteUrls: ['https://site.example/docs', 'https://example.com/docs'],
+  bundle: siteBundle,
   redirects: [{ from: '/old-help', to: '/help' }],
   feeds: [
     {
@@ -79,6 +81,7 @@ export default {
     },
   ],
   notFound: {
+    src: import.meta,
     metadata: { title: 'Not found' },
     body: () => (
       <>

@@ -7,19 +7,38 @@
      as documentation)
    - rendering claims: fixtures that must build clean, read off the emitted
      html and the other files the verbs write */
-import { access, readFile, rm, stat } from 'node:fs/promises';
+import {
+  access,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
-import type { Pack } from '#hardkopy/declaration/pack.ts';
-import { bundlePacks } from '#hardkopy/internal/bundle.ts';
-import { packEntry, type PackEntry } from '#hardkopy/internal/entries.ts';
+import type { Bundle } from '#hardkopy/declaration/bundle.ts';
+import { compileBundles } from '#hardkopy/internal/compile-bundles.ts';
+import { bundleEntry, type BundleEntry } from '#hardkopy/internal/entries.ts';
+import { writeSite } from '#hardkopy/internal/write-site.ts';
 import { preview } from '#hardkopy/tooling/preview.ts';
-import { buildFixture, buildSite, fixtureRoot, prepareSite, storeOf, workingCopy } from './fixture.ts';
+import {
+  buildFixture,
+  buildSite,
+  editSitemap,
+  fixtureRoot,
+  prepareSite,
+  storeOf,
+  workingCopy,
+  type SiteFacts,
+} from './fixture.ts';
 
 /* The positive control. Without it every refusal below could be passing
-   because nothing builds at all. It sets no highlight policy, so it also
-   shows that a site without one builds. */
+   because nothing builds at all. */
 test('the minimal site builds clean', async () => {
   const root = await buildFixture('minimal');
   const html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
@@ -28,19 +47,19 @@ test('the minimal site builds clean', async () => {
 
 test('a dangling css url() fails the build', async () => {
   await expect(buildFixture('dangling-css-url')).rejects.toThrow(
-    /dangling css url\(\) refs[\s\S]*url\(\.\/absent\.woff2\)/,
+    /\[compose] the site has problems:\n {2}assets\/bundle-\S+\.css: url\(\.\/absent\.woff2\) names no file, as a path from the stylesheet/,
   );
 });
 
-test('an island name two lineage packs declare fails the build', async () => {
+test('an island name that two bundles on a page declare fails the build', async () => {
   await expect(buildFixture('duplicate-island-name')).rejects.toThrow(
-    /\[prerender] \/: island "Widget" is declared by two packs in this page's lineage/,
+    /\[compose] the site has problems:\n {2}\/: island "Widget" is declared by two bundles that this page loads/,
   );
 });
 
-test('an island container no lineage pack declares fails the build', async () => {
+test('an island container that no bundle on its page declares fails the build', async () => {
   await expect(buildFixture('uncovered-island-container')).rejects.toThrow(
-    /\[prerender] \/: island container\(s\) no pack in this page's lineage declares: Ghost/,
+    /\[compose] the site has problems:\n {2}\/: island container\(s\) that no bundle on this page declares: Ghost/,
   );
 });
 
@@ -59,7 +78,7 @@ test('an asset store that does not exist fails the prepare', async () => {
 
 /* The refusal's positive counterpart, and the whole chain in one read: the
    store mirrors into out/asset-root/ at stage, the stylesheet's url() picks the
-   font up there, the bundler hashes and emits it, and the page links the
+   font up there, Vite hashes and emits it, and the page links the
    stylesheet — store to page, off the artifact alone. The fixture's committed
    store/ plays the shared asset store's local mirror. */
 test('a store asset reaches the page', async () => {
@@ -141,6 +160,15 @@ test('a dangling image import fails the build, naming ref and importer', async (
   );
 });
 
+/* It's the address of a file in public/, and not of one beside the importer. */
+test('an import of a file that is not in public/ fails the build, naming ref and importer', async () => {
+  const root = await workingCopy('public-file');
+  await editSitemap(root, "'/photo.png'", "'/foto.png'");
+  await expect(buildSite(root)).rejects.toThrow(
+    'dangling image ref: /foto.png from src/sitemap.tsx — tried public/foto.png and foto.png',
+  );
+});
+
 /* The resolution rule's third arm: a ref that hits both trees is refused, not
    silently decided — either file could be the author's intent. */
 test('an image both committed and in the store fails the build, naming both', async () => {
@@ -165,49 +193,44 @@ test('previewing an unbuilt site fails, naming the build command', async () => {
 
 test('a sitemap module without a Sitemap default export fails the build', async () => {
   await expect(buildFixture('sitemap-without-default')).rejects.toThrow(
-    /\/src\/sitemap\.tsx must default-export a Sitemap: \{ pages, shell }/,
+    /\/src\/sitemap\.tsx must default-export a Sitemap: \{ pages, layout }/,
   );
 });
 
-test('a pack identity that is not a file url fails the build', async () => {
-  await expect(buildFixture('pack-not-a-file-url')).rejects.toThrow(
-    /\[bundle] pack identity is not a file URL: https:\/\/cdn\.example\.com\/pack\.js/,
+test('a bundle identity that is not a file url fails the build', async () => {
+  await expect(buildFixture('bundle-not-a-file-url')).rejects.toThrow(
+    /\[compile] bundle identity is not a file URL: https:\/\/cdn\.example\.com\/bundle\.js/,
   );
 });
 
 /* The one row with no fixture defect behind it. vite 8.0.16 writes a manifest
    row for every input it is given, and an input it cannot resolve fails in
-   rolldown first — so no site can produce a declared pack the manifest lacks.
-   What the guard actually catches is Hardkopy and the bundler disagreeing
+   rolldown first — so no site can produce a declared bundle the manifest lacks.
+   What the guard actually catches is Hardkopy and Vite disagreeing
    about how rows are keyed, which arrives here as a drifted key on an
    otherwise real entry. The site is built clean first, so the drift is the
    only difference between the two halves. */
-test('a pack absent from the bundle manifest fails the build', async () => {
-  const root = await buildFixture('pack-not-in-manifest');
-  const bundleDir = join(root, 'out', 'bundle');
+test('a bundle absent from the manifest fails the build', async () => {
+  const root = await buildFixture('bundle-not-in-manifest');
+  const outDir = join(root, 'out', 'compiled');
 
-  const sitePack: Pack = { url: pathToFileURL(join(root, 'src', 'pack.ts')).href, islands: {} };
-  const entry = packEntry(root, sitePack);
-  const drifted: PackEntry = { ...entry, manifestKey: `${entry.manifestKey}?stale` };
+  const siteBundle: Bundle = { url: pathToFileURL(join(root, 'src', 'bundle.ts')).href, islands: {} };
+  const entry = bundleEntry(root, siteBundle);
+  const drifted: BundleEntry = { ...entry, manifestKey: `${entry.manifestKey}?stale` };
 
-  await expect(bundlePacks(root, bundleDir, [drifted])).rejects.toThrow(
-    '[bundle] pack not found in bundle manifest: src/pack.ts?stale',
+  await expect(compileBundles(root, outDir, [drifted], '', [])).rejects.toThrow(
+    "[compile] bundle not found in Vite's manifest: src/bundle.ts?stale",
   );
 });
 
 /* Write mode (design/goal.md's second authoring mode), read off one build of
-   the prose fixture. The highlight policy is pinned here beside the tests
-   that depend on it: the grammar below is what the fenced-block assertion
-   asks shiki to have loaded. */
+   the prose fixture. */
 test.describe('write mode', () => {
   let root: string;
   let html: string;
 
   test.beforeAll(async () => {
-    root = await buildFixture('prose', {
-      highlight: { theme: 'github-light', langs: ['ts'] },
-      assetStore: storeOf(fixtureRoot('prose')),
-    });
+    root = await buildFixture('prose', { assetStore: storeOf(fixtureRoot('prose')) });
     html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
   });
 
@@ -227,11 +250,11 @@ test.describe('write mode', () => {
     expect(html).toContain('<p>Written against node 26, spliced mid-sentence.</p>');
   });
 
-  /* A colored token span is what distinguishes the loaded grammar from
-     shiki's plaintext fallback, which emits the block in one unstyled span. */
-  test('a fenced block is highlighted through the declared grammar', () => {
-    expect(html).toContain('data-md="code-block"');
-    expect(html).toContain('class="shiki');
+  /* The colours are a transform of the site's. A coloured token span is what
+     distinguishes the loaded grammar from shiki's plaintext fallback, which emits the
+     block in one unstyled span. */
+  test('a fenced block is highlighted by the plugin that the site chose', () => {
+    expect(html).toContain('<div data-md="code-block"><pre class="shiki');
     expect(html).toMatch(/<span style="color:[^"]*">const<\/span>/);
   });
 
@@ -279,15 +302,6 @@ test.describe('write mode', () => {
   });
 });
 
-/* The defect is in what the test passes and not in the fixture: the prose site
-   has a fenced ts block, and here it gets no highlight policy. */
-test('highlighting code without a highlight policy fails the build', async () => {
-  const assetStore = storeOf(fixtureRoot('prose'));
-  await expect(buildFixture('prose', { assetStore })).rejects.toThrow(
-    /\[prerender] a page highlights "ts" code, but the site sets no highlight policy — pass one to build\(\) and dev\(\)/,
-  );
-});
-
 /* The md side of the dangling refusal: the generated module imports the ref,
    so the same resolution rule fails it — naming the .md file, because the md
    module's id IS the .md path. */
@@ -306,8 +320,7 @@ test('a root-absolute md image ref fails the build', async () => {
   );
 });
 
-/* The mirror's other half, asserted nowhere until images made it matter: a
-   sidecar whose source is gone is deleted, not left behind to typecheck a
+/* A sidecar whose source is gone is deleted, not left behind to typecheck a
    dangling import. Driven on a copy because the defect is made by deleting
    source. */
 test('prepare prunes the sidecar of a deleted source', async () => {
@@ -356,7 +369,7 @@ test('declared robots content derives robots.txt with the Sitemap line', async (
   expect(txt).toBe('User-agent: *\nDisallow:\n\nSitemap: https://feed.example/sitemap.xml\n');
 });
 
-/* The old tst-disallow shape: a do-not-index deploy declares disallow-all
+/* A do-not-index deploy declares disallow-all
    content and no canonicalBase — the content alone, no Sitemap line. */
 test('no canonical base: robots.txt is the declared content alone', async () => {
   const root = await buildFixture('linked', { robots: 'User-agent: *\nDisallow: /\n' });
@@ -368,21 +381,21 @@ test('robots content carrying its own Sitemap line fails the build', async () =>
   await expect(
     buildFixture('linked', { robots: 'User-agent: *\nSitemap: https://x.example/sitemap.xml' }),
   ).rejects.toThrow(
-    /\[compose] robots content carries a Sitemap: line — it is derived: appended when canonicalBase is present/,
+    /robots content carries a Sitemap: line — it is derived: appended when canonicalBase is present/,
   );
 });
 
 test('empty robots content fails the build', async () => {
   await expect(buildFixture('linked', { robots: '\n' })).rejects.toThrow(
-    /\[compose] robots content is empty — omit the option instead/,
+    /robots content is empty — omit the option instead/,
   );
 });
 
 /* minimal's public/robots.txt is the verbatim path; declared content beside
-   it would have compose overwrite one with the other. */
+   it would have the build overwrite one with the other. */
 test('declared robots beside a public robots.txt fails the build', async () => {
   await expect(buildFixture('minimal', { robots: 'User-agent: *\nDisallow:' })).rejects.toThrow(
-    /\[compose] robots is declared and public\/robots\.txt exists — the file has one owner/,
+    'public/robots.txt and the robots option have the same address, /robots.txt',
   );
 });
 
@@ -434,35 +447,35 @@ test('declared feeds derive their atom documents', async () => {
    driven without it. */
 test('feeds without a canonical base fail the build', async () => {
   await expect(buildFixture('feed')).rejects.toThrow(
-    /\[compose] feeds are declared but canonicalBase is not/,
+    /feeds are declared but canonicalBase is not/,
   );
 });
 
 test('a feed with no entries fails the build', async () => {
   await expect(
     buildFixture('feed-empty', { canonicalBase: 'https://feed.example' }),
-  ).rejects.toThrow(/\[compose] feed \/feed\/site\.atom has no entries/);
+  ).rejects.toThrow(/feed \/feed\/site\.atom has no entries/);
 });
 
 test('a malformed entry date fails the build, naming entry and field', async () => {
   await expect(
     buildFixture('feed-bad-date', { canonicalBase: 'https://feed.example' }),
   ).rejects.toThrow(
-    /\[compose] feed \/feed\/site\.atom: entry "When\?" updated is not a date: March 1st/,
+    /feed \/feed\/site\.atom: entry "When\?" updated is not a date: March 1st/,
   );
 });
 
 test('a linkless entry without an id fails the build', async () => {
   await expect(
     buildFixture('feed-entry-without-id', { canonicalBase: 'https://feed.example' }),
-  ).rejects.toThrow(/\[compose] feed \/feed\/site\.atom: entry "Who am I\?" has no link and no id/);
+  ).rejects.toThrow(/feed \/feed\/site\.atom: entry "Who am I\?" has no link and no id/);
 });
 
 test('an entry with neither link nor content fails the build', async () => {
   await expect(
     buildFixture('feed-entry-without-content', { canonicalBase: 'https://feed.example' }),
   ).rejects.toThrow(
-    /\[compose] feed \/feed\/site\.atom: entry "About what\?" has neither link nor content/,
+    /feed \/feed\/site\.atom: entry "About what\?" has neither link nor content/,
   );
 });
 
@@ -478,40 +491,22 @@ test.describe('page references', () => {
     root = await buildFixture('linked');
   });
 
-  /* one/prose.md writes the same page four ways — file, dir, rooted, rooted
-     with a fragment — and every form lands on the derived route, because
+  /* one/prose.md writes the same page three ways — file, rooted, rooted with
+     a fragment — and every form lands on the page's route, because
      resolution goes file → page → route rather than rewriting strings. */
   test('md link forms all resolve to the target route', async () => {
     const html = await readFile(join(root, 'out', 'site', 'one.html'), 'utf8');
     const hrefs = [...html.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(['#top', '/two', '/two', '/two', '/two#details', 'https://example.com/']);
+    expect(hrefs).toEqual(['#top', '/two', '/two', '/two#details', 'https://example.com/']);
   });
 
   /* The typed TSX idiom: import the page's exported identity, ask routeTo.
      The raw-but-valid string href beside it is the audit's positive case. */
-  test('routeTo resolves a page identity to its derived route', async () => {
+  test('routeTo resolves a page identity to its route', async () => {
     const html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
     expect(html).toContain('<a id="one-link" href="/one">');
     expect(html).toContain('<a id="two-link" href="/two">');
   });
-});
-
-test('a dangling md link ref fails at transform, naming the md file', async () => {
-  await expect(buildFixture('dangling-md-link')).rejects.toThrow(
-    /dangling md link ref: \(\.\/missing-notes\.tsx\) in src\/prose\.md — no file at src\/missing-notes\.tsx/,
-  );
-});
-
-test('an md link to a file no page claims fails, naming the dir\u2019s page', async () => {
-  await expect(buildFixture('md-link-not-a-page')).rejects.toThrow(
-    /\[prerender] md link \(\.\/notes\.md\) in src\/prose\.md: src\/notes\.md is not a page — no page claims it; its directory is the page at \/$/,
-  );
-});
-
-test('a dangling rooted md link fails while the page renders', async () => {
-  await expect(buildFixture('dangling-md-route-link')).rejects.toThrow(
-    /\[prerender] md link \(\/definitely-not-a-route\) in src\/prose\.md: \/definitely-not-a-route is not a declared route/,
-  );
 });
 
 test('routeTo on a module no page claims fails, naming the module', async () => {
@@ -525,14 +520,18 @@ test('routeTo on a module no page claims fails, naming the module', async () => 
    three dirs deep, and the dangling href names just the leaf. */
 test('a dangling raw href fails the audit with the leaf-first hint', async () => {
   await expect(buildFixture('dangling-tsx-href')).rejects.toThrow(
-    /\[compose] broken page references:\n {2}\/: link \/tuning matches no declared route or emitted file — did you mean \/guide\/advanced\/tuning\?/,
+    /\[compose] the site has problems:\n {2}\/: link \/tuning isn't on the site or in externalUrls — did you mean \/guide\/advanced\/tuning\?/,
   );
 });
 
-test('a fragment link to an absent id fails the audit', async () => {
-  await expect(buildFixture('dangling-anchor')).rejects.toThrow(
-    /\/: link \/section#absent — \/section has no id "absent"/,
-  );
+/* The places where a link is easy to miss: hast and parse5 keep what's inside
+   these elements apart from the rest of the page, and an island's contents are
+   written from text (internal/page-tree.ts). */
+test('a dangling href fails the audit wherever it is on the page', async () => {
+  const build = buildFixture('dangling-hidden-href');
+  for (const place of ['noscript', 'island']) {
+    await expect(build).rejects.toThrow(new RegExp(`link /in-${place} isn't on the site`));
+  }
 });
 
 test('a duplicate id within one page fails the audit', async () => {
@@ -541,49 +540,226 @@ test('a duplicate id within one page fails the audit', async () => {
   );
 });
 
-test('a link to a redirect fails the audit, naming the real target', async () => {
-  await expect(buildFixture('link-to-redirect')).rejects.toThrow(
-    /\/: link \/old-name points at a redirect — link its target \/ directly/,
-  );
-});
-
-test("a link to a page's file fails the audit, naming the page's URL", async () => {
-  await expect(buildFixture('link-to-page-file')).rejects.toThrow(
-    /\/: link \/other\.html names a page's file, not its URL — link \/other/,
-  );
-});
-
-/* The route table's own refusals (internal/routes.ts): identity and
-   derivation misdeclarations stop the build before any page renders. */
-test('two pages declaring one route fail, naming both dirs', async () => {
+/* Two things in one place (internal/clash.ts). One of them would replace the
+   other without a word, so the error has to name both. */
+test('two pages declaring one route fail, naming both', async () => {
   await expect(buildFixture('route-collision')).rejects.toThrow(
-    /routes collide: \/collide declared by src\/ and src\/other\//,
+    'the page /collide (src/sitemap.tsx) and the page /collide (src/other/index.tsx) have the same address, /collide',
   );
 });
 
-test('two pages claiming one directory fail', async () => {
-  await expect(buildFixture('page-dir-shared')).rejects.toThrow(
-    /two pages claim src\/ — routes \/ and \/other; a directory is one page's identity/,
+test('two things that would be one file fail the build, with one line for each problem', async () => {
+  const refusal = await buildFixture('clash', { canonicalBase: 'https://clash.example' }).then(
+    () => 'nothing was refused',
+    (err: Error) => err.message,
+  );
+  expect(refusal.split('\n')).toEqual([
+    "two things can't be published in the same place — rename or remove one:",
+    "  the page /About (src/about/index.ts) is the file About.html, and the page /about (src/about-us/index.ts) is the file about.html — Windows and macOS can't tell those names apart",
+    "  the page /Team/a (src/team-a/index.ts) needs the folder Team/, and the page /team/b (src/team-b/index.ts) needs the folder team/ — Windows and macOS can't tell those names apart",
+    '  the page /x (src/x/index.ts) is the file x.html, and the page /x.html/y (src/y/index.ts) needs the folder x.html/',
+    "  the redirect from /caf\u00e9 to / is the file caf\u00e9.html, and the redirect from /cafe\u0301 to / is the file cafe\u0301.html — an accent is part of its letter in one name and a character of its own in the other, and macOS can't tell those names apart",
+    '  the page /help (src/help/index.ts) is the file help.html, and public/help.html is the file help.html',
+    "  public/sitemap.xml and the build's sitemap.xml have the same address, /sitemap.xml",
+    '  public/404.html is the file 404.html, and the not-found page is the file 404.html',
+  ]);
+});
+
+/* Every refusal happens while the last good site is still there, whichever step
+   it comes from. The site before each of these is a file that only this test
+   writes, so anything else in the folder afterwards came from the refused build. */
+test('a refused build leaves the last good site as it was', async () => {
+  const canonicalBase = 'https://refused.example';
+  const refused: [string, SiteFacts][] = [
+    ['route-collision', {}], // putting the site together
+    ['dangling-css-url', {}], // its stylesheets
+    ['route-to-unknown', {}], // rendering a page
+    ['dangling-tsx-href', {}], // the links on its pages
+    ['feed', {}], // what the build writes itself: a feed without a canonicalBase
+    ['feed-bad-date', { canonicalBase }],
+    ['linked', { robots: '\n' }],
+  ];
+  for (const [name, facts] of refused) {
+    const siteDir = join(fixtureRoot(name), 'out', 'site');
+    await rm(siteDir, { recursive: true, force: true });
+    await mkdir(siteDir, { recursive: true });
+    await writeFile(join(siteDir, 'index.html'), 'the last good site', 'utf8');
+
+    await expect(buildFixture(name, facts), name).rejects.toThrow();
+    expect(await readdir(siteDir), name).toEqual(['index.html']);
+    expect(await readFile(join(siteDir, 'index.html'), 'utf8'), name).toBe('the last good site');
+  }
+});
+
+/* The site is written in full before the last good one is touched. So a file that
+   can't be copied is found in time, although nothing looks for one earlier. */
+test("a file that can't be written leaves the last good site as it was", async () => {
+  const outDir = join(await workingCopy('minimal'), 'out');
+  const siteDir = join(outDir, 'site');
+  await writeSite(siteDir, [{ file: 'index.html', content: { text: 'the last good site' } }]);
+
+  const gone = join(outDir, 'gone.pdf');
+  await expect(
+    writeSite(siteDir, [
+      { file: 'index.html', content: { text: 'the next site' } },
+      { file: 'paper/gone.pdf', content: { copyOf: gone } },
+    ]),
+  ).rejects.toThrow(/^paper\/gone\.pdf can't be written: ENOENT.*gone\.pdf/);
+  expect(await readFile(join(siteDir, 'index.html'), 'utf8')).toBe('the last good site');
+  expect(await readdir(outDir)).toEqual(['site']);
+});
+
+/* It's odd, but nothing says that a site can't, and the image is one of the files
+   that writing the site replaces. */
+test('an image can be imported from the last good site', async () => {
+  const root = await workingCopy('minimal');
+  const siteDir = join(root, 'out', 'site');
+  await writeFile(join(root, 'public', 'dot.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>', 'utf8');
+  await buildSite(root);
+  await editSitemap(root, "import type { ReactNode }", "import '../out/site/dot.svg';\nimport type { ReactNode }");
+  await buildSite(root);
+  expect(await readdir(join(siteDir, 'assets', 'image'))).toEqual([
+    expect.stringMatching(/^dot-[0-9a-f]{8}\.svg$/),
+  ]);
+});
+
+/* A file from public/ is part of the site like anything else, so its address is
+   good wherever an address is. */
+test('a page and a stylesheet can use a file from public/', async () => {
+  const siteDir = join(await buildFixture('public-file'), 'out', 'site');
+  const html = await readFile(join(siteDir, 'index.html'), 'utf8');
+  expect(html).toContain('<a href="/my%20logo.svg">');
+  await access(join(siteDir, 'my logo.svg'));
+  expect(html).toContain('<img alt="logo" src="/logo.svg">');
+  expect(html).toContain('<img alt="my logo" src="/my%20logo.svg">');
+  expect(html).toContain('<img alt="photo" src="/photo.png">');
+
+  const css = (await readdir(join(siteDir, 'assets'))).find((name) => name.endsWith('.css'));
+  expect(await readFile(join(siteDir, 'assets', css!), 'utf8')).toContain('url(/logo.svg)');
+  await access(join(siteDir, 'logo.svg'));
+});
+
+/* Links in public/ are made here, on a copy, because git on Windows checks a
+   committed one out as a text file. */
+test.describe('a link in public/', () => {
+  let root: string;
+  let siteDir: string;
+  /** 'junction' is the kind of link to a folder that anybody can make on Windows. */
+  const link = (name: string, to: string, type: 'file' | 'junction'): Promise<void> =>
+    symlink(join(root, to), join(root, 'public', name), type);
+
+  test.beforeEach(async () => {
+    root = await workingCopy('public-file');
+    siteDir = join(root, 'out', 'site');
+    await mkdir(join(root, 'elsewhere'));
+    await writeFile(join(root, 'elsewhere', 'file.txt'), 'from elsewhere', 'utf8');
+  });
+
+  test('is published as the file or the folder that it leads to', async () => {
+    await link('linked.txt', 'elsewhere/file.txt', 'file');
+    await link('folder', 'elsewhere', 'junction');
+    await buildSite(root);
+    expect(await readFile(join(siteDir, 'linked.txt'), 'utf8')).toBe('from elsewhere');
+    expect((await lstat(join(siteDir, 'linked.txt'))).isSymbolicLink()).toBe(false);
+    expect(await readFile(join(siteDir, 'folder', 'file.txt'), 'utf8')).toBe('from elsewhere');
+  });
+
+  test('can be used by a page', async () => {
+    await link('folder', 'elsewhere', 'junction');
+    const sitemap = join(root, 'src', 'sitemap.tsx');
+    const source = await readFile(sitemap, 'utf8');
+    await writeFile(sitemap, source.replace('"/logo.svg"', '"/folder/file.txt"'), 'utf8');
+    await buildSite(root);
+    expect(await readFile(join(siteDir, 'index.html'), 'utf8')).toContain('href="/folder/file.txt"');
+  });
+
+  test('fails the build if it leads nowhere', async () => {
+    await link('gone.txt', 'elsewhere/gone.txt', 'file');
+    await expect(buildSite(root)).rejects.toThrow(/ENOENT.*public.gone\.txt/);
+  });
+
+  test('fails the build if public/ is one itself, and it leads nowhere', async () => {
+    root = await workingCopy('minimal');
+    await rm(join(root, 'public'), { recursive: true });
+    await symlink(join(root, 'gone'), join(root, 'public'), 'junction');
+    await expect(buildSite(root)).rejects.toThrow(/ENOENT.*public/);
+  });
+});
+
+/* What a page declares is wrong before any page is rendered, so the page's own
+   mistake isn't reached. */
+test('a mistake in a feed or in robots.txt is found before a page is rendered', async () => {
+  const root = await workingCopy('feed');
+  await editSitemap(root, 'body: () => <h1>home</h1>', "body: () => { throw new Error('a page was rendered'); }");
+  const canonicalBase = 'https://feed.example';
+  await expect(buildSite(root, { canonicalBase })).rejects.toThrow('a page was rendered');
+
+  await expect(buildSite(root)).rejects.toThrow(/feeds are declared but canonicalBase is not/);
+  await expect(buildSite(root, { canonicalBase, robots: '\n' })).rejects.toThrow(/robots content is empty/);
+  await editSitemap(root, "updated: '2026-04-01'", "updated: 'April 1st'");
+  await expect(buildSite(root, { canonicalBase })).rejects.toThrow(/is not a date: April 1st/);
+});
+
+/* The build prints what became of everything that a site declares
+   (internal/account.ts), so that nobody has to look for it in out/site/. */
+test('a build prints where each thing is that the site declares', async () => {
+  // Its lines about content types depend on what an earlier run left in out/.
+  await prepareSite(fixtureRoot('prefixed'));
+  const printed: string[] = [];
+  const { log } = console;
+  console.log = (line: string) => printed.push(line);
+  try {
+    await buildFixture('prefixed', { canonicalBase: 'https://site.example/docs' });
+  } finally {
+    console.log = log;
+  }
+  expect(printed.map((line) => line.replace(/-[\w-]{8}\.js/g, '-HASH.js').replace(/ +/g, ' ').trim())).toEqual([
+    'images: 2 -> out/site/assets/image/',
+    '/ -> out/site/index.html (js: 0, css: 1)',
+    '/help -> out/site/help.html (js: 0, css: 1)',
+    '/help/mail -> out/site/help/mail.html (js: 0, css: 1)',
+    '/widget -> out/site/widget.html (js: 1, css: 1)',
+    '/404 -> out/site/404.html (notFound) (js: 0, css: 1)',
+    '/old-help -> out/site/old-help.html (redirect -> /help)',
+    '/sitemap.xml -> out/site/sitemap.xml',
+    '/feed.atom -> out/site/feed.atom',
+    'Built 4 pages. Bundles: /docs/assets/bundle-HASH.js',
+  ]);
+});
+
+/* Every path that a site declares is written in one way (internal/address.ts). One with an
+   escape would never be found, and one with '..' would be a file somewhere else. */
+test("a declared path that can't be an address is refused, saying what to write", async () => {
+  const canonicalBase = 'https://feed.example';
+  for (const [name, plain, odd, message] of [
+    ['feed', "route: '/second'", "route: '/caf%C3%A9'", "page src/second/index.tsx: /caf%C3%A9 can't be an address of the site — write /café."],
+    ['feed', "route: '/second'", "route: '/a b'", "page src/second/index.tsx: /a b can't be an address of the site — write /a-b."],
+    ['feed', "route: '/second'", "route: '/../second'", "page src/second/index.tsx: /../second can't be an address of the site — write /second."],
+    ['feed', "path: '/feed/site.atom'", "path: '/feed/'", `the feed "Feed fixture": /feed/ can't be an address of the site — write /feed.`],
+    ['feed', "path: '/feed/site.atom'", "path: 'site.atom'", `the feed "Feed fixture": site.atom can't be an address of the site — write /site.atom.`],
+    ['redirects', "from: '/old-place'", "from: '/old?x=1'", "redirect /old?x=1 -> /new-place: /old?x=1 can't be an address of the site — write /old-x=1."],
+  ] as const) {
+    const root = await workingCopy(name);
+    await editSitemap(root, plain, odd);
+    await expect(buildSite(root, { canonicalBase })).rejects.toThrow(message);
+  }
+});
+
+/* The declared routes' own refusals (internal/routes.ts): a misdeclared page
+   stops the build before any page renders. */
+
+test('a page without a route fails, naming its file and what to write', async () => {
+  await expect(buildFixture('missing-route')).rejects.toThrow(
+    "page src/thing/index.tsx has no route — write one in the sitemap, such as route: '/pricing', " +
+      "or work it out there from the file's name with withRoutesFromFiles (hardkopy/declaration/routes-from-files)",
   );
 });
 
-test('a routeless page without a pageRoot fails', async () => {
-  await expect(buildFixture('route-underived')).rejects.toThrow(
-    /page src\/thing\/ declares no route and the sitemap no pageRoot — declare one of them/,
-  );
-});
-
-/* Redirects: target-checked at the table, emitted as byte-pinned stubs at
-   compose, absent from sitemap.xml. */
+/* Redirects: target-checked with the routes, emitted as byte-pinned stubs, absent
+   from sitemap.xml. */
 test('a redirect to an undeclared route fails', async () => {
   await expect(buildFixture('redirect-dangling-to')).rejects.toThrow(
     /redirect \/old -> \/nowhere: \/nowhere is not a declared route/,
-  );
-});
-
-test('a redirect from a declared route fails', async () => {
-  await expect(buildFixture('redirect-from-collision')).rejects.toThrow(
-    /redirect from \/ collides with the declared route \//,
   );
 });
 
@@ -604,8 +780,8 @@ test('a declared redirect emits its stub and stays out of sitemap.xml', async ()
 });
 
 /* The declared unknown-route page: emitted as 404.html, never a route — and
-   its own pack rides the same lineage machinery as a page's, so the emitted
-   file carries the pack's script and the islands check covered it. */
+   its own bundle is loaded in the same way as a page's, so the emitted
+   file carries the bundle's script and the islands check covered it. */
 test('a declared notFound page emits 404.html outside sitemap.xml', async () => {
   const root = await buildFixture('not-found', { canonicalBase: 'https://nf.example' });
   const html = await readFile(join(root, 'out', 'site', '404.html'), 'utf8');
@@ -616,63 +792,33 @@ test('a declared notFound page emits 404.html outside sitemap.xml', async () => 
   expect(xml).not.toContain('404');
 });
 
-/* The refusal is what stands between a misdeclared page and a derived
-   '..'-route — an outFile compose would write outside the artifact dir. */
-test('a routeless page outside pageRoot is refused', async () => {
-  await expect(buildFixture('page-outside-pageroot')).rejects.toThrow(
-    /page src\/stray\/ lies outside pageRoot and declares no route — a route only derives under pageRoot/,
-  );
-});
-
-/* The review round's refusals: classes the first cut left silent, each now
-   fatal with a fixture behind it. */
 test('an md link naming an image is refused, pointing at the embed form', async () => {
   await expect(buildFixture('md-link-to-image')).rejects.toThrow(
-    /md link ref \(\.\/photo\.png\) in src\/prose\.md names an image — no image URL exists to link until something imports it; embed it with !\[]\(\.\/photo\.png\)/,
+    /\/: md link \(\.\/photo\.png\) in src\/prose\.md: src\/photo\.png is an image — show it with !\[]\(\), or put it in public\/ and link its address there/,
   );
 });
 
-test('a rooted md link in a template is checked like a file link', async () => {
-  await expect(buildFixture('dangling-md-template-link')).rejects.toThrow(
-    /\[prerender] md link \(\/definitely-not-a-route\) in an md template: \/definitely-not-a-route is not a declared route/,
-  );
-});
-
-test('a redirect stub colliding with a served file is refused', async () => {
-  await expect(buildFixture('redirect-overwrites-file')).rejects.toThrow(
-    /\[compose] redirect \/old would overwrite out\/site\/old\.html/,
-  );
-});
-
-test('a feed entry linking an undeclared route is refused', async () => {
-  await expect(
-    buildFixture('feed-dangling-link', { canonicalBase: 'https://f.example' }),
-  ).rejects.toThrow(
-    /\[compose] feed \/feed\/site\.atom: entry "Where\?" links \/nowhere, which is not a declared route/,
-  );
-});
-
-test('a derived route is shape-checked like a declared one', async () => {
+test('a route from a file is checked like one that is typed', async () => {
   await expect(buildFixture('derived-route-shape')).rejects.toThrow(
-    /page src\/bad name\/: \/bad name is not a route — '\/' or '\/segments', no trailing slash/,
+    "page src/bad name/index.tsx: /bad name can't be an address of the site — write /bad-name.",
   );
 });
 
 test('a page row without src is refused, naming the fix', async () => {
-  await expect(buildFixture('missing-src')).rejects.toThrow(
-    /page \/ has no src — every page module exports its identity: export const src = import\.meta;/,
-  );
+  const refusal = 'has no src — every page module exports its identity: export const src = import.meta;';
+  await expect(buildFixture('missing-src')).rejects.toThrow(`page / ${refusal}`);
+
+  // Also when the site works its routes out from the src that isn't there.
+  const root = await workingCopy('derived-route-shape');
+  await editSitemap(root, 'src: badSrc, ', '');
+  await expect(buildSite(root)).rejects.toThrow(`page #0 ${refusal}`);
 });
 
-test('a same-page fragment to an absent id fails the audit', async () => {
-  await expect(buildFixture('same-page-anchor')).rejects.toThrow(
-    /\/: link #absent — this page has no id "absent"/,
-  );
-});
-
-test('a redirect from declared twice is refused', async () => {
-  await expect(buildFixture('duplicate-redirect-from')).rejects.toThrow(
-    /redirect from \/old is declared twice/,
+test('a not-found page without src is refused, naming the fix', async () => {
+  const root = await workingCopy('not-found');
+  await editSitemap(root, 'notFound: {\n    src: import.meta,', 'notFound: {');
+  await expect(buildSite(root)).rejects.toThrow(
+    'the not-found page has no src — every page module exports its identity: export const src = import.meta;',
   );
 });
 

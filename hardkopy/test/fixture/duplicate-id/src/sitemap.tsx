@@ -1,6 +1,6 @@
 /* One deliberate defect: the page emits the id "dup" twice — invalid HTML
    that silently breaks every fragment link and aria ref to it.
-   internal/link-audit.ts refuses at compose. */
+   internal/check-id.ts refuses at compose. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 
@@ -8,7 +8,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -31,5 +31,5 @@ export default {
       ),
     },
   ],
-  shell,
+  layout,
 } satisfies Sitemap<Metadata>;

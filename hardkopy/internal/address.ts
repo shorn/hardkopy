@@ -7,7 +7,7 @@
 
    So a path can be one of two things. Code that mixes them up works for a site
    at the root, and breaks for a site in a folder:
-   - a path inside the site, such as /help or /assets/pack.css. A route is one,
+   - a path inside the site, such as /help or /assets/bundle.css. A route is one,
      and so is the place of a file in out/site/
    - a path on the domain, such as /hardkopy/help. This is what a browser asks
      for, so every URL that the build writes is one
@@ -15,20 +15,24 @@
    Must not import vite, because preview imports this file and has no other use
    for vite. */
 
+/** An address that a site is published at, such as 'https://shorn.github.io/hardkopy'.
+    `where` is where the site says it, for the error. */
+export function parseSiteUrl(address: string, where: string): URL {
+  // Parsing isn't enough of a check: 'localhost:4173/docs' parses, with
+  // 'localhost' as its scheme and no '/' at the start of its path.
+  if (!/^https?:\/\//i.test(address) || !URL.canParse(address)) {
+    throw new Error(`${where} is not a full address: ${address} — e.g. 'https://kopi.cloud'`);
+  }
+  return new URL(address);
+}
+
 /** A site's prefix, taken from its address: '/hardkopy' for
     'https://shorn.github.io/hardkopy'. It is '' for a site at the root of its
     domain, and for a site that gives no address. */
-export function prefixOf(canonicalBase: string | undefined): string {
-  if (canonicalBase === undefined) return '';
-  // Parsing isn't enough of a check: 'localhost:4173/docs' parses, with
-  // 'localhost' as its scheme and no '/' at the start of its path.
-  if (!/^https?:\/\//i.test(canonicalBase) || !URL.canParse(canonicalBase)) {
-    throw new Error(
-      `canonicalBase is not a full address: ${canonicalBase} — e.g. 'https://kopi.cloud'`,
-    );
-  }
-  return new URL(canonicalBase).pathname.replace(/\/+$/, '');
-}
+export const prefixOf = (canonicalBase: string | undefined): string =>
+  canonicalBase === undefined ? '' : prefixOfUrl(parseSiteUrl(canonicalBase, 'canonicalBase'));
+
+export const prefixOfUrl = (siteUrl: URL): string => siteUrl.pathname.replace(/\/+$/, '');
 
 /** A path on the domain as a path inside the site: '/hardkopy/help' becomes
     '/help', and '/hardkopy/' becomes '/'. Undefined for a path outside the
@@ -37,6 +41,40 @@ export function prefixOf(canonicalBase: string | undefined): string {
 export const withoutPrefix = (path: string, prefix: string): string | undefined =>
   path.startsWith(`${prefix}/`) ? path.slice(prefix.length) : undefined;
 
+/** Refuses a path that a site declares, such as a route or a feed's, unless it's written
+    in the one way that an address is looked up by: as a reader sees it, and not with the
+    escapes of a URL (readAddress). A dot is an ordinary character, never the start of a
+    file extension. `at` says whose path it is. */
+export function refuseBadPath(path: string, at: string): void {
+  const parts = (decode(path) ?? path).split('/').filter((part) => !['', '.', '..'].includes(part));
+  const right = `/${parts.map((part) => part.replace(/[\s?#%]+/g, '-')).join('/')}`;
+  if (path === right) return;
+  throw new Error(
+    `${at}: ${path} can't be an address of the site — write ${right}. It has to start with '/', and can't ` +
+      "have a '/' at the end, a '..', a space, an escape such as %20, or any of ?, # and %",
+  );
+}
+
+/** The address that a path in a URL leads to: without its query and fragment, and
+    without escapes, as a server reads it. '/my%20logo.svg?v=2' leads to
+    '/my logo.svg'. Undefined for a path with a broken escape, such as '/100%.svg',
+    because a server answers that with an error. */
+export const readAddress = (path: string): string | undefined => decode(path.split(/[?#]/)[0] ?? '');
+
+/** A part of a URL without its escapes, or undefined if one of them is broken. */
+export function decode(text: string): string | undefined {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The path in a URL that leads to an address, so the other way around. Only what a
+    browser would read as something else is escaped. */
+export const writeAddress = (address: string): string =>
+  address.replace(/[%?#\s]/g, encodeURIComponent);
+
 /** The rest of a refusal that starts with a path outside the site: what is
     wrong with the path, and what to write instead. */
 export function outsideSite(path: string, prefix: string): string {
@@ -44,10 +82,9 @@ export function outsideSite(path: string, prefix: string): string {
   return `is outside the site, which is at ${prefix}/ — write ${inside}, or a full address if it belongs to another site`;
 }
 
-/** A path inside the site as a full address, for a document that is read away
-    from the site, such as sitemap.xml or a feed. */
-export const fullAddress = (path: string, canonicalBase: string): string =>
-  new URL(`${prefixOf(canonicalBase)}${path}`, canonicalBase).href;
+/** The full address of something on the site. `siteUrl` is where the site is. */
+export const fullUrl = (address: string, siteUrl: URL): URL =>
+  new URL(prefixOfUrl(siteUrl) + writeAddress(address), siteUrl);
 
 /** What dev and preview answer for a path outside the site. The published site
     can't answer it either, because that part of the domain isn't the site's.

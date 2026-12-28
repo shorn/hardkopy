@@ -3,15 +3,17 @@
    comes from is what differs between the emitters — children are ordinary page
    markup the activation attaches to afterwards, `html` is another framework's
    server-rendered output injected verbatim for its adapter to hydrate, and
-   `reactIsland` renders the component here.
+   `reactIsland` renders the component here. Hardkopy writes the last two exactly
+   as the framework rendered them, and treats children like the rest of the page
+   (internal/page-tree.ts).
 
    reactIsland uses renderToString, not renderToStaticMarkup, because react.dev
    states static-markup output cannot be hydrated (react 19.2.7). The rest of
    the page stays renderToStaticMarkup, so content ships no JS.
 
-   The name must match a key of the pack that activates this island. Nothing
+   The name must match a key of the bundle that activates this island. Nothing
    here can check that; the use site pins it with
-   `'X' satisfies keyof typeof somePack.islands`.
+   `'X' satisfies keyof typeof someBundle.islands`.
 
    Props are not hand-escaped, deliberately: React escapes attribute values
    already, and U+2028/U+2029 are inert inside an attribute. A
@@ -19,6 +21,7 @@
    `<`, `>`, `&` and the line separators — the reason this uses an attribute. */
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
+import { SEALED_ATTRIBUTE } from '#hardkopy/internal/page-tree.ts';
 
 export function Island({ name, props, children, html }: {
   name: string;
@@ -36,6 +39,7 @@ export function Island({ name, props, children, html }: {
         className="island"
         data-island={name}
         data-props={JSON.stringify(props ?? {})}
+        {...{ [SEALED_ATTRIBUTE]: html }}
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -50,13 +54,6 @@ export function Island({ name, props, children, html }: {
 export function reactIsland<P extends object>(name: string, Component: ComponentType<P>) {
   return function ReactIsland(props: P) {
     const inner = renderToString(createElement(Component as never, props as never));
-    return (
-      <div
-        className="island"
-        data-island={name}
-        data-props={JSON.stringify(props ?? {})}
-        dangerouslySetInnerHTML={{ __html: inner }}
-      />
-    );
+    return <Island name={name} props={props} html={inner} />;
   };
 }

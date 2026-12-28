@@ -2,14 +2,14 @@
 
    The crux it closes: pages execute in the host (ssrLoadModule), where an
    asset import would resolve to a dev URL and emit nothing, while emission
-   and hashing live in the pack bundle, whose inputs are only the declared
-   packs. Neither instance alone can promise "an imported image reaches
+   and hashing live in the build that compiles the bundles, whose inputs are only
+   those. Neither instance alone can promise "an imported image reaches
    out/site/", so this plugin makes the promise instead: enforce 'pre' + load
    claims image ids before Vite's own asset handling in either instance
    (verified against vite 8.0.16), answers with a module exporting the
-   published URL, and records source → URL in a per-run collection that
-   compose copies into out/site/ — a byte copy, no transform, which is what
-   keeps a gif byte-identical.
+   published URL, and records source → URL in a per-run collection, which goes
+   into the model of the site (internal/model.ts). The published file is a byte
+   copy, no transform, which is what keeps a gif byte-identical.
 
    Resolution is the reference rule made mechanical: a relative image ref
    resolves literally first, then against the same position under out/asset-root/
@@ -24,29 +24,28 @@
    emitted file, because a real-URL position (og:image) cannot take a data: URI —
    an under-limit file is emitted regardless, so `url` cannot dangle.
 
+   A file in public/ keeps its own address, so an import of one, as in
+   `import logo from '/logo.svg'`, gives that and publishes nothing more. Vite would
+   do the same, but for a small SVG, which it makes a data: URI on a page and not in
+   a script (vite 8.0.16).
+
    Ids with a query (?url, ?raw) keep Vite's own handling, as isMdModuleId
    does for md. */
 import { createHash } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
-import { basename, dirname, extname, relative, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { normalizePath, type Plugin } from 'vite';
+import { writeAddress } from '#hardkopy/internal/address.ts';
+import { contentTypeOf, isImage } from '#hardkopy/internal/content-type.ts';
 
 /** The image's path inside the site (internal/address.ts) → normalizePath'd
     absolute source path. Filled by load() in whichever instance meets the
-    module, drained by compose and the dev server. One per run, created where
-    both instances are reachable (tooling/build.ts, internal/dev-server.ts). */
+    module. One per run, created where both instances are reachable
+    (tooling/build.ts, internal/dev-server.ts). Two images with the same name and
+    contents have one path, and are one image. */
 export type ImageCollection = Map<string, string>;
 
 export const IMAGE_URL_PREFIX = '/assets/image/';
-
-const IMAGE_MIME: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.gif': 'image/gif',
-};
-
-/** The served content-type for an emitted image, by extension. */
-export const imageMime = (ext: string): string | undefined => IMAGE_MIME[ext];
 
 const exists = (p: string): Promise<boolean> => access(p).then(() => true, () => false);
 
@@ -61,6 +60,22 @@ export function imageModulesPlugin(
   const show = (p: string): string => normalizePath(relative(root, p));
   let inlineLimit = 4096;
 
+  const isInPublic = async (path: string): Promise<boolean> =>
+    path.startsWith('/') && exists(join(root, 'public', path));
+
+  /** The address of a file in public/ stays as it is. Vite also takes '/' as the
+      root of the project, or of the disk. A path that's none of these is refused
+      here, because Vite doesn't refuse it on a page (vite 8.0.16), and nothing
+      later knows the importer. */
+  async function resolveRooted(source: string, importer: string): Promise<string | null> {
+    if (await isInPublic(source)) return source;
+    const isFile = source.startsWith('/@fs/') || (await exists(join(root, source))) || (await exists(source));
+    if (isFile) return null;
+    throw new Error(
+      `dangling image ref: ${source} from ${show(importer)} — tried public${source} and ${source.slice(1)}`,
+    );
+  }
+
   return {
     name: 'hardkopy-image-modules',
     enforce: 'pre',
@@ -70,10 +85,11 @@ export function imageModulesPlugin(
     },
     async resolveId(source, importer) {
       if (importer === undefined || source.includes('?')) return null;
-      if (!(extname(source) in IMAGE_MIME)) return null;
-      // Only site-relative refs are ours; anything else keeps Vite's handling.
-      if (!source.startsWith('./') && !source.startsWith('../')) return null;
+      if (!isImage(source)) return null;
       if (!normalizePath(importer).startsWith(`${rootDir}/`)) return null;
+      if (source.startsWith('/')) return resolveRooted(source, importer);
+      // An alias, or an image in a package, keeps Vite's handling.
+      if (!source.startsWith('./') && !source.startsWith('../')) return null;
 
       const literal = resolve(dirname(importer), source);
       const srcRel = relative(srcDir, literal);
@@ -96,18 +112,20 @@ export function imageModulesPlugin(
       );
     },
     async load(id) {
-      if (id.includes('?')) return null;
+      if (id.includes('?') || !isImage(id)) return null;
+      if (await isInPublic(id)) return imageModule(prefix + writeAddress(id));
       const ext = extname(id);
-      const mime = IMAGE_MIME[ext];
-      if (mime === undefined) return null;
       const bytes = await readFile(id);
       const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
       const path = `${IMAGE_URL_PREFIX}${basename(id, ext)}-${hash}${ext}`;
       collection.set(path, normalizePath(id));
-      const url = `${prefix}${path}`;
+      const url = `${prefix}${writeAddress(path)}`;
       const value =
-        bytes.length <= inlineLimit ? `data:${mime};base64,${bytes.toString('base64')}` : url;
-      return `export default ${JSON.stringify(value)};\nexport const url = ${JSON.stringify(url)};\n`;
+        bytes.length <= inlineLimit ? `data:${contentTypeOf(id)};base64,${bytes.toString('base64')}` : url;
+      return imageModule(value, url);
     },
   };
 }
+
+const imageModule = (value: string, url = value): string =>
+  `export default ${JSON.stringify(value)};\nexport const url = ${JSON.stringify(url)};\n`;

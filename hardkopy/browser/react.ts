@@ -1,5 +1,5 @@
 /* The React activation adapter — a component wrapped as an Activate.
-   - importing this is what pulls React into a pack; a pack of
+   - importing this is what pulls React into a bundle; a bundle of
      vanilla-activated islands never reaches it and ships no framework
    - the container must have been emitted by build-library/island.tsx's
      reactIsland, which renders hydratable markup; hydration misaligns

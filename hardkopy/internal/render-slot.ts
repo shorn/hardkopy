@@ -1,0 +1,39 @@
+/* How the site reaches code that runs while a page is made: the md vocabulary's link
+   wrapper, routeTo, and the site's own transforms and checks. It's node's
+   AsyncLocalStorage, because a transform can wait for something, and dev can make
+   another page in the meantime. Why not React context or a threaded parameter:
+   decisions.md. */
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { MarkdownLink, Problem, Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/model.ts';
+
+/** What a page has while it's made. */
+export interface Render {
+  site: Site;
+  page: SitePage | SiteNotFoundPage;
+  /** Filled as the page is made, and so are the problems. */
+  markdownLinks: MarkdownLink[];
+  /** What's found to be wrong with the page while it's made: a markdown link to a file
+      that isn't one page, a plugin's warning, and whatever the site's own checks say. */
+  problems: Problem[];
+  /** Which of the site's lists the function that's running now is in. */
+  list: 'transforms' | 'checks';
+  /** How many pieces of the page transforms have rendered. */
+  pieceCount: number;
+}
+
+/** One for the whole process, because there can be two copies of this module: Vite loads
+    one for the site, and node loads another for a package from npm that imports Hardkopy,
+    such as one with transforms in it. */
+const slot = ((globalThis as { [key: symbol]: unknown })[Symbol.for('hardkopy.render')] ??=
+  new AsyncLocalStorage<Render>()) as AsyncLocalStorage<Render>;
+
+/** Makes one page, with the site reachable from anything that's called for it. */
+export const withRender = <T>(render: Render, run: () => T): T => slot.run(render, run);
+
+export function currentRender(what: string): Render {
+  const render = slot.getStore();
+  if (render === undefined) {
+    throw new Error(`${what} resolves routes, which exist only while a page renders (prerender)`);
+  }
+  return render;
+}

@@ -7,8 +7,8 @@ already tried and rejected here.
 One kind of entry only: an alternative that was considered and lost, which
 leaves no code to attach its reasoning to. Anything with a thing to attach to
 goes there instead — a constraint becomes a rule with its because in
-[Rules](../rules/), an accepted limit becomes a rough edge in
-the [design overview](../), something deferred goes to [todo.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/todo.md)
+[Rules](../rules/rules.md), an accepted limit becomes a rough edge in
+the [design overview](../design.md), something deferred goes to [todo.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/todo.md)
 with the condition that would reverse it. A record beside the thing it
 constrains is edited by whoever changes that thing; a list kept here would age
 on its own.
@@ -22,36 +22,46 @@ acceptance walkthroughs and with a hostile reviewer. What shipped is a hybrid
 of what survived. The lens names below refer to those five.
 
 Settled by convergence, because every candidate reached them independently:
-interface regions plus an internal/ fence; dissolving makeRender; Shell;
-bundle and prerender as phase names; a level's shipped set as one module; the
-cached-asset list as a declaration; a highlighting policy type.
+interface regions plus an internal/ fence; dissolving makeRender; a layout
+function; a phase that compiles what ships and one that prerenders; a level's
+shipped set as one module; the cached-asset list as a declaration; a
+highlighting policy type.
 
 ## The contested calls
 
-- pack references — the decisive question. Three candidates bet on a literal
-  `() => import('./pack.ts')` thunk with the specifier statically extracted;
+- bundle references — the decisive question. Three candidates bet on a literal
+  `() => import('./bundle.ts')` thunk with the specifier statically extracted;
   every reviewer flagged it unproven and load-bearing (a transformed closure
   yields no module id without source parsing; evaluating it yields a
   namespace, not a path). Rejected as the typed-holes lesson repeated: a
   mechanism grounded in no principle. Also rejected: `import.meta.resolve`
   (tooling-checked, invisible to types), bare paths (v1's admitted
   violation), module-graph reverse lookup (reflection magic). Chosen:
-  `pack(import.meta, …)` — a typed static import carries the reference
+  `bundle(import.meta, …)` — a typed static import carries the reference
   (red squiggle, go-to-definition), and the platform's own module-identity
   object carries the file location. Explicit, checkable, no parsing
-- the shipped-set noun — "pack" over "shipment" (coined, longer), "package"
-  (collides with npm beside package.json), "bundle" (already the phase and
-  its output). Cost accepted: one orientation sentence pins it; `npm pack`
-  adjacency is cousin-not-collision, in the spirit of the
-  reuse-the-ecosystem commitment in [Goal](../goal/)
+- the scripts and styles that a page loads — "bundle", which app-devs already call
+  it, over "shipment" (coined, longer), "package" (collides with npm beside
+  package.json) and "pack", which it was until the end of 2026: every doc had to say
+  what one is, and it still confused the author. "Bundle" was rejected before, because
+  the phase that makes the files and the folder that they go in had that name. Those
+  are only seen by whoever works on Hardkopy, so they're the ones that changed, to
+  `compile` and `out/compiled/`
+- the function that writes the HTML around every page — "layout", as most tools call
+  it, over "shell", which it was until the end of 2026. That doesn't say what it
+  does, and it's also the word for a command line
+- the root declaration is called the sitemap, though `sitemap.xml` and a page that
+  some sites have are called that too. It does what a `sitemap.xml` does: one file
+  that lists everything on the site. A new word would have to be
+  explained
 - region names — declaration/ (not model/: abstract; not manifest/: freed
   word), build-library/, tooling/ (not command/: the markdown plugin is not
   a verb; not build/: four-way axis collision killed it in two attacks),
-  browser/ (not runtime/: packs legitimately import the React adapter, so
+  browser/ (not runtime/: bundles legitimately import the React adapter, so
   "never operated" would lie; the environmental test doesn't)
 - build-library/ over library/ — the compound-word rule adopted: bare
   "library" means any dependency in the ecosystem, and the design wants
-  that sense free for what packs carry; the ecosystem keeps the bare word,
+  that sense free for what bundles carry; the ecosystem keeps the bare word,
   Hardkopy takes the compound. Bare build/ stays dead (the verb collision
   above); the compound reads as neither the verb nor an output dir.
   md-vocabulary.tsx was the precedent
@@ -64,10 +74,10 @@ cached-asset list as a declaration; a highlighting policy type.
   recursing to arbitrary depth, live only ever at two; v2 pins levels at
   exactly two (site, page) per build-nothing-ahead-of-need; sections
   compose as ordinary imported page tables, and the sub-site future in
-  [Vision](../vision/) reopens this when it arrives
+  [Vision](../vision/vision.md) reopens this when it arrives
 - islands stays plural, against this repo's preference for singular names
   ([the code review rules](https://github.com/shorn/hardkopy/blob/main/doc/ai/skill/code-review/skill.md)) —
-  the pack table's members are named, but every access denotes the whole set
+  the members of a bundle's table are named, but every access denotes the whole set
   (activate takes it, keyof sweeps it; no path access exists)
 - stage over fetch — "fetch" shadows the web global and implies network for
   a local store copy (two attacks); "stage" is v1's own word, kept with its
@@ -75,23 +85,21 @@ cached-asset list as a declaration; a highlighting policy type.
   declared `cachedAssets` list until the image pipeline: store keys became
   site tree paths and stage became a whole-store mirror into `out/asset-root/`.
   Rejected with the list: "cache" as the concept name (the store is the
-  concept — the word [Goal](../goal/) uses; the local mirror is only where it is
+  concept — the word [Goal](../goal/goal.md) uses; the local mirror is only where it is
   reachable), per-entry `{ from, to }` destination mapping (a mapping layer
   nothing needs once keys are tree paths), and staged copies inside `src/`
   (materialised binaries in the source tree; scattered per-article dirs)
 - image refs ride one plugin, not vite's asset handling — resolution and
-  emission span two vite instances (host prerender, pack bundle), so one
-  enforce-pre plugin claims image ids in both and a per-run collection
-  carries source → URL into compose. Rejected: `?url` import queries (a
-  per-file sidecar cannot match a query-suffixed specifier); `{ from, to }`
-  staging destinations and materialised copies inside `src/` (a mapping
-  layer, and scattered per-article dirs — store keys are tree paths
+  emission span two vite instances (the host that prerenders, and the build that
+  compiles bundles), so one enforce-pre plugin claims image ids in both and a
+  per-run collection carries source → URL into the model of the site. Rejected: `?url`
+  import queries (a per-file sidecar cannot match a query-suffixed specifier);
+  `{ from, to }` staging destinations and materialised copies inside `src/` (a
+  mapping layer, and scattered per-article dirs — store keys are tree paths
   instead, mirrored to `out/asset-root/`); per-article symlinks/junctions to
   make md preview render the clean spelling (fails seamless-on-win/osx/
-  linux); `.svg` now (the task prompt's own instruction: don't design it
-  out, don't build it). The md-preview trade: the literal `../out/asset-root/…`
-  spelling renders in an IDE, the clean spellings do not, and all build
-  identically
+  linux). The md-preview trade: the literal `../out/asset-root/…` spelling
+  renders in an IDE, the clean spellings do not, and all build identically
 - the asset tree is `out/asset-root/` — "root" names its function: the base
   asset refs resolve against (store mirror today, processed output later).
   Rejected: bare `asset/` (one letter from vite's published `assets/`, a
@@ -106,7 +114,7 @@ cached-asset list as a declaration; a highlighting policy type.
   `/asset-root/…` are the house style — convention, not enforcement
 - out/ over build/ — the output dir sharing the verb's name was the
   cargo-target class of confusion; out/ dirs are named for what they hold
-  (asset-root/, sidecar/, bundle/, site/), and phase names stay verbatim
+  (asset-root/, sidecar/, compiled/, site/), and phase names stay verbatim
   in diagnostics
 - sitemap.tsx keeps a separate site.ts — the one-declaration purity of the
   sitemap candidate loses to the node-run scripts, which read site policy on
@@ -135,9 +143,9 @@ cached-asset list as a declaration; a highlighting policy type.
   fork is which runner, and the browser tests — the highest-value and the only
   flake-prone ones — settle it. The non-browser families use it without ever
   asking for a `page` ([testing.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/doc/code/testing.md))
-- the derived documents (sitemap.xml, Atom feeds) are compose machinery, not
+- the derived documents (sitemap.xml, Atom feeds) are the build's own machinery, not
   scripts in the consumer-project — the node-run build script cannot load the TSX
-  sitemap ([Rules](../rules/)), so emitting them there means keeping a second route
+  sitemap ([Rules](../rules/rules.md)), so emitting them there means keeping a second route
   table, and the protocol XML is fixed mechanism over data the declaration owns.
   Metadata stays opaque both times:
   sitemap.xml reads only routes, and a feed's facts arrive as FeedEntry data
@@ -145,43 +153,73 @@ cached-asset list as a declaration; a highlighting policy type.
   publishing modes live (subsets, overridden dates, entries with no page behind them),
   as plain TypeScript rather than options. Also rejected: a field on the
   Sitemap declaration for the canonical base (deploy policy is site.ts's,
-  arriving as options like `highlight`), and "item" as the row noun (RSS
+  arriving as an option of `build`, as `robots` does, while the sitemap's `siteUrls` has
+  every address and is the same for all of them), and "item" as the row noun (RSS
   2.0's element; the emitted document is Atom, whose element is `<entry>` —
   names that surface in output are the declared names)
-- route ownership — derived from the page's directory by default, declared
-  override wins. Rejected: filesystem-only routing (inverts "the site IS
-  this list", and a move would silently change URLs with no declared act
-  behind it) and declaration-only routes, the v1 state (no file → route
-  mapping can exist, so the committed md source-file links could
-  never build — a dangling md and TSX route link both shipped clean, probed
-  2026-08-02). The middle holds both halves: `src` gives the mapping,
-  `route` keeps the freedom, and an override never breaks a link because
-  resolution goes file → page → actual route
+- route ownership — the sitemap has every page's route, and `src` says which file
+  the page is, so a link to a file finds the page and then its route. Rejected:
+  filesystem-only routing (inverts "the site IS this list", and a move would
+  silently change URLs with no declared act behind it); routes without `src`, the v1
+  state (a link to a file couldn't be checked, and a dangling md and TSX route link
+  both shipped clean, probed 2026-08-02); and a route derived from the page's folder
+  unless the page declared one, which was here until the end of 2026. It made every
+  site give each page a folder of its own, and an address could come from a name
+  that nobody had thought of as one. `withRoutesFromFiles` does the same job when a
+  site calls it. It takes the whole list of pages, and not one page's `src`, so that
+  a page with a route of its own is left alone, and so that tsc checks each page in
+  the list
+- which page a `.md` file belongs to is read from Vite's module graph: it's the
+  page whose own module imports the file. Rejected: the page in the same folder,
+  because pages can share one; the page with the same name, because that's a
+  convention nobody asked for; a list that the site writes, because the import
+  already says it; and counting the imports of the page's components as well,
+  because a component is often on many pages. Looking in the graph was rejected for
+  bundles (bundle references, above), where an import carries the reference. A link in
+  markdown has no import to do that
 - `Page.src` takes `import.meta`, not a path string and not
-  `import.meta.url` — the pack-references precedent (the platform's own
+  `import.meta.url` — the bundle-references precedent (the platform's own
   module-identity object, this file, above): the same token is correct in
   every page module, and a string-typed field would invite the unchecked
-  literal the rule exists to forbid. `Sitemap.pageRoot` stays a URL string
-  because no module lives at a directory to hand its identity over; the
-  accepted spelling anchors it to the sitemap module itself
-  (`new URL('./article/', import.meta.url).href`), and a wrong path fails
-  the build's directory check rather than passing silently
-- render-time route resolution rides a module slot, not React context —
-  routeTo and the md link wrapper run once per link, often inside a map,
-  where hook rules forbid a context read; renderToStaticMarkup is
-  synchronous, so a slot set around one render cannot be observed half-set.
-  Also rejected: threading the table through the vocabulary's props (the
-  boundary would carry mechanism)
+  literal the rule exists to forbid
+- render-time route resolution rides a slot of its own, node's AsyncLocalStorage, and
+  not React context — routeTo and the md link wrapper run once per link, often inside a
+  map, where hook rules forbid a context read. A site's transforms and checks use the
+  same slot, outside of any render. Rejected: a module-level variable, which was here
+  until transforms were. A transform can wait for something, and dev can make another page
+  in the meantime. There's one slot for the whole process, and not one for each copy of
+  the module, because a package from npm that imports Hardkopy gets a copy of its own.
+  Also rejected: threading the table through the vocabulary's props (the boundary would
+  carry mechanism)
+- a site's [transforms](../transform/transform.md) are functions that take and return
+  what people know: TSX with React's types, `URL`, and the site's own pages. Rejected:
+  only an untyped tree to search (it's unpleasant to write, and tsc can't help); one
+  `Context` with everything in it, for every transform (half of it only makes sense for
+  links); a type with a kind for everything that a link can lead to (all new words, and
+  `URL` and the page say enough); and transforms that run by default, or that have a
+  priority (nobody can tell from the list what runs, and when)
+- colours for code are a transform that a site makes from Shiki's own rehype plugin.
+  Rejected: a `highlight` option for `build` and a `useHighlight` hook, which were here
+  until the end of 2026. Every site installed Shiki's 14 packages, also one without any
+  code, and could only choose a theme and languages
+- `openInNewTab` takes the icon as an argument. Rejected: a second transform that adds it.
+  Both would have to work out whether a link is to another website, and a site can't do
+  that easily: it can have several addresses, and one build may not be told any
+- a change that a transform makes in an island is printed, and doesn't stop the build.
+  Rejected: refusing it. The island can be somebody else's component, and then one link in
+  it would mean that the site can't use `openInNewTab` at all
 - md link forms — relative = file ref (the filesystem is markdown's native
   resolver: completes, navigates, rename-updates), '/'-rooted = route ref
-  (checked at render and again at compose). Rejected: source paths rooted at
+  (checked at compose). Rejected: source paths rooted at
   the consumer-project's folder (no two tools agree what '/' means — IDEA
   content root, VS Code workspace, GitHub repo — so the form is never reliably
   native, and for a consumer-project in a subfolder of its repo they all differ
-  from its folder) and route-only checking (loses the while-writing half
-  entirely)
+  from its folder), route-only checking (loses the while-writing half
+  entirely), and naming a folder (with `design.tsx` beside `design/goal.tsx`, a link
+  to `./design/` led to the goal page without a word, and on GitHub it shows a list
+  of files)
 - a site's prefix, the folder of its domain that it's published in
-  ([Website lifecycle](../website-lifecycle/)), is added by the build. Rejected: a
+  ([Website lifecycle](../website-lifecycle/website-lifecycle.md)), is added by the build. Rejected: a
   tool that adds it to the finished output at deploy, so that one output works at
   any address. The build writes most of a site's URLs, so it can write them
   right. A later tool has to find them in finished files, and in a script it
@@ -190,6 +228,11 @@ cached-asset list as a declaration; a highlighting policy type.
 - the prefix is read from `canonicalBase`, and isn't an option of its own — a
   consumer-project already gives the build the site's address there, for
   `sitemap.xml` and the feeds. A second option could disagree with it
+- the list of a site's own addresses is `siteUrls`, because a site's address is
+  called its site URL in many tools. Rejected: "published at", which reads as a
+  date beside a feed entry's `published`; "canonical bases", because a test site is
+  published too and isn't canonical; and `ownUrls`, which doesn't say what the
+  site owns
 - a typed URL that lacks the prefix is refused, not repaired. Rejected: adding the
   prefix silently. A link that quietly becomes another one is confusing to read,
   and makes people wonder what other hidden rules there are. Vite repairs such a
@@ -206,7 +249,7 @@ cached-asset list as a declaration; a highlighting policy type.
   `hardkopy/`, and not an npm workspace. A workspace would save the developer the
   second `npm install`. But npm also installs workspaces on every machine that
   installs Hardkopy, and a consumer-project must not depend on the tools
-  ([Rules](../rules/)). Also rejected: a workspace with `workspaces=false` in
+  ([Rules](../rules/rules.md)). Also rejected: a workspace with `workspaces=false` in
   `.npmrc`. npm 12.2.3 then didn't install the tools, but it still looked them up,
   and a tool that didn't exist stopped the consumer-project's install
 - the test suite isolates in a container, not by port plumbing. Ephemeral

@@ -5,11 +5,11 @@
    map, override a date by spreading over a mapped entry, and an entry that
    is its own announcement is a literal with content and no link. */
 
-/** One feed the site publishes: compose derives an Atom document (RFC 4287)
+/** One feed the site publishes: the build derives an Atom document (RFC 4287)
     at path. Declaring any feed requires BuildOptions.canonicalBase — entry
     links and ids must be absolute. */
 export interface Feed {
-  /** Site-relative path of the emitted file, e.g. '/feed/blog.atom'. */
+  /** Path of the emitted file inside the site, e.g. '/feed/blog.atom'. */
   path: string;
   title: string;
   /** The feed-level author Atom requires. */
@@ -23,8 +23,8 @@ export interface Feed {
     RFC 3339. */
 export interface FeedEntry {
   title: string;
-  /** Route ('/<segments>') or absolute URL, resolved against canonicalBase. A
-      route is a path inside the site, so it never has the site's prefix.
+  /** A path inside the site, such as a page's route, or a full address. A path never
+      has the site's prefix. The build stops if it leads nowhere, like any other link.
       Absent = the entry is its own content: content and id become required. */
   link?: string;
   /** Stable identity for readers; the resolved link when absent. */

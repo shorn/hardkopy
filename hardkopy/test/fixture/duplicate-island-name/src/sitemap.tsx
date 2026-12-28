@@ -1,17 +1,17 @@
-/* Defect: the site pack and the page's pack both declare an island called
-   Widget, so the page's lineage declares one name twice. Nothing emits a
+/* Defect: the site bundle and the page's bundle both declare an island called
+   Widget, so the page has one name twice. Nothing emits a
    container — the collision is in the declarations, and that is where
-   internal/islands-check.ts refuses it. */
+   internal/check-island.ts refuses it. */
 import type { ReactNode } from 'react';
-import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import articlePack from './article/pack.ts';
-import sitePack from './pack.ts';
+import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import articleBundle from './article/bundle.ts';
+import siteBundle from './bundle.ts';
 
 interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -30,10 +30,10 @@ export default {
     {
       route: '/', src: import.meta,
       metadata: { title: 'Duplicate island name' },
-      body: () => <h1>two packs, one name</h1>,
-      pack: articlePack,
+      body: () => <h1>two bundles, one name</h1>,
+      bundle: articleBundle,
     },
   ],
-  shell,
-  pack: sitePack,
+  layout,
+  bundle: siteBundle,
 } satisfies Sitemap<Metadata>;

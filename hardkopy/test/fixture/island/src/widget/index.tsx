@@ -1,6 +1,4 @@
-/* The widget page: the one page in this fixture that opts into JavaScript.
-   Its directory is the page — the sitemap declares no route for it, so
-   /widget derives from this dir's name under the sitemap's pageRoot. */
+/* The widget page: the one page in this fixture that opts into JavaScript. */
 import { CounterIsland } from './island/CounterIsland';
 
 export const src = import.meta;

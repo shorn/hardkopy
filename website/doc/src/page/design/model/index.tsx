@@ -5,7 +5,7 @@ export const src = import.meta;
 
 export const metadata: Metadata = {
   title: 'Model',
-  description: 'The regions, the terminology, the declarations and the pack mechanism.',
+  description: 'The regions, the terminology, the declarations and bundles.',
 };
 
 export { Model as body };

@@ -32,10 +32,10 @@ export const activateCounter: Activate = (el, props) => {
 };
 ```
 
-A third file, called a pack, connects the name `Counter` to that function:
+A third file, the page's bundle, connects the name `Counter` to that function:
 
 ```ts
-export default pack(import.meta, { Counter: activateCounter });
+export default bundle(import.meta, { Counter: activateCounter });
 ```
 
 ## What goes wrong
@@ -71,7 +71,7 @@ A page can ask TypeScript to check the name and the props itself:
 
 ```tsx
 <Island
-  name={'Counter' satisfies keyof typeof counterPack.islands}
+  name={'Counter' satisfies keyof typeof counterBundle.islands}
   props={{ start: 5 } satisfies CounterProps}
 >
 ```
@@ -81,19 +81,19 @@ it is missing.
 
 ## Possible fix
 
-Nobody has tried this. The page would name the pack that the island comes from,
+Nobody has tried this. The page would name the bundle that the island comes from,
 and the counter's function would say what props it takes:
 
 ```tsx
-<Island<typeof counterPack> name="Counter" props={{ start: 5 }}>
+<Island<typeof counterBundle> name="Counter" props={{ start: 5 }}>
 ```
 
 ```ts
 export const activateCounter: Activate<CounterProps> = (el, { start }) => {
 ```
 
-TypeScript could then check the name and the props against the pack, and Ctrl+click
-on `counterPack` would lead to the code.
+TypeScript could then check the name and the props against the bundle, and Ctrl+click
+on `counterBundle` would lead to the code.
 
 ## Afterwards
 
@@ -101,6 +101,6 @@ If this is fixed, kopi.cloud should be changed to use it. These files are in the
 kopi repo, under `website/kopi.cloud/src/`:
 
 - `not-found/did-you-mean.ts`: remove `props as DidYouMeanProps`.
-- `not-found/NotFound.tsx`: remove `satisfies DidYouMeanProps`, and name the pack.
-- `island/Menu.tsx`: remove `satisfies keyof typeof sitePack.islands`, and name the
-  pack.
+- `not-found/NotFound.tsx`: remove `satisfies DidYouMeanProps`, and name the bundle.
+- `island/Menu.tsx`: remove `satisfies keyof typeof siteBundle.islands`, and name the
+  bundle.

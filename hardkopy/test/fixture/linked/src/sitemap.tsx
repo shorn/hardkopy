@@ -1,8 +1,7 @@
 /* The positive control for the reference system: every admitted link form on
    one small site, building clean through the render-time resolution and the
-   compose audit. Routes derive from dirs (pageRoot); one/'s prose carries the
-   md forms — a file link, a dir link, a rooted route link, a fragment link,
-   an external link — and the home body carries the typed routeTo idiom plus a
+   compose audit. one/'s prose carries the md forms — a file link, a rooted
+   route link, a fragment link, an external link — and the home body carries the typed routeTo idiom plus a
    raw-but-valid string href, the audit's own positive case. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -15,7 +14,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -34,11 +33,11 @@ const Home = () => (
 );
 
 export default {
-  pageRoot: new URL('.', import.meta.url).href,
   pages: [
-    { src: import.meta, metadata: { title: 'Home' }, body: Home },
-    { src: oneSrc, metadata: { title: 'One' }, body: oneBody },
-    { src: twoSrc, metadata: { title: 'Two' }, body: twoBody },
+    { route: '/', src: import.meta, metadata: { title: 'Home' }, body: Home },
+    { route: '/one', src: oneSrc, metadata: { title: 'One' }, body: oneBody },
+    { route: '/two', src: twoSrc, metadata: { title: 'Two' }, body: twoBody },
   ],
-  shell,
+  layout,
+  siteUrls: ['https://same.example'],
 } satisfies Sitemap<Metadata>;

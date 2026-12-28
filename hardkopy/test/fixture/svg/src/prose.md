@@ -1,0 +1,1 @@
+![from markdown](./big.svg)

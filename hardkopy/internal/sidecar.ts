@@ -16,10 +16,11 @@
    — the type half of the resolution rule that tries a reference literally
    first and falls back to the same position under out/asset-root/.
 
-   The consumer-project's root is an argument. Hardkopy assumes the layout
+   The consumer-project's root is an argument. Hardkopy assumes the folder
    convention (src/ under the root) but never imports a consumer-project. */
 import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { imageExtensions } from '#hardkopy/internal/content-type.ts';
 
 const srcDirOf = (root: string): string => resolve(root, 'src');
 const sidecarDirOf = (root: string): string => resolve(root, 'out', 'sidecar');
@@ -34,17 +35,14 @@ const imageDecl =
 /* Extension → what an import of that file resolves to.
    - .md: a compiled component
    - .css: side-effect only — importing carries the styles into that level's
-     pack
-   - .png/.jpg/.gif: an image module (internal/image-modules.ts); each
-     further format is one row when demand arrives */
+     bundle
+   - an image: an image module (internal/image-modules.ts) */
 const KIND_DECLS: Record<string, string> = {
   '.md':
     `import type { ReactNode } from 'react';\n` +
     `declare const content: () => ReactNode;\nexport default content;\n`,
   '.css': 'export {};\n',
-  '.png': imageDecl,
-  '.jpg': imageDecl,
-  '.gif': imageDecl,
+  ...Object.fromEntries(imageExtensions.map((extension) => [extension, imageDecl])),
 };
 
 /** Is this a file the generate phase writes a sidecar for? The dev watcher

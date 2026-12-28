@@ -6,7 +6,8 @@
    follows: `/` is index.html, a page's URL is its file's path without
    `.html`, and every other file sits at its own path. A page's file name is
    not a URL, so /about.html misses, and a miss is answered with the site's
-   404.html at status 404. An eligible body comes back compressed — the
+   404.html at status 404. A `.html` file that came from public/ isn't a page,
+   and is only at its own name. An eligible body comes back compressed — the
    transferred sizes in the Network panel are most of what preview is opened
    for.
 
@@ -16,28 +17,11 @@
    The policy shape lives here with the mechanism that reads it; the presets a
    caller picks between are in tooling/preview.ts. */
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { readFile, stat } from 'node:fs/promises';
+import { join, normalize } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
-import { outsideSiteHtml, withoutPrefix } from '#hardkopy/internal/address.ts';
-
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css',
-  '.js': 'text/javascript',
-  '.txt': 'text/plain; charset=utf-8',
-  '.json': 'application/json',
-  '.xml': 'application/xml',
-  // Not in preview's compression types: application/atom+xml is absent from
-  // CloudFront's documented compress list (aws docs, read 2026-08).
-  '.atom': 'application/atom+xml',
-  '.woff2': 'font/woff2',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-};
+import { outsideSiteHtml, readAddress, withoutPrefix } from '#hardkopy/internal/address.ts';
+import { contentTypeOf } from '#hardkopy/internal/content-type.ts';
 
 export type Encoding = 'br' | 'gzip';
 
@@ -73,16 +57,26 @@ const compress: Record<Encoding, (data: Buffer, quality: number) => Buffer> = {
 const ROOT_FILE = 'index.html';
 const NOT_FOUND_FILE = '404.html';
 
-/** What one URL path may name in the site dir, in order: a file at its own
-    path, then the page whose URL this is — the same path with `.html` added.
+/** The file in the site dir that an address names, or null: a file at its own path,
+    or the page whose URL this is, which is the same path with `.html` added.
     The second is tried for every path, because a dot in a page's URL is part
-    of its name and not a file extension. A page's file name is not a URL, so
-    a path ending in `.html` names nothing, and neither do /index and /404. */
-function candidatePaths(urlPath: string): string[] {
-  if (urlPath === '/') return [ROOT_FILE];
-  const path = urlPath.replace(/^\/+/, '');
-  if (path.endsWith('.html') || path === 'index' || path === '404') return [];
-  return [path, `${path}.html`];
+    of its name and not a file extension.
+
+    Nothing in the site dir says whether `help.html` is a page or came from public/,
+    so that is read off public/ itself. */
+async function fileAt(dir: string, publicDir: string, address: string): Promise<ServedFile | null> {
+  const isFromPublic = async (path: string): Promise<boolean> =>
+    (await stat(join(publicDir, path)).catch(() => undefined))?.isFile() ?? false;
+
+  const path = address.replace(/^\/+/, '');
+  if (path !== '' && (!path.endsWith('.html') || (await isFromPublic(path)))) {
+    const file = await readIn(dir, path);
+    if (file !== null) return file;
+  }
+  // The addresses that the two files above would have if they were ordinary pages.
+  if (path === 'index' || path === '404') return null;
+  const page = path === '' ? ROOT_FILE : `${path}.html`;
+  return (await isFromPublic(page)) ? null : readIn(dir, page);
 }
 
 /** Whether Accept-Encoding offers this coding. `q=0` means the client refuses
@@ -122,17 +116,12 @@ interface ServedFile {
   contentType: string;
 }
 
-/** The first candidate present under the site dir, with the type its
-    extension names. */
-async function readFirst(dir: string, candidates: readonly string[]): Promise<ServedFile | null> {
-  for (const candidate of candidates) {
-    const filePath = normalize(join(dir, candidate));
-    if (!filePath.startsWith(dir)) continue; // path-traversal guard
-    const data = await readIfPresent(filePath);
-    if (data === null) continue;
-    return { data, contentType: MIME[extname(filePath)] ?? 'application/octet-stream' };
-  }
-  return null;
+/** A file under the site dir, with the type its extension names. */
+async function readIn(dir: string, path: string): Promise<ServedFile | null> {
+  const filePath = normalize(join(dir, path));
+  if (!filePath.startsWith(dir)) return null; // path-traversal guard
+  const data = await readIfPresent(filePath);
+  return data === null ? null : { data, contentType: contentTypeOf(filePath) };
 }
 
 /** Vary is set wherever the policy could have compressed, not only where it
@@ -157,6 +146,7 @@ function send(
 
 export function startStaticServer(
   dir: string,
+  publicDir: string,
   port: number,
   compression: CompressionPolicy,
   prefix: string,
@@ -169,17 +159,17 @@ export function startStaticServer(
       res.end(outsideSiteHtml(prefix));
       return;
     }
-    const urlPath = decodeURIComponent(path);
+    const address = readAddress(path);
     const accepted = req.headers['accept-encoding'] ?? '';
 
-    const file = await readFirst(dir, candidatePaths(urlPath));
+    const file = address === undefined ? null : await fileAt(dir, publicDir, address);
     if (file !== null) {
       send(res, 200, file, compression, accepted);
       return;
     }
     // A miss is answered with the site's own notFound page. The bare text is
     // for a site that declares none.
-    const notFound = await readFirst(dir, [NOT_FOUND_FILE]);
+    const notFound = await readIn(dir, NOT_FOUND_FILE);
     if (notFound !== null) {
       send(res, 404, notFound, compression, accepted);
       return;

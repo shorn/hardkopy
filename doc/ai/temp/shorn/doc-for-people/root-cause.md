@@ -1,5 +1,7 @@
 # Root causes of the problems in `problem.md`
 
+Since 2026-12-27 a pack is called a bundle, and the shell is called the layout.
+
 The session that wrote the abandoned prototype's fixes also made this attempt at
 their causes. [handover.md](./handover.md) says what the prototype was.
 

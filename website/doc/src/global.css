@@ -25,6 +25,18 @@ a {
   color: var(--link);
 }
 
+.new-tab {
+  white-space: nowrap;
+}
+
+.new-tab svg {
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.2em;
+  fill: none;
+  stroke: currentColor;
+}
+
 nav {
   min-height: 100vh;
   padding: 2rem 1.5rem;

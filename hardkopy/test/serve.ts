@@ -6,7 +6,7 @@
    ring a consumer-project's own scripts live in (design/rules.md).
 
    Run with:
-     node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase] */
+     node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase] [robots] */
 import { dev } from '#hardkopy/tooling/dev.ts';
 import {
   cloudfrontCompression,
@@ -21,10 +21,10 @@ const presets: Record<string, CompressionPolicy> = {
   cloudfront: cloudfrontCompression,
 };
 
-const [verb, root, port, compression = 'none', canonicalBase] = process.argv.slice(2);
+const [verb, root, port, compression = 'none', canonicalBase, robots] = process.argv.slice(2);
 if (root === undefined || port === undefined) {
   throw new Error(
-    'usage: node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase]',
+    'usage: node hardkopy/test/serve.ts <preview|dev> <root> <port> [none|cloudfront] [canonicalBase] [robots]',
   );
 }
 const address = canonicalBase === undefined ? {} : { canonicalBase };
@@ -41,6 +41,7 @@ if (verb === 'preview') {
     port: Number(port),
     sitemap: 'src/sitemap.tsx',
     ...address,
+    ...(robots === undefined ? {} : { robots }),
   });
 } else {
   throw new Error(`unknown verb: ${verb} (expected preview or dev)`);

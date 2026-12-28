@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120">
+  <title>A coffee pot with a long spout</title>
+  <g stroke="#7a6a5a" stroke-width="3" stroke-linejoin="round">
+    <!-- handle, spout, body, rim -->
+    <path d="M100 44c40-6 40 50-4 48" fill="none" stroke="#7a6a5a" stroke-width="11" />
+    <path d="M100 44c40-6 40 50-4 48" fill="none" stroke="#cfd4d8" stroke-width="5" />
+    <path d="M54 84C30 78 28 48 8 34l-2 6c14 14 16 50 46 62z" fill="#cfd4d8" />
+    <path d="M48 28h56l6 80H42z" fill="#cfd4d8" />
+    <ellipse cx="76" cy="28" rx="28" ry="6" fill="#4a2c17" />
+  </g>
+</svg>

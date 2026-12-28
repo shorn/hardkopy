@@ -53,12 +53,12 @@ function get(path: string, acceptEncoding?: string): Promise<Wire> {
   });
 }
 
-/** The fixture's bundled script — its one file above the threshold — with the
+/** The fixture's compiled script — its one file above the threshold — with the
     size it occupies on disk. Found by extension because the name is hashed. */
 async function script(): Promise<{ path: string; size: number }> {
   const assets = join(siteDir, 'assets');
   const name = (await readdir(assets)).find((file) => file.endsWith('.js'));
-  if (name === undefined) throw new Error(`no bundled script in ${assets}`);
+  if (name === undefined) throw new Error(`no compiled script in ${assets}`);
   return { path: `/assets/${name}`, size: (await stat(join(assets, name))).size };
 }
 

@@ -23,7 +23,8 @@ special. Here that's one typed function that says exactly that, and the `.md`
 files stay just words. Without it, authors add markup by hand, and apply it
 inconsistently.
 
-Nobody has tried this, and the design is left to the session that does the work.
+Hardkopy can do this now: it's a [transform](/website/doc/src/page/design/transform/transform.md)
+that's given the whole page. The doc site doesn't have this one yet.
 
 # note-4: will `website/` hold one site or two?
 

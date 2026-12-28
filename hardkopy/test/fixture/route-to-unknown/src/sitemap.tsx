@@ -10,7 +10,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -28,5 +28,5 @@ export default {
       body: () => <a href={routeTo(helper)}>nowhere</a>,
     },
   ],
-  shell,
+  layout,
 } satisfies Sitemap<Metadata>;

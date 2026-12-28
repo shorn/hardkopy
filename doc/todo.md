@@ -11,19 +11,25 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 ## Design problem
 
 - [The build has no structure](./ai/temp/shorn/doc-intro/unstructured-build.md):
-  read this first, because it's behind a lot of the bugs. It's why every page needs
-  a folder of its own, for example.
+  read this first, because it's behind a lot of the bugs.
+  - [Plan](./ai/temp/shorn/build-structure/plan.md) is the accepted plan to fix it. All
+    of it is built, on the branch `build-structure`.
 
 ## Bugs
 
 - [Problems that the prototype found](./ai/temp/shorn/doc-for-people/problem.md):
-  the biggest list, from the abandoned branch `doc-for-people`. None of its fixes
-  are on main.
+  the biggest list, from the abandoned branch `doc-for-people`. The new structure of the
+  build fixes some of them, and the top of the list says which. The others have to be
+  tested again.
   - [Root causes](./ai/temp/shorn/doc-for-people/root-cause.md) groups them by
     cause. Most of the causes were never tested.
 - [Bugs found while reworking the intro docs](./ai/temp/shorn/doc-intro/bug.md): a
   site can't use two versions of React, and the folder names `src`, `out` and
   `public` are fixed.
+- [Bugs found while working on the build's structure](./ai/temp/shorn/build-structure/bug.md):
+  the first four are fixed there, and the rest are open.
+  - [One found with the example page](./ai/temp/shorn/build-structure/bug-example-page.md)
+    is about a script that nothing uses.
 
 ## Work to do
 
@@ -32,8 +38,8 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   - [Islands are not type-checked](/hardkopy/doc/island-type-checking.md) is one of
     them, with a possible fix.
 - [Notes from reviewing the doc site](./ai/temp/shorn/doc-site-review/notes.md): some
-  are done, and say so. Note 3 is the idea that a site's own functions change its
-  pages during the build, such as making the first "Hardkopy" on a page look special.
+  are done, and say so. Note 3 is about making the first "Hardkopy" on a page look
+  special. A site can do that with a transform now, and the doc site doesn't yet.
 - [Consuming Hardkopy](/hardkopy/doc/consuming-hardkopy.md) hasn't been written. Note
   6 of the doc site review says what should go in it.
 

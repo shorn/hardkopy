@@ -7,8 +7,8 @@
    Editing source is the method here, not a side effect, so the site under test
    is a throwaway copy (fixture.ts's workingCopy) rather than the committed
    fixture. */
-import { access, copyFile, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { access, copyFile, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { buildSite, workingCopy } from './fixture.ts';
 import { startDev, type FixtureServer } from './server.ts';
@@ -39,10 +39,10 @@ const normalise = (html: string): string =>
     // inline module script, and vite's HMR client as a src one
     .replace(/<script type="module">[\s\S]*?<\/script>/g, '')
     .replace(/<script type="module" src="\/@[^"]*"><\/script>/g, '')
-    // a pack resolves to its hashed bundle path in the artifact, and to the
+    // a bundle resolves to its hashed path in the artifact, and to the
     // source module vite serves in dev
-    .replace(/(<script type="module" src=")[^"]*(">)/g, '$1PACK$2')
-    // dev pages carry no stylesheet <link>: a pack's styles arrive through its
+    .replace(/(<script type="module" src=")[^"]*(">)/g, '$1BUNDLE$2')
+    // dev pages carry no stylesheet <link>: a bundle's styles arrive through its
     // module, which is also why a dev page flashes unstyled
     .replace(/<link rel="stylesheet"[^>]*>/g, '')
     // the injection above leaves the head indented differently
@@ -94,6 +94,22 @@ test('an imported image serves at the URL the build emits', async () => {
   expect(served.equals(source)).toBe(true);
 });
 
+/* A page can have a lot of images, and making a model of the site for each one is
+   slow. So an image doesn't need the model, and is answered while there isn't one. */
+test('an image is served without making a model of the site for it', async () => {
+  const html = await (await fetch(`${server.url}/`)).text();
+  const url = /\/assets\/image\/photo-[0-9a-f]{8}\.png/.exec(html)![0];
+  const clash = join(root, 'public', 'widget.html');
+  await writeFile(clash, 'the page /widget has this file', 'utf8');
+  try {
+    expect((await fetch(`${server.url}/`)).status).toBe(500);
+    expect((await fetch(`${server.url}${url}`)).status).toBe(200);
+  } finally {
+    await rm(clash);
+  }
+  expect((await fetch(`${server.url}/`)).status).toBe(200);
+});
+
 /* The sidecar table drives the watcher: an image appearing gets its types, a
    deleted one loses them — the editor's view stays honest mid-session. */
 test('an image appearing and disappearing regenerates sidecars', async () => {
@@ -134,6 +150,33 @@ test('a render failure shows the overlay and clears on the fix', async () => {
   await expect.poll(async () => (await fetch(url)).status).toBe(200);
   expect(await (await fetch(url)).text()).toContain('Widget page');
 });
+
+/* The old name is still among the images that this session has imported. If it
+   counted as part of the site, the two names would clash, on every page and until
+   a restart. Asking whether the old file is still there isn't enough: Windows and
+   macOS say that it is, and it really can be, as in the second of these. */
+for (const [what, change, to] of [
+  ['renamed by a capital in its name', rename, 'Photo.png'],
+  ['replaced by a copy with a capital in its name', copyFile, 'widget/PHOTO.png'],
+] as const) {
+  test(`an image can be ${what}`, async () => {
+    const sitemap = join(root, 'src', 'sitemap.tsx');
+    const source = await readFile(sitemap, 'utf8');
+    const from = /'\.\/(photo\.png)'/i.exec(source)![1]!;
+    expect((await fetch(`${server.url}/`)).status).toBe(200);
+
+    await change(join(root, 'src', from), join(root, 'src', to));
+    await settle();
+    await writeFile(sitemap, source.replace(`./${from}`, `./${to}`), 'utf8');
+    // A page that's asked for before dev has noticed the edit can fail, and then
+    // dev keeps the error until the next edit.
+    await settle();
+
+    await expect
+      .poll(async () => (await fetch(`${server.url}/`)).text())
+      .toMatch(new RegExp(`/assets/image/${basename(to, '.png')}-[0-9a-f]{8}\\.png`));
+  });
+}
 
 /** A value a full page reload would wipe, kept where only this page can see
     it. `window` carries no such field, hence the cast. */

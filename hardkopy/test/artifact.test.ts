@@ -38,7 +38,7 @@ function watchForFailures(page: Page): string[] {
 /* The central promise. Inspecting the HTML cannot prove it: only watching what
    the browser fetches can. Both halves run against one watcher, so the empty
    result on / is read against a page that does fetch. */
-test('a page fetches script only where its lineage declares a pack', async ({ page }) => {
+test('a page fetches script only if it has a bundle with one', async ({ page }) => {
   const scripts: string[] = [];
   page.on('request', (req) => {
     if (req.resourceType() === 'script') scripts.push(req.url());

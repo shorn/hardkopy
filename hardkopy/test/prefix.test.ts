@@ -44,8 +44,8 @@ test.describe('the build', () => {
     expect(urls).toContain('/docs/');
     expect(urls).toContain('/docs/icon.svg');
     for (const shape of [
-      /^\/docs\/assets\/pack-[^/]+\.js$/,
-      /^\/docs\/assets\/pack-[^/]+\.css$/,
+      /^\/docs\/assets\/bundle-[^/]+\.js$/,
+      /^\/docs\/assets\/bundle-[^/]+\.css$/,
       /^\/docs\/assets\/paper-[^/]+\.gif$/,
       /^\/docs\/assets\/image\/photo-[0-9a-f]{8}\.png$/,
     ]) {
@@ -80,6 +80,10 @@ test.describe('the build', () => {
     expect(feed).toContain('<id>https://site.example/docs/help</id>');
   });
 
+  test('an import of a file in public/ gives its address, with the prefix', async () => {
+    expect(await emitted('index.html')).toContain('<img id="icon" src="/docs/icon.svg"');
+  });
+
   /* The meta tag is what a browser follows, and nothing in the build checks it. */
   test('a redirect declared without the prefix sends the browser to the prefix', async () => {
     const stub = await emitted('old-help.html');
@@ -102,13 +106,13 @@ test.describe('the build', () => {
 test.describe('a typed URL without the prefix fails the build', () => {
   test('in a TSX link', async () => {
     await expect(buildFixture('redirects', { canonicalBase })).rejects.toThrow(
-      /\[compose] broken page references:\n {2}\/: link \/new-place is outside the site, which is at \/docs\/ — write \/docs\/new-place, or a full address if it belongs to another site/,
+      /\[compose] the site has problems:\n {2}\/: link \/new-place is outside the site, which is at \/docs\/ — write \/docs\/new-place, or a full address if it belongs to another site/,
     );
   });
 
   test('in a markdown link', async () => {
     await expect(buildFixture('linked', { canonicalBase })).rejects.toThrow(
-      /\[prerender] md link \(\/two\) in an md template: \/two is outside the site, which is at \/docs\/ — write \/docs\/two,/,
+      /\/: md link \(\/two\) in an md template is outside the site, which is at \/docs\/ — write \/docs\/two,/,
     );
   });
 
@@ -129,15 +133,6 @@ test.describe('a typed URL without the prefix fails the build', () => {
       );
     }
   });
-});
-
-/* The author has to write the whole URL, so the hint has to give the whole URL. */
-test('the hint for a mistyped link has the prefix', async () => {
-  await expect(
-    buildFixture('dangling-prefixed-href', { canonicalBase }),
-  ).rejects.toThrow(
-    /\/: link \/docs\/tuning matches no declared route or emitted file — did you mean \/docs\/guide\/tuning\?/,
-  );
 });
 
 /* The second one parses as a URL, whose scheme is 'localhost'. */
@@ -230,7 +225,7 @@ for (const verb of ['preview', 'dev'] as const) {
        The list has a page, a public/ file, a source module that dev serves, and
        the prefix without its slash, which is not the home page's URL. */
     test('answers nothing outside the prefix, and says where the site is', async () => {
-      for (const path of ['/', '/help', '/icon.svg', '/src/pack.ts', '/docs', '/docsier/help']) {
+      for (const path of ['/', '/help', '/icon.svg', '/src/bundle.ts', '/docs', '/docsier/help']) {
         const res = await fetch(`${server.url}${path}`);
         expect(res.status, path).toBe(404);
         expect(await res.text(), path).toContain('The site is at <a href="/docs/">/docs/</a>');
@@ -244,8 +239,6 @@ for (const verb of ['preview', 'dev'] as const) {
   });
 }
 
-/* The build refuses this site, as the tests above show for others like it. dev
-   renders a page without checking its links, so it serves this one. */
 test.describe('dev, on a site whose typed URLs lack the prefix', () => {
   let dev: FixtureServer;
 
@@ -259,9 +252,10 @@ test.describe('dev, on a site whose typed URLs lack the prefix', () => {
 
   /* Vite would put the prefix on this src. The image would then load in dev, and
      be missing from the published page. */
-  test('leaves a typed URL as typed, and does not answer it', async () => {
-    const html = await (await fetch(`${dev.url}/docs/`)).text();
-    expect(html).toMatch(/<img\s+src="\/kopi\.svg"/);
+  test('refuses the page as the build does, and does not answer the URL', async () => {
+    const res = await fetch(`${dev.url}/docs/`);
+    expect(res.status).toBe(500);
+    expect(await res.text()).toContain('/kopi.svg in the src of \\u003cimg> is outside the site');
     expect((await fetch(`${dev.url}/kopi.svg`)).status).toBe(404);
     expect((await fetch(`${dev.url}/docs/kopi.svg`)).status).toBe(200);
   });

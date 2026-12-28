@@ -1,5 +1,7 @@
 # Bugs found while reworking the intro docs
 
+Since 2026-12-27 `hardkopy/internal/bundle.ts` is `hardkopy/internal/compile-bundles.ts`.
+
 ## The build has no structure
 
 Hardkopy's build has no structure of its own, so anything new that needs to know

@@ -3,10 +3,10 @@
    A fixture stands in for a consumer-project, so these helpers call the two verbs
    its own script/ would — tooling/prepare.ts then tooling/build.ts. There is no
    test-only path into Hardkopy (doc/code/testing.md). */
-import { cp, rm } from 'node:fs/promises';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { cp, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, type HighlightPolicy } from '#hardkopy/tooling/build.ts';
+import { build } from '#hardkopy/tooling/build.ts';
 import { prepare } from '#hardkopy/tooling/prepare.ts';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
@@ -26,7 +26,6 @@ export const storeOf = (root: string): string => resolve(root, 'store');
     to the verbs. */
 export interface SiteFacts {
   assetStore?: string;
-  highlight?: HighlightPolicy;
   canonicalBase?: string;
   robots?: string;
 }
@@ -46,7 +45,6 @@ export async function buildSite(root: string, facts: SiteFacts = {}): Promise<vo
   await build({
     root,
     sitemap: 'src/sitemap.tsx',
-    ...(facts.highlight === undefined ? {} : { highlight: facts.highlight }),
     ...(facts.canonicalBase === undefined ? {} : { canonicalBase: facts.canonicalBase }),
     ...(facts.robots === undefined ? {} : { robots: facts.robots }),
   });
@@ -77,4 +75,12 @@ export async function workingCopy(name: string): Promise<string> {
     filter: (src) => relative(source, src).split(sep)[0] !== 'out',
   });
   return root;
+}
+
+/** Changes the sitemap of a workingCopy, by replacing one piece of text in it. */
+export async function editSitemap(root: string, from: string, to: string): Promise<void> {
+  const file = join(root, 'src', 'sitemap.tsx');
+  const source = await readFile(file, 'utf8');
+  if (!source.includes(from)) throw new Error(`${file} doesn't have this in it: ${from}`);
+  await writeFile(file, source.replace(from, to), 'utf8');
 }

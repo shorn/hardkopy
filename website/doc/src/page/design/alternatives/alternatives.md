@@ -2,7 +2,7 @@
 
 Why the established ways of building static websites don't fit this project.
 They aren't wrong — they serve the web-content culture well — they're not what
-this author wants. [Goal](../goal/) holds what is wanted; this records
+this author wants. [Goal](../goal/goal.md) holds what is wanted; this records
 what was tried, and why it failed the fit.
 
 This file is the seed of a future article on kopi.cloud, the site Hardkopy was

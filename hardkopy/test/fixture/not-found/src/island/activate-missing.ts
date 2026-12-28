@@ -1,4 +1,4 @@
-/* Vanilla activation — enough to prove the notFound page's own pack bundles,
+/* Vanilla activation — enough to prove the notFound page's own bundle compiles,
    ships and activates like any page's. */
 import type { Activate } from '#hardkopy/browser/activate.ts';
 

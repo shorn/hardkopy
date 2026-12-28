@@ -1,45 +1,29 @@
-/* Compiles a site to a static artifact. Three phases, in this order because
-   each needs the one before:
-   - bundle — every pack the sitemap declares, into out/bundle/ as one
-     multi-input Vite build, so shared modules split into common chunks
-   - prerender — every page, with each pack resolved to its hashed bundle path
-   - compose — packs, pages and public/ assembled into out/site/
-
-   The sitemap loads first: it declares the routes, and by importing them, the
-   packs to bundle.
+/* Compiles a site to a static artifact. build() is the whole of it, in order:
+   everything that the site publishes is put into a model of the site
+   (internal/model.ts), the pages are rendered and checked against that, and only
+   then is anything written to out/site/. So a build that's refused leaves the
+   last good site there.
 
    No JSX in this file. The tests run this source on bare node, which strips
    types and cannot compile JSX; the prerender machinery is JSX and runs
    inside the host instead. */
 import { resolve } from 'node:path';
-import { createHighlighter } from 'shiki';
-import type { Plugin } from 'vite';
-import type { Feed } from '#hardkopy/declaration/feed.ts';
+import { printAccount } from '#hardkopy/internal/account.ts';
 import { prefixOf } from '#hardkopy/internal/address.ts';
-import { bundlePacks } from '#hardkopy/internal/bundle.ts';
-import { compose } from '#hardkopy/internal/compose.ts';
-import { listPacks, packEntry } from '#hardkopy/internal/entries.ts';
-import { createHost, loadPrerender, loadSitemap } from '#hardkopy/internal/host.ts';
+import { runChecks } from '#hardkopy/internal/check.ts';
+import { compileBundles } from '#hardkopy/internal/compile-bundles.ts';
+import { listBundles, bundleEntry } from '#hardkopy/internal/entries.ts';
+import { createHost, loadPrerender, loadSitemap, markdownIn } from '#hardkopy/internal/host.ts';
 import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
-import { buildRoutes, type RouteTable } from '#hardkopy/internal/routes.ts';
-import type { HighlightFn } from '#hardkopy/build-library/highlight.ts';
-import type { RenderedPage, ResolvedPack } from '#hardkopy/internal/prerender.tsx';
-
-/** The consumer-project's syntax-highlighting choice: a property, not a
-    mechanism. Typed with the verbs it parameterizes. */
-export interface HighlightPolicy {
-  theme: string;
-  langs: readonly string[];
-}
+import type { RenderedPage, Site } from '#hardkopy/internal/model.ts';
+import { pageText } from '#hardkopy/internal/page-tree.ts';
+import { makeSite } from '#hardkopy/internal/site.ts';
+import { writeSite } from '#hardkopy/internal/write-site.ts';
 
 export interface BuildOptions {
   /** Absolute path of the consumer-project's root — the Vite root; src/, out/ and
-      public/ live under it (the layout convention, rules.md). */
+      public/ live under it (the folder convention, rules.md). */
   root: string;
-  /** The theme and languages for highlighting code. Only a consumer-project whose
-      components call useHighlight (build-library/highlight.ts) needs this, and its
-      build fails without it. */
-  highlight?: HighlightPolicy;
   /** Root-relative module path of the site's sitemap (no leading slash),
       e.g. 'src/sitemap.tsx' — the module whose default export is the site's
       root declaration. A bootstrap reference: it is a string because it names
@@ -47,7 +31,7 @@ export interface BuildOptions {
   sitemap: string;
   /** The address the site is published at, e.g. 'https://kopi.cloud', or
       'https://shorn.github.io/hardkopy' for a site in a folder of its domain.
-      Present = compose derives sitemap.xml, every declared route absolute
+      Present = the build derives sitemap.xml, every declared route absolute
       against it, and any declared feeds. Absent = no sitemap.xml, and declared
       feeds are fatal — the deploy crawlers must not index omits it
       deliberately.
@@ -55,11 +39,12 @@ export interface BuildOptions {
       front of every URL it writes, and refuses a typed URL that lacks it, so
       the output works at this address and at no other. A site with a prefix
       can't omit this option, and gives the same address to dev() and
-      preview(). This also decides Vite's `base`, whatever vite.config says. */
+      preview(). This also decides Vite's `base`, whatever vite.config says.
+      It has to be one of the sitemap's siteUrls. */
   canonicalBase?: string;
   /** robots.txt content, e.g. 'User-agent: *\nDisallow:'. A per-deploy fact
       like canonicalBase — the do-not-index deploy declares disallow-all here.
-      Present = compose emits it (trailing newline ensured) and, when
+      Present = the build emits it (trailing newline ensured) and, when
       canonicalBase is present, appends the derived absolute `Sitemap:` line —
       content carrying its own is fatal, as is an existing public/robots.txt
       (the file has one owner). Absent = no robots.txt, unless public/ ships
@@ -67,107 +52,52 @@ export interface BuildOptions {
   robots?: string;
 }
 
-/** A policy as the synchronous function prerender needs. codeToHtml is
-    synchronous once the createHighlighter await resolves. Disposal is the
-    caller's: build disposes after its one pass, dev keeps one per session.
-    Without a policy the function throws when a page calls it, so a site that
-    highlights nothing never pays for a highlighter. */
-export async function createHighlight(
-  policy: HighlightPolicy | undefined,
-): Promise<{ highlight: HighlightFn; dispose: () => void }> {
-  if (policy === undefined) return { highlight: refuseToHighlight, dispose: () => {} };
-  const highlighter = await createHighlighter({
-    themes: [policy.theme],
-    langs: [...policy.langs],
-  });
-  return {
-    highlight: (code, lang) => highlighter.codeToHtml(code, { lang, theme: policy.theme }),
-    dispose: () => highlighter.dispose(),
-  };
-}
-
-const refuseToHighlight: HighlightFn = (_code, lang) => {
-  throw new Error(
-    `[prerender] a page highlights "${lang}" code, but the site sets no highlight policy — ` +
-      `pass one to build() and dev(), e.g. highlight: { theme: 'github-light', langs: ['${lang}'] }`,
-  );
-};
-
 export async function build(cfg: BuildOptions): Promise<void> {
-  // The host is created BEFORE the bundle (the sitemap declares the packs to
-  // bundle), and creating it sets NODE_ENV=development when unset (vite
+  // The host is created BEFORE anything is compiled (the sitemap declares the
+  // bundles), and creating it sets NODE_ENV=development when unset (vite
   // 8.0.16) — which would silently switch the client build to development
-  // React (~2x bundle, jsxDEV). Pin production first, exactly as `vite build`
+  // React (~2x the size, jsxDEV). Pin production first, exactly as `vite build`
   // itself would when NODE_ENV is unset; an explicitly set NODE_ENV still wins.
   process.env['NODE_ENV'] ??= 'production';
-  const prefix = prefixOf(cfg.canonicalBase);
-  const bundleDir = resolve(cfg.root, 'out', 'bundle');
-  const siteDir = resolve(cfg.root, 'out', 'site');
-
-  // One image collection per run: the plugin fills it from whichever Vite
-  // instance meets an image module (internal/image-modules.ts), compose
-  // drains it into the artifact.
+  const { root, canonicalBase, robots } = cfg;
+  const prefix = prefixOf(canonicalBase);
+  // Filled by the plugin, in the host for an image that a page imports, and in
+  // compileBundles for one that a script does.
   const images: ImageCollection = new Map();
-  const imagePlugin = imageModulesPlugin(cfg.root, images, prefix);
-  const compiled = await compileSite(cfg, prefix, bundleDir, imagePlugin);
-  const { pages, notFound, packs, feeds, routes } = compiled;
+  const imagePlugin = imageModulesPlugin(root, images, prefix);
 
-  await compose({
-    pages,
-    notFound,
-    root: cfg.root,
-    bundleDir,
-    siteDir,
-    images,
-    canonicalBase: cfg.canonicalBase,
-    robots: cfg.robots,
-    feeds,
-    routes,
-  });
-  const scripts = [...packs.values()].map((r) => r.script).filter((s) => s !== null);
-  console.log(`\nBuilt ${pages.length} pages. Packs: ${scripts.length ? scripts.join(', ') : 'none'}`);
-}
-
-/** The bundle and prerender phases — everything compose needs. One host and
-    one highlighter for the whole run, both closed before this returns. */
-async function compileSite(
-  cfg: BuildOptions,
-  prefix: string,
-  bundleDir: string,
-  imagePlugin: Plugin,
-): Promise<{
-  pages: RenderedPage[];
-  notFound: RenderedPage | null;
-  packs: Map<string, ResolvedPack>;
-  feeds: readonly Feed[];
-  routes: RouteTable<unknown>;
-}> {
-  const host = await createHost(cfg.root, prefix, 'warn', [imagePlugin]);
+  let site: Site;
+  let pages: RenderedPage[];
+  const host = await createHost(root, prefix, 'warn', [imagePlugin]);
   try {
     const sitemap = await loadSitemap(host, cfg.sitemap);
-    const routes = buildRoutes(sitemap, cfg.root, prefix);
-    const entries = listPacks(sitemap).map((p) => packEntry(cfg.root, p));
-    const packs = await bundlePacks(cfg.root, bundleDir, entries, prefix, [imagePlugin]);
-
-    const { prerenderPage, prerenderNotFound } = await loadPrerender(host);
-    const { highlight, dispose } = await createHighlight(cfg.highlight);
-    try {
-      const opts = { highlight, resolvePack: resolverFor(packs), routes };
-      const pages = routes.entries.map((entry) => prerenderPage(sitemap, entry, opts));
-      const notFound = prerenderNotFound(sitemap, opts);
-      return { pages, notFound, packs, feeds: sitemap.feeds ?? [], routes };
-    } finally {
-      dispose();
+    const entries = listBundles(sitemap).map((bundle) => bundleEntry(root, bundle));
+    const compiled = await compileBundles(root, resolve(root, 'out', 'compiled'), entries, prefix, [imagePlugin]);
+    site = await makeSite({
+      root,
+      sitemap,
+      canonicalBase,
+      robots,
+      images,
+      markdownIn: (src) => markdownIn(host, src),
+      compiled: compiled.files,
+    });
+    const { prerenderPage } = await loadPrerender(host);
+    pages = [];
+    for (const page of [...site.pages, ...(site.notFound ? [site.notFound] : [])]) {
+      // compileBundles has refused a bundle that it has no files for.
+      pages.push(await prerenderPage(site, page, (bundle) => compiled.byUrl.get(bundle.url)!));
     }
   } finally {
+    // Before out/site/ is replaced, because the host watches everything under the
+    // root.
     await host.close();
   }
+  runChecks(site, pages);
+  await writeSite(resolve(root, 'out', 'site'), [
+    ...pages.map(({ file, tree }) => ({ file, content: { text: pageText(tree) } })),
+    ...site.redirects,
+    ...site.files,
+  ]);
+  printAccount(site, pages);
 }
-
-const resolverFor =
-  (packs: Map<string, ResolvedPack>) =>
-  (pack: { url: string }): ResolvedPack => {
-    const resolved = packs.get(pack.url);
-    if (!resolved) throw new Error(`[prerender] pack not in bundle manifest: ${pack.url}`);
-    return resolved;
-  };

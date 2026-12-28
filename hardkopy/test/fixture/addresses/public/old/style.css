@@ -1,0 +1,10 @@
+/* Published as it is, so nothing has changed its addresses. url(/in-a-comment) */
+@import url('../old/print.css') print;
+body {
+  background: url(../logo.svg) no-repeat, url( '../a\28 b\29 .svg' ), url(../\6cogo.svg), url(https://cdn.example.com/x.png);
+  content: 'url(/in-a-string)';
+}
+/* A mistake that a browser skips. Looking for the end of it must not take long. */
+p {
+  background: url(\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61\61"x);
+}

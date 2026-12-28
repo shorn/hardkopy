@@ -1,6 +1,8 @@
 import { routeTo } from 'hardkopy/build-library/route';
 import { src as home } from '#src/page/index.tsx';
 
+export const src = import.meta;
+
 export function NotFound() {
   return (
     <>

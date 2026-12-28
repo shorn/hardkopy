@@ -1,7 +1,7 @@
 /* One deliberate defect, in every place that it can be. Each URL on this page
    starts with `/`, and none has a prefix. That is right for a site at the root of
    its domain, and the test builds this one for https://site.example/docs.
-   internal/link-audit.ts refuses at compose, and lists them all. */
+   internal/check-address.ts refuses at compose, and lists them all. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 
@@ -9,7 +9,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -29,5 +29,6 @@ const Home = () => (
 
 export default {
   pages: [{ route: '/', src: import.meta, metadata: { title: 'Unprefixed' }, body: Home }],
-  shell,
+  layout,
+  siteUrls: ['https://site.example/docs', 'https://example.com/docs'],
 } satisfies Sitemap<Metadata>;

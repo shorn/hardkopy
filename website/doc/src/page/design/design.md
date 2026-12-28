@@ -7,7 +7,7 @@ and JavaScript only where a page opts in.
 
 The aim is the developer experience of writing a type-safe program in
 your IDE — whichever one you use, no plugins, no customisation: every
-reference (a content import, a pack, a css `url()`, an island name)
+reference (a content import, a bundle, a css `url()`, an island name)
 completes, navigates and validates as you type, and the build checks it
 all again; a broken reference never reaches the artifact. Built by
 leverage, not invention: no new compiler, no bespoke build chain, and
@@ -27,7 +27,7 @@ Publishing means a self-contained artifact: a directory of files with
 no runtime dependence on anyone else's service — fonts, images and
 scripts ship in the artifact, which is what the asset pipeline exists
 for. The artifact is not a website yet: the site's own hosting turns it
-into one, and [Website lifecycle](./website-lifecycle/) says what
+into one, and [Website lifecycle](./website-lifecycle/website-lifecycle.md) says what
 that takes.
 
 Deliberately nothing else: Hardkopy doesn't compete with application
@@ -39,29 +39,28 @@ use-cases would compromise the one it serves.
 
 - the consumer-project declares its site in one value: the sitemap
   (`src/sitemap.tsx`)
-  - every page: its directory (the page's identity on disk), route —
-    declared, or derived from that directory — metadata, body
-  - the shell wrapped around every page
-  - what each page ships: its pack
+  - every page: its source file, route, metadata and body
+  - the layout around every page
+  - what each page ships: its bundle
   - the site's facts — title, urls, policy — sit beside it in `src/site.ts`
-- a pack is one source file (an ES module); its import graph —
-  stylesheets, island activations (each island's browser-side
-  behavior) and their dependencies — is exactly what its page loads
+- a bundle is one source file (an ES module) and all that it imports:
+  stylesheets, island activations (each island's browser-side behavior) and
+  their dependencies. The page loads exactly that
   - a UI framework is just the extreme example of a heavyweight library 
     that a page can carry
-  - every page also loads the site pack, if the site declares one
+  - every page also loads the site bundle, if the site declares one
 - all-TSX is the base; prose is opt-in
   - pure CommonMark `.md` files, imported like typed modules
   - markdown is the only prose format built; the model allows others
 - `build` compiles the program to `out/site/` — complete HTML per page,
-  the packs' bundles, `public/` verbatim; `dev` is the same compiler in
+  the compiled bundles, `public/` verbatim; `dev` is the same compiler in
   watch mode
 - assets have a pipeline: declared, checked, emitted
   - three origins: pulled from an externally managed store, committed in
     the repo, or produced by the build
-  - stylesheets and their `url()` refs ride pack graphs, hashed and
+  - stylesheets and their `url()` refs ride bundle graphs, hashed and
     checked; `public/` holds files served verbatim
-  - the aim ([Vision](./vision/)): no declared asset lists — the build publishes
+  - the aim ([Vision](./vision/vision.md)): no declared asset lists — the build publishes
     whatever content references, and a dead reference fails the build
 
 An example: a site with nested sections. Each directory owns a table of
@@ -84,14 +83,14 @@ Hardkopy itself is five top-level directories. Your consumer-project's code and
 its build import from four of them — they are the interface; only Hardkopy
 imports the fifth, `internal/`:
 
-- `declaration/` — types your sitemap and packs satisfy; their doc comments
-  are the reference
+- `declaration/` — types your sitemap and bundles satisfy, and functions that make
+  such values; their doc comments are the reference
 - `build-library/` — what your components import while pages prerender
-  (the md-vocabulary factory `markdown()`, `Island`, `useHighlight`)
+  (the md-vocabulary factory `markdown()`, `Island`, `routeTo`)
 - `tooling/` — what your scripts and vite.config call (`build`, `dev`,
   `preview`, `prepare`, the markdown plugin)
 - `browser/` — the sliver that ships; the build wires it in wherever a
-  pack declares islands; you never operate it
+  bundle declares islands; you never operate it
 - `internal/` — everything else; a consumer-project cannot import it, because
   Hardkopy's `/package.json` exports only the other four
 
@@ -104,46 +103,50 @@ the repo:
 - node — runs a consumer-project's scripts directly via native TS
   type-stripping; ESM only, no CommonJS anywhere
 - npm — installs Hardkopy from its git repo, and compiles it to JavaScript
-  with tsc as it does ([Site anatomy](./site-anatomy/))
+  with tsc as it does ([Site anatomy](./site-anatomy/site-anatomy.md))
 - TypeScript / tsc — the checker; `.md` and `.css` imports typecheck
   via generated companion files (sidecars: a `.d.md.ts` for every
   `.md`), resolved through `rootDirs` + `allowArbitraryExtensions`
 - Vite — the dev server, the in-process module host, and (via Rolldown)
-  the bundler that builds packs
+  the bundler that compiles a site's bundles
 - @vitejs/plugin-react — the TSX transform; other frameworks' compiler
   plugins scope in per directory beside it
 - React — executes TSX into HTML at prerender (i.e. build-time). Nothing
-  requires it in the browser: a pack ships React only by importing
-  Hardkopy's `reactActivate` helper, and then only that pack carries it
+  requires it in the browser: a bundle ships React only by importing
+  Hardkopy's `reactActivate` helper, and then only that bundle carries it
 - eslint — enforces the import rules that nothing else does, such as the
   `..` ban
 - remark / rehype — parse CommonMark for the markdown machinery
-- Shiki — build-time syntax highlighting
+- parse5 and the hast utilities — read each page that React renders into a tree
+  of its HTML, and write the page from that tree
+- unified — runs a rehype plugin that a site lists as a transform
 - per-island frameworks are the consumer-project's own dependencies (the island
   test fixtures exercise React and Preact)
 
 ## The design
 
-- [Goal](./goal/) — what Hardkopy is for and the DX it must deliver;
+- [Goal](./goal/goal.md) — what Hardkopy is for and the DX it must deliver;
   start here
-- [Website lifecycle](./website-lifecycle/) — the chain from a site's
+- [Website lifecycle](./website-lifecycle/website-lifecycle.md) — the chain from a site's
   source to a website, which part of it Hardkopy does, the kind of website it
   builds, and a site in a folder of its domain; read it before the build's own
   lifecycle
-- [Model](./model/) — the conceptual model: regions, terminology, the
-  declarations, the pack mechanism
-- [Build lifecycle](./lifecycle/) — the build's phases, workflows, the
+- [Model](./model/model.md) — the conceptual model: regions, terminology, the
+  declarations, bundles
+- [Build lifecycle](./lifecycle/lifecycle.md) — the build's phases, workflows, the
   failure contract
-- [Output format](./output-format/) — what the build output is, and
+- [Output format](./output-format/output-format.md) — what the build output is, and
   why
-- [Site anatomy](./site-anatomy/) — what a consumer-project looks like:
+- [Site anatomy](./site-anatomy/site-anatomy.md) — what a consumer-project looks like:
   root, bootstrap, pages, islands
-- [Rules](./rules/) — the mechanical rules, each with its because
-- [Decisions](./decisions/) — why the contested calls went the way they
+- [Transforms and checks](./transform/transform.md) — how a site changes every
+  page, such as with colours for its code, and adds checks of its own
+- [Rules](./rules/rules.md) — the mechanical rules, each with its because
+- [Decisions](./decisions/decisions.md) — why the contested calls went the way they
   did; read before changing a name or a mechanism
-- [Vision](./vision/) — aspirations that inform design without
+- [Vision](./vision/vision.md) — aspirations that inform design without
   driving it
-- [Alternatives](./alternatives/) — what was tried instead (Astro,
+- [Alternatives](./alternatives/alternatives.md) — what was tried instead (Astro,
   Next.js, the genre) and why it failed the fit
 
 ## Rough edges
@@ -161,7 +164,7 @@ The price of shims over bespoke machinery, named rather than hidden:
   (dev regenerates on save)
 - a site in a folder of its domain needs a build for each address it's
   published at, because the build writes the folder into its URLs
-  ([Website lifecycle](./website-lifecycle/))
+  ([Website lifecycle](./website-lifecycle/website-lifecycle.md))
 - ecosystem support is inherited, not permanent: every mechanism rides a
   named substrate feature (TS rootDirs, Vite's module loading, node
   type-stripping), and keeping broad IDE / linter / bundler

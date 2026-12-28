@@ -1,0 +1,6 @@
+/* A stylesheet is under /assets/, and url() starts from there. /old/style.css is
+   from public/. */
+body {
+  background: url('/a(b).svg'), url(/my%20logo.svg), url('./paper (1).svg');
+  mask: url(#from-the-page);
+}

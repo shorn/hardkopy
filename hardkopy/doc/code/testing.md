@@ -43,7 +43,7 @@ Built, and run by `npm test`.
 ## One level, three families
 
 - no intermediate tier, because there is nothing to substitute
-  - Vite, rolldown and shiki run in-process; the only I/O is the filesystem
+  - Vite and rolldown run in-process; the only I/O is the filesystem
   - a middle tier would exercise partial pipelines against a requirement nobody
     has, which is just testing internals
 - the three are not fidelity levels: each observes a claim from the only place
@@ -103,11 +103,15 @@ Built, and run by `npm test`.
 
 - both directions live here: fixtures that must build clean, and fixtures that
   must be refused
-  - a rendering claim — markdown, highlighting, a staged asset reaching the
+  - a rendering claim — markdown, a transform, a staged asset reaching the
     page — is read off the emitted html, so it needs neither of the other two
-- one fixture per enforcement claim, each with exactly one deliberate defect
-  - each is named for its defect, and the source carrying it names the refusing
+- a refusal has a fixture with exactly one deliberate defect, or a `workingCopy`
+  that the test puts one in
+  - the fixture is named for its defect, and the source carrying it names the refusing
     file in its header
+  - `broken-addresses` and `clash` have many defects each. One function answers for
+    every address, and another for every two things in one place, and each reports all
+    that it finds. A site for each defect would only show the same function again
 - the message is half of every assertion
   - an error that fires with the wrong message costs the reader the same as no
     error at all ([codebase-shared-model.md](./codebase-shared-model.md) on
@@ -115,8 +119,8 @@ Built, and run by `npm test`.
 - every defect is a runtime or build-time fault
   - which is both why the check exists and why the fixtures still typecheck
 - one claim has no fixture, because nothing a consumer-project writes produces a
-  pack the bundle manifest lacks
-  - what that guard catches is Hardkopy and the bundler disagreeing about how
+  bundle that Vite's manifest lacks
+  - what that guard catches is Hardkopy and Vite disagreeing about how
     manifest rows are keyed
 
 ## dev
@@ -130,7 +134,7 @@ Built, and run by `npm test`.
   - `internal/dev-server.ts` claims it "runs the same prerender the static
     build runs"; `internal/host.ts` claims a page "renders identically in
     both". Two headers assert it and nothing else does
-  - three differences are intended — packs resolve to source paths, stylesheets
+  - three differences are intended — bundles resolve to source paths, stylesheets
     are empty, `transformIndexHtml` injects vite's client and the refresh
     preamble — and whatever survives normalising those must match
   - both sides are computed in the same run from the same source, so neither
@@ -156,9 +160,13 @@ Built, and run by `npm test`.
     are tested, but the levels AWS compresses at are unpublished, so the
     transferred sizes preview reports approximate that host instead of
     reproducing it ([tooling/preview.ts](../../tooling/preview.ts))
+- that tsc finds the mistakes in a site's transform. `npm run typecheck` shows that,
+  with [transform-types.tsx](../../test/transform-types.tsx)
 - that tsc fails a typo'd content import
   - the suite asserts the sidecar mirror prepare writes, but no family runs
     the checker; that half of the failure contract is exercised by a
     consumer-project's own typecheck, when its pages import `.md` files
+- that a build can replace `out/site/` on Windows while another program has a file in
+  it open. [write-site.ts](../../internal/write-site.ts) says what it does about that
 - that a real deploy succeeds
 - anything about browsers the driver does not run

@@ -12,7 +12,7 @@ Hello-world is one page that says hello world. It is the first Hardkopy code tha
 the reader ever sees.
 
 - The reader is an app-dev who hasn't decided to use Hardkopy. They don't know what
-  a sitemap or a shell is, and we can't expect them to have read anything first.
+  a sitemap or a layout is, and we can't expect them to have read anything first.
 - So the example explains what each part is, why it's there, and what Hardkopy uses
   tools like npm and `tsc` for. It doesn't explain the tools themselves.
 
@@ -39,7 +39,7 @@ say why a thing exists, what it is for, and how Hardkopy uses the tool behind it
 
 - A consumer-project is a project that depends on the Hardkopy package, such as this
   example.
-- The site is what a consumer-project builds: its pages, and the shell around them.
+- The site is what a consumer-project builds: its pages, and the layout around them.
   Don't call the consumer-project a "site" or a "consumer-site". The scripts, the
   dependencies and the folder are the project's, so a comment that calls it a site
   says something false.
@@ -71,9 +71,9 @@ deployed. So it has no reason to explain URLs or hosting.
 It isn't a starting point for a real consumer-project. What helps somebody build one
 gets in the way of somebody who is still finding out what Hardkopy is.
 
-The shell, which is the HTML around the page, is written inside the sitemap file. A
-shell in a file of its own is for a site whose pages share it, and that belongs in the
-starter example. This is a deliberate exception to the
+The layout is written inside the sitemap file. A layout in a file of its own is for a
+site whose pages share it, and that belongs in the starter example. This is a
+deliberate exception to the
 [rule](../../doc/src/page/design/rules/rules.md) that a sitemap imports its functions
 and doesn't define them.
 
@@ -112,10 +112,10 @@ Each mistake links to the point it missed.
   like nobody has got round to publishing it:
   [comments-are-the-docs](#comments-are-the-docs)
 - The project called a "consumer-site": [terms](#terms)
-- A comment about packs, which this example doesn't have: [not-a-tour](#not-a-tour)
+- A comment about bundles, which this example doesn't have: [not-a-tour](#not-a-tour)
 - A dev server, a preview and shared settings files:
   [not-a-template](#not-a-template)
-- The shell in a file of its own: [not-a-template](#not-a-template)
+- The layout in a file of its own: [not-a-template](#not-a-template)
 - A committed lock file: [no-generated-files](#no-generated-files)
 - The page declared inside the sitemap file: [not-a-trick](#not-a-trick)
 - A sentence in the readme that defends the ceremony:

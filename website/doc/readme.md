@@ -26,13 +26,20 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
     [Site anatomy](./src/page/design/site-anatomy/site-anatomy.md) has the details,
     under "Installing Hardkopy".
 - The site has two halves, and the menu lists them as two groups.
-  - The landing page and [src/page/intro/](./src/page/intro/) are written for people.
+  - The landing page, [src/page/intro/](./src/page/intro/) and
+    [src/page/example/](./src/page/example/) are written for people. The example
+    page uses the features that the other pages don't, such as a script, so a change
+    to Hardkopy can be tried on a real page that has them.
   - [src/page/design/](./src/page/design/) holds the design docs, which are the ones
     that the note at the top is about.
-- To add a page, make a directory for it under `src/page/`, and add a row to its
-  group in [src/page-table.ts](./src/page-table.ts).
-- A link from one page to another names the other page's directory, as in
-  `[Rules](../rules/)`. The build then checks it, and it also works on GitHub.
+- To add a page, put a `.tsx` file and a `.md` file for it under `src/page/`, and add
+  a row to its group in [src/page-table.ts](./src/page-table.ts). The page's address
+  comes from where its `.tsx` file is, because [src/sitemap.tsx](./src/sitemap.tsx)
+  calls `withRoutesFromFiles`.
+- A link from one page to another names the other page's `.md` file, as in
+  `[Why?](./why.md)`. The build then checks it, and it also works on GitHub.
+- A link to a file of this repo on GitHub has to lead to a file that's there.
+  [src/repo-link.ts](./src/repo-link.ts) checks that in every build.
 - A link to a heading isn't possible, because Hardkopy doesn't give headings an
   id. The build refuses such a link.
 

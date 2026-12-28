@@ -1,22 +1,21 @@
-/* Three packs, two frameworks, one site — the fixture for design/goal.md's
-   "choices co-exist". The shell carries a vanilla chrome island so every
-   page's lineage is the site pack plus its own; /react and /preact each
-   declare a counter in a different framework, each page a directory whose
-   name is its derived route. */
+/* Three bundles, two frameworks, one site — the fixture for design/goal.md's
+   "choices co-exist". The layout carries a vanilla chrome island so every
+   page loads the site bundle plus its own; /react and /preact each
+   declare a counter in a different framework. */
 import type { ReactNode } from 'react';
-import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
-import sitePack from './pack.ts';
+import siteBundle from './bundle.ts';
 import reactBody, { src as reactSrc } from './react/index.tsx';
-import reactPack from './react/pack.ts';
+import reactBundle from './react/bundle.ts';
 import preactBody, { src as preactSrc } from './preact/index.tsx';
-import preactPack from './preact/pack.ts';
+import preactBundle from './preact/bundle.ts';
 
 interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -27,7 +26,7 @@ const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNo
     </head>
     <body>
       <header>
-        <Island name={'Chrome' satisfies keyof typeof sitePack.islands}>
+        <Island name={'Chrome' satisfies keyof typeof siteBundle.islands}>
           <button type="button">chrome</button>
         </Island>
       </header>
@@ -40,11 +39,10 @@ const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNo
 );
 
 export default {
-  pageRoot: new URL('.', import.meta.url).href,
   pages: [
-    { src: reactSrc, metadata: { title: 'React' }, body: reactBody, pack: reactPack },
-    { src: preactSrc, metadata: { title: 'Preact' }, body: preactBody, pack: preactPack },
+    { route: '/react', src: reactSrc, metadata: { title: 'React' }, body: reactBody, bundle: reactBundle },
+    { route: '/preact', src: preactSrc, metadata: { title: 'Preact' }, body: preactBody, bundle: preactBundle },
   ],
-  shell,
-  pack: sitePack,
+  layout,
+  bundle: siteBundle,
 } satisfies Sitemap<Metadata>;

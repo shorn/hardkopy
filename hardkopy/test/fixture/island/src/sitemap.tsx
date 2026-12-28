@@ -1,31 +1,26 @@
-/* Two pages and no site pack, which is what makes both halves of "no
+/* Two pages and no site bundle, which is what makes both halves of "no
    JavaScript unless a level opts in" observable from one artifact:
-   - / declares nothing, so its lineage is empty and it must fetch no script
-   - /widget declares its own pack, so it fetches that pack and its stylesheet
-
-   Neither page declares a route: both derive from their dirs under pageRoot —
-   the home page from the sitemap module's own dir (pageRoot itself → '/'),
-   the widget page from widget/ — so this fixture is also the live exercise of
-   route derivation (internal/routes.ts).
+   - / declares nothing, so it has no bundle and must fetch no script
+   - /widget declares its own bundle, so it fetches that bundle and its stylesheet
 
    Both pages reference public/kopi.svg, so the zero-failed-requests claim
-   covers something css-refs.ts does not check. Both also carry typed image
+   covers something check-stylesheet.ts does not check. Both also carry typed image
    imports — photo.png through its url export, anim.gif through its default
    (over the inline limit, so a URL) — so the same claim covers the image
    pipeline's emitted files, dev/build parity covers their URLs, and the gif
    is what the artifact family reads its content-type off. */
 import type { ReactNode } from 'react';
-import type { PackAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import anim from './anim.gif';
 import { url as photoUrl } from './photo.png';
 import widgetBody, { src as widgetSrc } from './widget/index.tsx';
-import widgetPack from './widget/island/pack.ts';
+import widgetBundle from './widget/island/bundle.ts';
 
 interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata, assets: PackAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -58,10 +53,10 @@ const Home = () => (
 );
 
 export default {
-  pageRoot: new URL('.', import.meta.url).href,
   pages: [
-    { src: import.meta, metadata: { title: 'Plain' }, body: Home },
-    { src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody, pack: widgetPack },
+    { route: '/', src: import.meta, metadata: { title: 'Plain' }, body: Home },
+    { route: '/widget', src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody, bundle: widgetBundle },
   ],
-  shell,
+  layout,
+  siteUrls: ['https://island.example', 'https://site.example/docs'],
 } satisfies Sitemap<Metadata>;

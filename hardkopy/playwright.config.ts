@@ -3,8 +3,8 @@
    ask for a `page`; the rest never launch a browser.
 
    Serial by choice, not by inheritance: fixtures build in place, so parallel
-   workers would race on the shared fixture out/ dirs (compose and bundle both
-   rm -rf them). The fixed server ports cost nothing — npm test has its
+   workers would race on the shared fixture out/ dirs (the build deletes and rewrites
+   them). The fixed server ports cost nothing — npm test has its
    container to itself (hardkopy/test/container.ts). The whole suite is
    in-process and fast, so there is nothing to win back. */
 import { defineConfig, devices } from '@playwright/test';

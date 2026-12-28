@@ -4,9 +4,7 @@
      guide/
    - /version-1.26 carries a dot, which is part of the page's name and not a
      file extension
-   - the notFound page is 404.html, and answers every URL the site lacks
-
-   Every route derives from its dir under pageRoot. */
+   - the notFound page is 404.html, and answers every URL the site lacks */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import guideBody, { src as guideSrc } from './guide/index.tsx';
@@ -17,7 +15,7 @@ interface Metadata {
   title: string;
 }
 
-const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -27,15 +25,15 @@ const shell = (body: ReactNode, metadata: Metadata): ReactNode => (
 );
 
 export default {
-  pageRoot: new URL('.', import.meta.url).href,
   pages: [
-    { src: import.meta, metadata: { title: 'Home' }, body: () => <h1>urls home</h1> },
-    { src: guideSrc, metadata: { title: 'Guide' }, body: guideBody },
-    { src: partSrc, metadata: { title: 'Part' }, body: partBody },
-    { src: versionSrc, metadata: { title: 'Version 1.26' }, body: versionBody },
+    { route: '/', src: import.meta, metadata: { title: 'Home' }, body: () => <h1>urls home</h1> },
+    { route: '/guide', src: guideSrc, metadata: { title: 'Guide' }, body: guideBody },
+    { route: '/guide/part', src: partSrc, metadata: { title: 'Part' }, body: partBody },
+    { route: '/version-1.26', src: versionSrc, metadata: { title: 'Version 1.26' }, body: versionBody },
   ],
-  shell,
+  layout,
   notFound: {
+    src: import.meta,
     metadata: { title: 'Not found' },
     body: () => <h1>urls not found</h1>,
   },
