@@ -127,13 +127,16 @@ These get through both:
 ## routeTo
 
 - It's imported from `hardkopy/anywhere/route` everywhere, and gives the same address in all three kinds of code.
-- In the build it works as it does today, also in a component that runs in both.
-- For a browser, Vite picks another version of the same function, through the `browser` condition in
-  Hardkopy's `package.json`. That version reads the address that Hardkopy put in place of the page's file.
+- It's one function with one body, and the author has decided that. Hardkopy puts the page's address on the `src`
+  that the page exports, in the build and in what the browser gets. `routeTo(src)` returns that address.
+  - Rejected: another version for the browser under the same name, because nothing in the code would say which one runs.
+  - Rejected: a function for each place. A component that runs in both needs one that works in both, and that one
+    then works everywhere.
 - Nothing of the page is sent. In the prototype, the script of the picture viewer had
   `/hardkopy/intro/limitations` in it, and none of that page's text.
 - The rule has a price: an island's component can't be in the page's own file. The build stops if it is.
-- It can't be called while a module loads, only inside a function. The build stops if it is.
+- It can't be called while a module loads, only inside a function. The build stops if it is, because the pages
+  have no addresses yet. In the prototype, the message wrongly said that the file isn't a page.
 
 ## Markdown
 
@@ -202,7 +205,9 @@ These worked, in a build and in dev:
 - Every island of the sketches, the button on `/example`, an event of the site's own, and a Preact island.
 - A script that's only downloaded once its island is on the screen. A script that downloads code, a
   stylesheet and data later.
-- `routeTo` in all three kinds of code. In dev, it followed a changed route.
+- `routeTo` with one body, on the doc site: in pages, and in a component that runs in both. In a function that
+  only runs in the browser, an earlier version was tried. It read the address in the same way, and followed a
+  changed route in dev.
 - `builtFile`, for the search box of the sketches. The index was only downloaded after a click on the button, and
   none of the function that makes it was in the script.
 - React 18 and 19 on two pages, with Hardkopy installed as a package. The doc site ran with Hardkopy linked,
