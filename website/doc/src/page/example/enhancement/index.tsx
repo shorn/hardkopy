@@ -1,7 +1,4 @@
-/* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
-   code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
-
-   The same picture viewer as on the page hydration/, done without a framework. */
+/* The same picture viewer as on the page hydration/, done without a framework. */
 import { islandStarter } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { PageScript } from 'hardkopy/build-library/page-script';

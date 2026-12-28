@@ -4,6 +4,8 @@ import type { PageFile } from 'hardkopy/declaration/routes-from-files';
 import type { Metadata } from '#src/metadata.ts';
 import * as home from '#src/page/index.tsx';
 import * as example from '#src/page/example/index.tsx';
+import * as enhancement from '#src/page/example/enhancement/index.tsx';
+import * as hydration from '#src/page/example/hydration/index.tsx';
 import * as limitations from '#src/page/intro/limitations.tsx';
 import * as what from '#src/page/intro/what.tsx';
 import * as why from '#src/page/intro/why.tsx';
@@ -27,7 +29,8 @@ export interface PageGroup {
 }
 
 export const pageGroups: readonly PageGroup[] = [
-  { title: 'Introduction', pages: [home, what, why, limitations, example] },
+  { title: 'Introduction', pages: [home, what, why, limitations] },
+  { title: 'Examples', pages: [example, enhancement, hydration] },
   {
     title: 'Design docs',
     pages: [

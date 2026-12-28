@@ -1,7 +1,4 @@
-/* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
-   code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
-
-   What the reader's browser does with the pictures in index.tsx. */
+/* What the reader's browser does with the pictures in index.tsx. */
 import { browserFunction } from 'hardkopy/browser/browser-function';
 
 /** Replaces the row of pictures with one picture, and a button that shows the next. It takes

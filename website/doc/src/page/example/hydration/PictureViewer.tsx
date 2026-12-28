@@ -1,7 +1,4 @@
-/* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
-   code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
-
-   Shows one picture at a time. It's used twice: index.tsx has the build make the page's HTML
+/* Shows one picture at a time. It's used twice: index.tsx has the build make the page's HTML
    from it, and hydrate-picture-viewer.ts has React take over that HTML in the browser. The
    button only works after that. */
 import { useState } from 'react';

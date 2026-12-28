@@ -1,31 +1,32 @@
-/* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
-   code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
+/* The search box in the menu. It finds a page by the words in its metadata.
 
-   The search box in the menu. It finds a page by the words in its metadata, and by all of
-   its text once the reader asks for that. */
+   It does nothing without JavaScript, so global.css hides it then. The links to every page are
+   below it anyway. */
+import { routeTo } from 'hardkopy/anywhere/route';
 import { islandStarter } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
-import { routeTo } from 'hardkopy/anywhere/route';
+import { PageScript } from 'hardkopy/build-library/page-script';
 import { pageTable } from '#src/page-table.ts';
-import { textIn } from './searchable-page.ts';
 import { setUpSearch } from './set-up-search.ts';
 
 export const SearchBox = () => (
-  <Island
-    startedBy={islandStarter}
-    on="pageScriptStart"
-    runInBrowser={setUpSearch}
-    props={{ pages: searchablePages() }}
-  >
-    <input type="search" placeholder="Search" aria-label="Search the pages" />
-    <button type="button">Search the full text</button>
-    <ul aria-live="polite" />
-  </Island>
+  <div className="search">
+    <Island
+      startedBy={islandStarter}
+      on="pageScriptStart"
+      runInBrowser={setUpSearch}
+      props={{ pages: searchablePages() }}
+    >
+      <input type="search" placeholder="Search" aria-label="Search the pages" />
+      <ul aria-live="polite" />
+    </Island>
+    <PageScript src={islandStarter} />
+  </div>
 );
 
 const searchablePages = () =>
-  pageTable.map(({ src, metadata }) => ({
+  pageTable.map(({ src, metadata: { title, description, searchTerms = [] } }) => ({
     address: routeTo(src),
-    title: metadata.title,
-    searchedText: textIn(metadata),
+    title,
+    searchedText: [title, description, ...searchTerms].join(' '),
   }));

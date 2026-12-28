@@ -9,7 +9,11 @@
     "node": ">=26"
   },
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*": "./src/*",
+    "#public/*": {
+      "types": "./out/public-sidecar/*.d.ts",
+      "default": "./public/*"
+    }
   },
   "scripts": {
     "site:prepare": "node script/prepare.ts",

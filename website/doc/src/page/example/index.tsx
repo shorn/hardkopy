@@ -1,8 +1,11 @@
+import { islandStarter } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
+import { PageScript } from 'hardkopy/build-library/page-script';
 import kopi from '#public/kopi.svg';
 import type { Metadata } from '#src/metadata.ts';
 import ImportedPicture from './imported-picture.md';
-import type exampleBundle from './bundle.ts';
+import exampleCss from './example.css';
+import { listLoadedFiles } from './list-loaded-files.ts';
 import Picture from './picture.md';
 import pot from './pot.svg';
 import Rest from './rest.md';
@@ -16,10 +19,10 @@ export const metadata: Metadata = {
   description: 'A page with pictures, a script and highlighted code, and how each one is done.',
 };
 
-export { default as bundle } from './bundle.ts';
+export const stylesheets = [exampleCss];
 
 const LoadedFiles = () => (
-  <Island name={'LoadedFiles' satisfies keyof typeof exampleBundle.islands}>
+  <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={listLoadedFiles}>
     <div className="loaded-files">
       <button type="button">List the files</button>
       <ul aria-live="polite" />
@@ -38,6 +41,7 @@ export const body = () => (
     <div className="beans" />
     <Script />
     <LoadedFiles />
+    <PageScript src={islandStarter} />
     <Rest />
   </>
 );

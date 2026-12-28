@@ -48,18 +48,41 @@ nav {
   top: 2rem;
 }
 
-.menu > :first-child {
+.search {
   margin-bottom: 1.5rem;
 }
 
-.menu input {
+.search input {
   width: 100%;
-  margin-bottom: 0.5rem;
+  padding: 0.4rem;
   font: inherit;
+}
+
+@media (scripting: none) {
+  .search {
+    display: none;
+  }
+}
+
+/* The browser hides a popover that isn't open, and puts one that is in the middle of the
+   screen. This undoes both, because a phone is the only place where it has to open. */
+#menu-links {
+  display: block;
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: inherit;
 }
 
 .menu-button {
   display: none;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
 }
 
 nav section {
@@ -164,46 +187,64 @@ pre code {
     padding: 1rem;
   }
 
-  /* set-up-menu.ts adds the button. Without JavaScript there's no button, and the links stay
-     where they are. */
-  nav:has(.menu-button) {
-    padding-right: 6.5rem;
-  }
+  /* A browser that doesn't know popovers shows the links on the page. */
+  @supports selector(:popover-open) {
+    .menu {
+      display: flex;
+      align-items: start;
+      justify-content: end;
+      gap: 1rem;
+    }
 
-  nav:has(.menu-button) .menu > :first-child {
-    margin-bottom: 0;
-  }
+    .search {
+      flex: 1;
+      margin: 0;
+    }
 
-  .menu-button {
-    position: fixed;
-    top: 0.75rem;
-    right: 1rem;
-    z-index: 2;
-    display: block;
-    padding: 0.4rem 0.8rem;
-    font: inherit;
-  }
+    .menu-button {
+      display: block;
+    }
 
-  .menu-button + .menu-links {
-    position: fixed;
-    inset: 0 0 0 auto;
-    z-index: 1;
-    width: min(18rem, 85vw);
-    padding: 4rem 1.5rem 2rem;
-    overflow-y: auto;
-    background: var(--panel);
-    box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.3);
-    visibility: hidden;
-    transform: translateX(110%);
-    transition: transform 0.25s, visibility 0.25s;
-  }
+    #menu-links {
+      display: none;
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: min(18rem, 85vw);
+      height: 100%;
+      padding: 1rem 1.5rem 2rem;
+      overflow-y: auto;
+      background: var(--panel);
+      color: var(--text);
+      box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.3);
+      transform: translateX(110%);
+      /* It has to stay on the screen, and above the page, until it has slid out. */
+      transition:
+        transform 0.25s,
+        display 0.25s allow-discrete,
+        overlay 0.25s allow-discrete;
+    }
 
-  .menu-button + .menu-links.open {
-    visibility: visible;
-    transform: none;
-  }
+    #menu-links:popover-open {
+      display: block;
+      transform: none;
 
-  .menu-button + .menu-links ul {
-    display: block;
+      @starting-style {
+        transform: translateX(110%);
+      }
+    }
+
+    #menu-links .menu-button {
+      margin-left: auto;
+    }
+
+    #menu-links ul {
+      display: block;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #menu-links {
+    transition: none;
   }
 }

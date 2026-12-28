@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { BundleAssets } from 'hardkopy/declaration/sitemap';
+import type { PageAssets } from 'hardkopy/declaration/sitemap';
 import { feed } from '#src/feed.ts';
 import { Menu } from '#src/menu/Menu.tsx';
 import type { Metadata } from '#src/metadata.ts';
@@ -8,7 +8,7 @@ import { canonicalBase, siteTitle } from '#src/site.ts';
 const tabTitle = (title: string): string =>
   title === siteTitle ? siteTitle : `${title} - ${siteTitle}`;
 
-export const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+export const layout = (body: ReactNode, metadata: Metadata, { stylesheets }: PageAssets): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -21,16 +21,13 @@ export const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets
         title={feed.title}
         href={canonicalBase + feed.path}
       />
-      {assets.stylesheets.map((href) => (
+      {stylesheets.map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}
     </head>
     <body>
       <Menu current={metadata} />
       <main>{body}</main>
-      {assets.scripts.map((src) => (
-        <script key={src} type="module" src={src} />
-      ))}
     </body>
   </html>
 );
