@@ -100,3 +100,16 @@ These are ideas, and none was tried.
 - Whether Ctrl+click can lead from an import to the real file in IDEA. Today it opens the
   sidecar. The branch `doc-for-people` fixed that with a source map in each sidecar, and only
   tested it with tsserver, which VS Code uses.
+
+## For later: a build step that loads the pages
+
+This is the author's idea, put aside so that it doesn't take over this design. Nothing was tried.
+
+- The build renders every page, and never runs the browser code of an island. So a function that
+  throws when the page loads passes the build, and only fails in a browser.
+- A step after the build could load each finished page as a browser does, and stop the build if a
+  script throws or logs an error.
+- It would only cover loading the page. What happens after a click or some typing is for a site's own
+  tests.
+- To decide then: whether it uses a real browser, which is a big thing to install, or a simulated
+  one, which can differ from a real one. And whether every site gets it, or only one that asks.
