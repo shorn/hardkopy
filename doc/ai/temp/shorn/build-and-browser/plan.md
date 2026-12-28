@@ -24,11 +24,10 @@ to act on a plan. An LLM wrote this on 2026-12-28, and the author hasn't accepte
 - The sketches and the error messages show intent. The doc site's menu, for example, should be a good menu. The
   sketch of it was only there to show an island.
 
-## Reviewing it in pieces
+## Where the work goes
 
-The author reviews and commits one piece before the next one starts. So each piece makes sense without the later
-ones, and leaves Hardkopy and the doc site working. Files from `public/` and the separate type checks don't depend
-on the islands. How to divide the rest is up to you.
+One session builds all of it on its own, and the author looks at the result. It goes on the branch
+`build-and-browser`, or on a new one if that's easier. Nothing goes onto `main`.
 
 ## How the author knows that it worked
 
