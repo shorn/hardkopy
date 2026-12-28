@@ -1,0 +1,76 @@
+# Solution notes for the build-and-browser design
+
+These are findings and ideas about how Hardkopy could be built to meet
+[principles.md](./principles.md). They're for the design step, which comes after the sketch of
+the site's code.
+
+- Nothing here is decided, and nothing here is a requirement.
+- Don't use it to rule something out of a sketch.
+- An LLM wrote it on 2026-12-28, and the author hasn't reviewed it.
+
+## What could limit a design
+
+- Some code runs in both the build and the browser. A React island is rendered by the build
+  and hydrated in the browser, and a bundle's module is loaded by both. So a design that
+  only has "build code" and "browser code" doesn't work.
+- The build can't change an address inside a React island's HTML, because React expects to
+  find the HTML as it was rendered. Whatever a developer writes there has to give the same
+  address on both sides.
+- An island's props can hold addresses. The not-found page of kopi.cloud passes the address
+  of every page to its island. So a fix for props and a fix for addresses meet.
+
+## Separate type checks for build and browser code
+
+A site has one `tsconfig.json` for everything, so `document` is no error in a page, and
+Node's types are there in an island. The author thinks that's plainly wrong, and that it
+only went unnoticed because the sites have so little browser code. Search on the doc site
+would change that.
+
+- One idea for it:
+  - With one `tsconfig.json`, the build could run tsc twice, with settings that it works out
+    from that file: one for the browser code, and one for the rest. The editor can't show
+    those mistakes, because it only knows the one file.
+  - A site that wants them in the editor adds a `tsconfig.json` for its browser code. A
+    bundle that needs something else, such as a web worker, can have its own.
+  - The settings for the build and for the browser both extend a shared one. If the browser's
+    extended the build's, it would first have to take Node's types out again.
+- Separate dependencies for each bundle aren't part of this. npm workspaces do that already.
+  Hardkopy gets in the way of it today: `hardkopy/internal/entries.ts` refuses a bundle from
+  outside the site's root, and number 56 in [problem.md](../doc-for-people/problem.md) is
+  about bundles from npm packages.
+
+## What was tried
+
+These were tried with tsc 6.0.3 on a few throwaway files, and not with Hardkopy, Vite or an
+editor.
+
+- A page imports its bundle, and the bundle imports the browser code. So a check of the page
+  without the DOM's types also checks the browser code, and fails there on `document`. It
+  fails the same way with `import type`.
+- A check that starts from the bundle's file finds all of its browser code by itself, because
+  tsc follows the imports.
+- If a package's `exports` has `null` for the `browser` condition, and the `tsconfig.json` has
+  that condition in `customConditions`, tsc refuses an import of it. That could keep
+  `build-library/` out of browser code.
+- `tsc -p` on a `tsconfig.json` that has no files, and only `references` to others, checks
+  nothing and succeeds. `hardkopy/internal/check-types.ts` runs tsc like that, so a site that splits its
+  settings in this common way would publish its type errors.
+- A sidecar can type a file in `public/`. The site's `package.json` maps `#public/*` to the
+  sidecars for the `types` condition, and to `public/` otherwise. A misspelt name is then an
+  error. Without the `types` condition, tsc doesn't find the sidecar.
+  - The import could give the finished address, with the folder that the site is published in.
+    It would be the same on both sides, so it would suit a React island too.
+  - Markdown has no imports, so it needs another answer.
+- A sidecar can stand in for browser code in the same way, and then the check without the
+  DOM's types passes, and still finds a wrong prop. That sidecar was written by hand. Hardkopy
+  would have to work it out from the site's TypeScript, which it does for no other sidecar.
+
+## Open questions for the design
+
+- How a page refers to its bundle, or to its browser code, without tsc checking the browser code
+  as part of the page.
+- [island-type-checking.md](/hardkopy/doc/island-type-checking.md) has a possible fix for checking
+  an island's name and props.
+- Whether Ctrl+click can lead from an import to the real file in IDEA. Today it opens the
+  sidecar. The branch `doc-for-people` fixed that with a source map in each sidecar, and only
+  tested it with tsserver, which VS Code uses.

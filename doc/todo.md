@@ -18,8 +18,10 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   plan: an error should give the file and line of a mistake. It's built.
 - [Build code and browser code](./ai/temp/shorn/build-and-browser/approach-prompt.md) lists
   problems with islands and addresses. No design has been chosen.
-  - [Principles](./ai/temp/shorn/build-and-browser/principles.md) for the design, what was
-    tried, and what's still open.
+  - [Principles](./ai/temp/shorn/build-and-browser/principles.md) says what the author wants,
+    and how the work goes.
+  - [Solution notes](./ai/temp/shorn/build-and-browser/solution-notes.md) has findings and ideas
+    for the design. Nothing in it is decided.
 
 ## Bugs
 

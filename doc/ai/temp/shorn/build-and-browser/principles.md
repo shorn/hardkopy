@@ -5,6 +5,9 @@ These are principles for designing fixes to the problems in
 author and an LLM on 2026-12-28.
 
 - This isn't a plan, and no design has been chosen.
+- This file is about what the author wants. What was found out about building it is in
+  [solution-notes.md](./solution-notes.md), and it's for the design step. Leave it out of
+  the sketching.
 - The author agreed with the seven principles. They haven't reviewed the rest of this file.
 
 ## The principles
@@ -58,78 +61,6 @@ calls.
     place. It has a narrow case of this already: a reader of an option should be able to answer
     "why did it do that?" from its value alone.
 
-## What limits the design
-
-- Some code runs in both the build and the browser. A React island is rendered by the build
-  and hydrated in the browser, and a bundle's module is loaded by both. So a design that
-  only has "build code" and "browser code" doesn't work.
-- The build can't change an address inside a React island's HTML, because React expects to
-  find the HTML as it was rendered. Whatever a developer writes there has to give the same
-  address on both sides.
-- An island's props can hold addresses. The not-found page of kopi.cloud passes the address
-  of every page to its island. So a fix for props and a fix for addresses meet.
-
-## Separate type checks for build and browser code
-
-A site has one `tsconfig.json` for everything, so `document` is no error in a page, and
-Node's types are there in an island. The author thinks that's plainly wrong, and that it
-only went unnoticed because the sites have so little browser code. Search on the doc site
-would change that.
-
-- The direction so far:
-  - With one `tsconfig.json`, the build could run tsc twice, with settings that it works out
-    from that file: one for the browser code, and one for the rest. The editor can't show
-    those mistakes, because it only knows the one file.
-  - A site that wants them in the editor adds a `tsconfig.json` for its browser code. A
-    bundle that needs something else, such as a web worker, can have its own.
-  - The settings for the build and for the browser both extend a shared one. If the browser's
-    extended the build's, it would first have to take Node's types out again.
-- Separate dependencies for each bundle aren't part of this. npm workspaces do that already.
-  The design only mustn't rule them out. Today `hardkopy/internal/entries.ts` refuses a bundle from
-  outside the site's root, and number 56 in [problem.md](../doc-for-people/problem.md) is
-  about bundles from npm packages.
-
-## What was tried
-
-These were tried with tsc 6.0.3 on a few throwaway files, and not with Hardkopy, Vite or an
-editor.
-
-- A page imports its bundle, and the bundle imports the browser code. So a check of the page
-  without the DOM's types also checks the browser code, and fails there on `document`. It
-  fails the same way with `import type`.
-- A check that starts from the bundle's file finds all of its browser code by itself, because
-  tsc follows the imports.
-- If a package's `exports` has `null` for the `browser` condition, and the `tsconfig.json` has
-  that condition in `customConditions`, tsc refuses an import of it. That could keep
-  `build-library/` out of browser code.
-- `tsc -p` on a `tsconfig.json` that has no files, and only `references` to others, checks
-  nothing and succeeds. `hardkopy/internal/check-types.ts` runs tsc like that, so a site that splits its
-  settings in this common way would publish its type errors.
-- A sidecar can type a file in `public/`. The site's `package.json` maps `#public/*` to the
-  sidecars for the `types` condition, and to `public/` otherwise. A misspelt name is then an
-  error. Without the `types` condition, tsc doesn't find the sidecar.
-  - The import could give the finished address, with the folder that the site is published in.
-    It would be the same on both sides, so it would suit a React island too.
-  - Markdown has no imports, so it needs another answer.
-- A sidecar can stand in for browser code in the same way, and then the check without the
-  DOM's types passes, and still finds a wrong prop. That sidecar was written by hand. Hardkopy
-  would have to work it out from the site's TypeScript, which it does for no other sidecar.
-
-## Still open
-
-- What declaring an island looks like. Most of the other questions depend on it.
-  - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
-    function runs, and
-    [island-type-checking.md](/hardkopy/doc/island-type-checking.md) has a possible fix for
-    the name and the props.
-- How a page refers to its bundle without tsc checking the browser code as part of the page.
-- How a developer writes the address of a file in `public/`. The author has said that they want
-  to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
-  other candidate.
-- Whether Ctrl+click can lead from an import to the real file in IDEA. Today it opens the
-  sidecar. The branch `doc-for-people` fixed that with a source map in each sidecar, and only
-  tested it with tsserver, which VS Code uses.
-
 ## How the work goes
 
 1. Sketch the code of a site, as it might look with the design that the author hopes for. What
@@ -141,8 +72,21 @@ editor.
 - Any step can turn up a real problem that changes an earlier one.
 - A sketch isn't a requirement, and neither is a remark that the author makes about one. Working
   out what's possible too early turns small issues into requirements that nobody meant.
+- While sketching, talk about how the code reads. Put anything about how hard it is to build in
+  [solution-notes.md](./solution-notes.md), unless it makes the whole idea impossible.
 
-## A way to judge a design
+## Open questions for the sketch
+
+- What declaring an island looks like.
+  - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
+    function runs.
+- How a developer writes the address of a file in `public/`. The author has said that they want
+  to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
+  other candidate.
+- Whether something should list the scripts that a page loads. In the first sketch nothing does,
+  and a reader only knows from the islands that the page uses.
+
+## How to judge a sketch
 
 - Write the code that a site's developer would want to write, before working out how to build
   it. Search on the doc site is a good example, because it's wanted, and it needs a lot of

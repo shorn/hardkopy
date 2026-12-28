@@ -1,4 +1,7 @@
-/* What the search box does in the reader's browser. Its HTML is in SearchBox.tsx. */
+/* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
+   code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
+
+   What the search box does in the reader's browser. Its HTML is in SearchBox.tsx. */
 import { runsInBrowser } from 'hardkopy/browser/runs-in-browser';
 
 interface SearchablePage {
