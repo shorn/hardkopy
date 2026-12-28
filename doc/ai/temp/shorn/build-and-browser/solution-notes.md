@@ -106,6 +106,19 @@ These are ideas, and none was tried.
   the name of the island.
 - One idea is to pass `import.meta` where the function is written, as a page and a bundle do.
 
+## Finding a hydration mismatch without a browser
+
+This is an idea, and wasn't tried.
+
+- An island that hydrates names its component twice: in the HTML inside the tags, and in
+  `reactHydrates(…)`. If the two differ, or their props do, React complains in the browser.
+- The build has both. It could render the component of `reactHydrates` with the island's `props`, and
+  compare that with the HTML inside the tags. That's one more render in Node, and it could stop the
+  build with a message that names the island.
+- It wouldn't find a component that renders something else in a browser than in Node, such as the
+  current time. Only loading the page finds that.
+- The check belongs to `reactHydrates`, because `Island` knows nothing about React.
+
 ## Diagrams aren't part of this
 
 - The author wants the site's diagrams to be SVGs that are made on the server side, and published as
@@ -139,5 +152,10 @@ This is the author's idea, put aside so that it doesn't take over this design. N
     Playwright.
   - A site with so much functionality that it really needs those tests has probably outgrown
     Hardkopy, and a proper React single-page app may suit it better.
-- To decide then: whether it uses a real browser, which is a big thing to install, or a simulated
-  one, which can differ from a real one. And whether every site gets it, or only one that asks.
+- It would also find HTML that doesn't match what React renders when it hydrates, because React reports
+  that when it takes over. An island that only starts when it's scrolled into view would have to be
+  started by the check.
+- It has to be quick, because it's part of the build. So the author doubts that it should be a whole
+  Chromium. A simulated browser is smaller, and can differ from a real one.
+- To decide then: whether it's part of Hardkopy at all, or something that a site with a more complicated
+  build adds itself.
