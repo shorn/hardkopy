@@ -1,4 +1,5 @@
 import { Island } from 'hardkopy/build-library/island';
+import kopi from '#public/kopi.svg';
 import type { Metadata } from '#src/metadata.ts';
 import ImportedPicture from './imported-picture.md';
 import type exampleBundle from './bundle.ts';
@@ -29,7 +30,7 @@ const LoadedFiles = () => (
 export const body = () => (
   <>
     <h1>{metadata.title}</h1>
-    <img src="/hardkopy/kopi.svg" alt="A cup of kopi" width="160" height="140" />
+    <img src={kopi} alt="A cup of kopi" width="160" height="140" />
     <Picture />
     <ImportedPicture />
     <img src={pot} alt="A coffee pot with a long spout" />

@@ -190,9 +190,8 @@ Roughly in the order that they happen:
     run, and `start` doesn't say what starts.
   - [bug.md](../build-structure/bug.md) has the author's idea for saying when an island's
     function runs.
-- How a developer writes the address of a file in `public/`. The author has said that they want
-  to write `/kopi.svg`, and have Hardkopy add the folder. An import from `#public/` is the
-  other candidate. `pictures.ts`, in `website/doc/src/page/example/`, has both.
+- How markdown names a file in `public/`. It has no imports. A path to the file in the repo would fit
+  the rule for code, which is below, and is how markdown names an image beside it already.
 - How a reader of the code sees which JavaScript a page loads. In the sketches, one rule answers it:
   whatever puts an island on a page puts the starter there too, with `<PageScript>`. The starter
   downloads each island's file when the island's event happens, and calls the function in it.
@@ -225,6 +224,13 @@ without their comments.
 
 ## What the sketch and the design both have to consider
 
+- Code imports a file from `public/`, as in `import kopi from '#public/kopi.svg'`, and uses the address
+  that the import gives. The author has settled on this.
+  - The source only names things in the source repo. A typed `/kopi.svg` would have to turn into
+    `/hardkopy/kopi.svg` without the code saying so, which is magic. This replaces the author's
+    earlier wish to type `/kopi.svg`, which [bug.md](../build-structure/bug.md) has.
+  - An import works the same on a page, in a list, in props and in browser code. A typed address is
+    only text in most of those, so nothing can check it.
 - A site without islands has no JavaScript at all. If one page of a site has an island, only that page
   gets JavaScript. So the starter isn't something that every page has to have, and Hardkopy never adds
   it by itself.
