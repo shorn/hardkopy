@@ -20,7 +20,8 @@ generate:
      (`'font/Montserrat-400.woff2'` → `out/asset-root/font/…`); an absent store
      is fatal here, a missing individual asset is fatal where its reference
      resolves
-2. generate — write sidecars (`.d.md.ts`, `.d.css.ts`) into `out/sidecar/`,
+2. generate — write sidecars (`.d.md.ts`, `.d.css.ts`) into `out/sidecar/`, and those of
+   the files in `public/` into `out/public-sidecar/`,
    per file, never wildcard, so every content import typechecks
 3. check — tsc + eslint over the whole program
    - `build()` runs tsc itself, before it compiles anything, and stops if tsc finds a
@@ -29,13 +30,17 @@ generate:
      - because: Vite compiles TypeScript without checking it, so a site with a type
        error would be published. A script that a consumer-project writes itself can
        leave the check out, and nothing says so
-     - tsc only checks the files that `tsconfig.json` includes
+     - tsc only checks the files that `tsconfig.json` includes. If it has `references`,
+       tsc checks those projects too, each with its own settings
+       ([Site anatomy](../site-anatomy/site-anatomy.md) says what that's for)
    - dev doesn't run tsc, because the IDE checks continuously
    - eslint, and tsc without a build, are an npm script of the consumer-project's own
-4. compile — load the sitemap, then have Vite compile every declared bundle into
+4. compile — load the sitemap, then have Vite compile what a browser gets into
    `out/compiled/`
-   - synthesize the browser entry of each bundle that declares islands
-   - compile each bundle's import graph: hashed output, shared chunks split
+   - that's the stylesheets that the site and its pages list, and each file that has an
+     island's function or a starter in it. Loading the sitemap loads all of them, so
+     nothing else has to list them
+   - each file's imports go with it: hashed output, shared chunks split
 5. resolve — put everything that the site publishes into a model in memory, each
    thing with its address and its file, before any page is rendered
    - it has the pages with their routes, the redirects, the images that the source
@@ -60,7 +65,8 @@ generate:
    - run the site's own [transforms](../transform/transform.md) on the tree, one after
      another, and then its own checks. A transform can wait for something, such as a
      file, and the page waits with it
-   - resolve the bundles that each page loads to their compiled files
+   - give each page the addresses of its stylesheets, and each island those of its
+     function's script and of the script that starts it
    - resolve page links: an md ref or a routeTo call becomes the target
      page's URL, and a target no page claims is fatal (the failure contract,
      below). The URL is the page's actual route, with the site's prefix in front
@@ -70,7 +76,7 @@ generate:
    - look up every address on every page, in every stylesheet, `public/` ones
      included, and in every feed: it has to lead to something in the model. A link's fragment has to
      be an id on the page that it leads to
-   - run the islands check, and look for an id that a page has twice
+   - check that every island can start, and look for an id that a page has twice
    - every check runs, and one error reports all that they find, along with what the
      site's own checks found. A mistake that's on many pages, such as one in the layout,
      is reported once, with a few of the pages
@@ -82,7 +88,7 @@ generate:
      means deleting `out/site/` and moving the files there. If the disk fails then, or
      another program has one of the files open on Windows, `out/site/` isn't a whole
      site any more. The error says so, and building again puts it right
-   - prints the accounting: route → emitted file → bundle assets, and what a transform
+   - prints the accounting: route → emitted file → how many scripts and stylesheets it can load, and what a transform
      tried to change in an island and couldn't
 
 The build ends at compose. Putting `out/site/` on a host is the site owner's job
@@ -121,7 +127,7 @@ and not a phase of the build:
       rendered that one
   - a feed, `sitemap.xml` or a redirect is answered with the text that the build
     writes
-  - an edit to anything that a bundle imports hot-updates the page or reloads it;
+  - an edit to anything that a browser loads hot-updates the page or reloads it;
     errors render the overlay. A change in `public/` reloads the page too
 - preview — serve `out/site/` locally from the files, with Vite's own preview
   server; the honest look at the artifact, which itself needs nothing dynamic. A
@@ -164,14 +170,20 @@ adds, and a component from an npm package, have no line of the site's to show.
 - broken css `url()` — fatal at `[compose]`, naming the stylesheet and the line in `src/`:
   the bundler alone only warns. A stylesheet in `public/` is checked too. A `%` that
   isn't part of an escape is fatal when the stylesheet is loaded
-- wrong island name — while writing where the emitter uses the canonical
-  pattern (`'X' satisfies keyof typeof bundle.islands`); always at
-  `[compose]`: the islands check fails any container name that no bundle on
-  the page declares, and any island name that two of them declare — both
-  with the declared-name lists in the message (closes v1's convention-only
-  gap)
-- typo'd bundle reference — while writing: the sitemap imports the bundle
-  module; a wrong path or shape is a tsc error
+- island with a misspelt event, or with props that its function doesn't take — while
+  writing: `on`, `props` and the function are typed together, and a plain function in the
+  place of a `browserFunction` is a tsc error too
+- island that can't start — fatal at `[compose]`, naming the island and its line, if the
+  page has no `<PageScript>` for its starter, or if React would find other HTML in it than
+  its component renders with the island's props
+- island's function that throws an error — only in the reader's browser. The console names
+  the island, and the others start
+- mistake in what browser code imports — fatal at `[compile]`, naming the file and the
+  import: a module of node's, a part of Hardkopy that only works in the build, something
+  else than the address from a page's file, or a page that isn't in the sitemap
+- import of a file that isn't in `public/` — while writing, because the file has no
+  sidecar, and fatal at build. Markdown gives the path, and the message has the `.md` file
+- typo'd stylesheet — while writing: a page imports it, and a wrong path is a tsc error
 - broken md page link — while writing: a relative link names the target
   page's source file, or a `.md` file that the page imports. The editor
   resolves both natively (completion, navigation, rename-update). When the page

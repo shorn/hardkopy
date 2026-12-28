@@ -148,7 +148,7 @@ This is an idea, and wasn't tried.
 
 - For the separate type checks: how a page refers to its browser code without tsc checking
   that code as part of the page.
-- [island-type-checking.md](/hardkopy/doc/island-type-checking.md) has a possible fix for checking
+- `hardkopy/doc/island-type-checking.md`, which is gone now, had a possible fix for checking
   an island's name and props.
 - Whether Ctrl+click can lead from an import to the real file in IDEA. Today it opens the
   sidecar. The branch `doc-for-people` fixed that with a source map in each sidecar, and only

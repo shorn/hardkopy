@@ -9,15 +9,15 @@ kopi.cloud, the site Hardkopy was written for.
 
 ```
 my-project/
-  package.json        bootstrap: Hardkopy as a dependency, imports map (#src/*),
+  package.json        bootstrap: Hardkopy as a dependency, imports map (#src/*, #public/*),
                       scripts = the verbs
   .npmrc              bootstrap: lets npm install Hardkopy from git
   tsconfig.json       bootstrap: rootDirs [src, out/sidecar]; allowArbitraryExtensions
   vite.config.ts      bootstrap: markdownPlugin({ vocabulary }); framework plugins, path-scoped
   eslint.config.js    bootstrap: import rules (parent bans, no tooling in src/)
   script/             the verb scripts: prepare.ts  build.ts  dev.ts  preview.ts
-  public/             served verbatim at its own names; the compiler never touches it
-  out/                machine-owned: asset-root/  sidecar/  compiled/  site/  test-results/
+  public/             published as it is, at its own names
+  out/                machine-owned: asset-root/  sidecar/  public-sidecar/  compiled/  site/  test-results/
   src/                the program
 ```
 
@@ -105,22 +105,21 @@ src/
   site.ts             the facts: title, per-deploy records, locale, routeOf —
                       plain TS, loadable by bare node
   sitemap.tsx         THE declaration: default-exports Sitemap — pages,
-                      layout, site bundle, feeds, transforms; sections spread in as
+                      layout, stylesheets, feeds, transforms; sections spread in as
                       tables
   nav.ts              the chrome's link tables, derived from page identities
   section.ts          the section-entry shape the help/blog tables share
   md-vocabulary.tsx   markdown({ link, inlineCode, codeBlock, image }) → { md, compileMd }
-  bundle.ts           the site bundle: bundle(import.meta, { Menu: activateMenu });
-                      imports global.css so chrome styles ship with it
-  global.css          chrome styles; @font-face url() into ../out/asset-root/
+  global.css          chrome styles, which sitemap.tsx lists; @font-face url() into ../out/asset-root/
   component/          Layout.tsx (the layout, and its variants), the app bars and
                       footers, ArticleHeader, prose, CodeBlock
-  island/             chrome island halves: Menu.tsx (markup), activate-menu.ts
+  search/             a part of the chrome with an island: SearchBox.tsx (what the page
+                      has), set-up-search.ts (what the browser does with it)
   page/               the pages, in whatever files and folders suit the site
 ```
 
 - reading order for a stranger: `sitemap.tsx` (what exists), `site.ts` (the
-  facts), `bundle.ts` (what every page ships), then any page
+  facts), then any page
 - the layout is a component of the consumer-project like any other; Hardkopy hands it
   `(body, metadata, assets)` and never dictates markup
 - a page declared inline in `sitemap.tsx` (the home page, here and in the
@@ -154,7 +153,7 @@ import { guidePages } from './guide/pages.tsx';
 export default {
   pages: [home, about, ...guidePages],
   layout,
-  bundle: siteBundle,
+  stylesheets: [globalCss],
 } satisfies Sitemap<PageMetadata>;
 
 // guide/pages.tsx — owns its rows, spreads its sub-section
@@ -163,18 +162,13 @@ import setup, { src as setupSrc } from './setup/index.tsx';
 export const guidePages: Page<PageMetadata>[] = [
   { route: '/guide', src: guideSrc, metadata, body: GuideIndex },
   { route: '/guide/setup', src: setupSrc, metadata, body: setup },
-  { route: '/guide/deploy', src: deploySrc, metadata, body: deploy, bundle: deployBundle },
+  { route: '/guide/deploy', src: deploySrc, metadata, body: deploy, stylesheets: [deployCss] },
   ...advancedPages,
 ];
 ```
 
-- bundles are depth-independent: the site bundle plus at most one per page;
-  section sharing is code, never hierarchy
-  - several rows may reference one bundle module, and their pages load the same files
-  - a page's bundle may spread a shared islands table into its own
-    (`...guideIslands`, imported via `#src/...` — the `..`-ban keeps the
-    dependency in the import line)
-  - either way the bundler splits shared modules into a common chunk
+- pages share stylesheets and islands by importing them, and never by where they are. A
+  file that two scripts import becomes a file of its own, so a browser loads it once
 - every page carries its identity — `export const src = import.meta;` in
   the page module, the same line everywhere — and its row in the sitemap has
   its route. So a file can move or be renamed, and the page's address stays
@@ -232,57 +226,162 @@ src/page/blog/2026/tea-notes/
 - publish: write the two files, add one entry in the section's table (a
   marketing page gets its row in `sitemap.tsx` directly); the section
   index, the sitemap row and the feed follow from the entry
-- no bundle on the row → the page ships the site bundle only; if no bundle
-  anywhere declares islands, no JavaScript ships at all (a bundle with an
-  empty islands table still ships its css)
+- the page has only the site's stylesheets, unless its row lists more, and no JavaScript,
+  unless there's an island on it or in the layout
 - an article has a folder of its own here because it has several files. Hardkopy
   doesn't ask for that: small pages can share a folder, as `what.tsx` and `why.tsx`
   do in [src/page/intro/](https://github.com/shorn/hardkopy/tree/main/website/doc/src/page/intro)
   of this site
 
-## An island-bearing article
-
-No page on kopi.cloud ships an island today (the chrome menu is the only live
-island); the shape, proven by the suite's island fixtures, is:
+## An article with an island
 
 ```
 src/page/blog/2026/version-explorer/
-  index.tsx                    body: md imports, md`` inline, <VersionExplorerIsland/>
-  intro.md …                   prose, untouched by any of this
-  island/                      everything that exists because this article is interactive
-    bundle.ts                  default: bundle(import.meta, { VersionExplorer:
-                               reactActivate(VersionExplorer) }); imports the css
-    VersionExplorer.tsx        the component (plain React; prerendered and shipped)
-    VersionExplorerIsland.tsx  build-time emitter; the canonical name pin:
-                               import type explorerBundle from './bundle.ts';
-                               reactIsland('VersionExplorer' satisfies keyof
-                               typeof explorerBundle.islands, VersionExplorer)
-                               (type-only import — erased, no runtime cycle)
-    version-explorer.css       island styles; ship via the bundle's import
+  index.tsx                      the page: the .md imports, and the <Island>
+  intro.md …                     prose, untouched by any of this
+  VersionExplorer.tsx            the component. The build renders it, and the browser
+                                 takes it over
+  hydrate-version-explorer.ts    browserFunction(import.meta, hydrateWithReact(VersionExplorer))
+  version-explorer.css           its styles. The page lists them
 ```
 
-- the `island/` dir keeps machinery out of the prose posture's way; its
-  test: would this file exist if the article were not interactive?
-- the page row gains `bundle: explorerBundle` (a typed import of `island/bundle.ts`)
-- what ships where: this page loads the site bundle plus its own; every other
-  page is unchanged
+```tsx
+import versionExplorerCss from './version-explorer.css';
+
+export const stylesheets = [versionExplorerCss];
+
+export const body = () => (
+  <>
+    <Intro />
+    <Island
+      startedBy={islandStarter}
+      on="visible"
+      runInBrowser={hydrateVersionExplorer}
+      props={{ latest: '26' }}
+    >
+      <VersionExplorer latest="26" />
+    </Island>
+    <PageScript src={islandStarter} />
+  </>
+);
+```
+
+- The component has a file of its own, because the page's own file never goes to the
+  browser ([Rules](../rules/rules.md)).
+- Only this page's readers download the component and React. Every other page is unchanged.
+- An island needs no framework. A function that uses the element that it's given is enough:
+
+  ```ts
+  export const showOneAtATime = browserFunction(import.meta, (island) => {
+    const pictures = [...island.querySelectorAll('img')];
+    // …
+  });
+  ```
+
+  This site has both, in
+  [src/page/example/](https://github.com/shorn/hardkopy/tree/main/website/doc/src/page/example).
+
+## A file in public/
+
+A file in `public/` is published as it is, under its own name. Code imports it, and gets
+its address:
+
+```tsx
+import kopi from '#public/kopi.svg';
+
+<img src={kopi} alt="A cup of kopi" />
+```
+
+- The address is the same on a page, in an island's props and in browser code, and it has
+  the site's prefix. A file of any kind works, such as a `.json` that a script downloads.
+- The site's `package.json` says what `#public/` is. `types` is for the editor and tsc,
+  which need the generated types, and `default` is the file itself:
+
+  ```json
+  "imports": {
+    "#src/*": "./src/*",
+    "#public/*": {
+      "types": "./out/public-sidecar/*.d.ts",
+      "default": "./public/*"
+    }
+  }
+  ```
+
+- Markdown names the file by its path from the `.md` file, for an image and for a link:
+  `![A cup of kopi](../../../public/kopi.svg)`. The build puts the address in. GitHub and an
+  editor's preview can follow the same path.
+- An address that's typed on a page, such as `/kopi.svg`, works too, and the build checks
+  it.
+
+## Separate type checks for build and browser code
+
+With one `tsconfig.json`, nothing stops a page from using `document`, or browser code from
+using `process`. A site can have each kind of code checked with only the types that it
+should use. That's optional, and worth it for a site with functions that both the build and
+the browser call: one that uses `process` passes the build, and breaks in a reader's browser.
+
+- Build code gets node's types, and not the browser's.
+- Browser code gets the browser's types, and not node's. A React component that hydrates
+  belongs here, although the build renders it too, because its click handlers can use
+  `document`.
+- Functions that both call get neither. TypeScript then also has no types for `console`,
+  `URL` and `setTimeout`, which both do have, so the site declares those that it wants.
+
+Each kind has a file of settings, which says what belongs to it. `tsconfig.json` is the one
+for build code, and refers to the others:
+
+```jsonc
+// tsconfig.json
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["node"], "outDir": "out/type/build" },
+  "include": ["src", "script", "vite.config.ts", "out/sidecar"],
+  "exclude": ["src/**/*.browser.ts", "src/**/*.browser.tsx", "src/shared"],
+  "references": [{ "path": "./tsconfig.browser.json" }, { "path": "./tsconfig.shared.json" }]
+}
+
+// tsconfig.browser.json
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": [],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "outDir": "out/type/browser"
+  },
+  "include": ["src/**/*.browser.ts", "src/**/*.browser.tsx", "out/sidecar/**/*.css.ts"],
+  "references": [{ "path": "./tsconfig.shared.json" }]
+}
+
+// tsconfig.shared.json
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": [], "outDir": "out/type/shared" },
+  "include": ["src/shared"]
+}
+```
+
+- `tsconfig.base.json` has the settings that a site with one `tsconfig.json` has, but
+  `"lib": ["ES2024"]`, and these in the place of `noEmit`:
+  `"composite": true, "emitDeclarationOnly": true, "rootDir": "."`.
+- The endings and folders here are only an example. Hardkopy doesn't look at them.
+- `build()` checks all of them, because `tsconfig.json` has `references`. In an npm script,
+  `tsc --noEmit` doesn't, and `tsc -b` does.
+- Browser code can't import a page on such a site, because the page already imports the
+  browser code. The page calls `routeTo` and passes the address as a prop.
+- This only changes what's checked. The site is built in the same way.
 
 ## A framework Hardkopy has never seen
 
-The general case needs no ceremony: an activation that imports a library
-ships it in its bundle automatically. A new UI framework is the extreme case;
-even so, adding a Solid island touches no Hardkopy code:
+An island's function can import any library, and only that island's readers download it. A
+UI framework is the extreme case, and even that touches no Hardkopy code. For Solid:
 
-- `island/Counter.tsx` — the Solid component
-- `island/solid-activate.ts` — the consumer-project's own adapter, a few lines
-  wrapping Solid's hydrate into an `Activate` (the Preact adapter in the frameworks
-  test fixture is the live proof of this shape)
-- `island/CounterIsland.tsx` — emitter via `<Island name html={…}/>` using
-  Solid's own render-to-string
-- `island/bundle.ts` — `bundle(import.meta, { Counter: solidActivate(Counter) })`
-  plus the css import
+- `Counter.tsx` — the Solid component
+- `hydrate-counter.ts` — a `browserFunction` that calls Solid's own `hydrate` with the
+  island's element
+- the page — `<Island … html={…} />`, with the HTML from Solid's own render-to-string. The
+  frameworks test fixture does the same for Preact
 - vite.config.ts — the bootstrap edit: scope the Solid plugin to this
-  article's island dir and exclude the dir from the React plugin. Framework
+  article's dir and exclude the dir from the React plugin. Framework
   compilers are bundler wiring; this is the one step that lives in the
   bootstrap, and the config file is where that scoping lives
   - the React exclusion buys one thing: without it, Fast Refresh claims those

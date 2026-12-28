@@ -1,7 +1,7 @@
 # Model
 
 The conceptual model: the regions, the terminology, the declarations, and
-bundles. Serves the goals in [Goal](../goal/goal.md).
+islands. Serves the goals in [Goal](../goal/goal.md).
 
 ## The frame
 
@@ -14,7 +14,7 @@ premises the model builds on:
   declarations
 - each mechanism is the smallest shim that makes an existing tool cover a
   website concern, extending the typed-program feel to content that isn't
-  TypeScript (sidecars, typed bundle imports)
+  TypeScript (sidecars, an import that gives a file's address)
 - a shim names the substrate feature it rides (TS rootDirs, Vite's module
   loading, node type-stripping) so it can move — or die — when the
   substrate evolves; soft spots are accepted where closing them would
@@ -23,7 +23,7 @@ premises the model builds on:
   - no user-surface name says client or server — the artifact needs no
     server; internals honestly name the local server that dev
     runs
-  - the unmarked noun names the shipped thing (an island, a page, a bundle);
+  - the unmarked noun names the shipped thing (an island, a page, a stylesheet);
     build-time helpers carry the qualifier when both sides exist
 - one name per concept; a concept that needs two names is two concepts
   - a name may be a hyphenated compound (build-library); clarity decides
@@ -37,7 +37,7 @@ premises the model builds on:
 
 ## Regions and membership tests
 
-The interface is four regions plus a fence; the tree shows them:
+The interface is a few regions plus a fence:
 
 - `hardkopy/declaration/` — types a consumer-project writes values of, and the
   functions that make such values. Test: does one of its declaration files write a
@@ -49,37 +49,17 @@ The interface is four regions plus a fence; the tree shows them:
   scripts or its vite.config call it to run or configure the lifecycle?
   Options types live beside their verb
 - `hardkopy/browser/` — the page runtime. Test: does the code execute in a
-  visitor's browser? The build emits references to `activate` for every
-  bundle declaring islands; a consumer-project imports this region only inside
-  bundles
+  visitor's browser, and nowhere else? A page also imports from here, to say what the
+  browser does
+- `hardkopy/anywhere/` — what gives the same answer in the build and in the browser.
+  Test: does code that runs in both, such as a React component that hydrates, call it?
 - `hardkopy/internal/` — everything else. A consumer-project cannot import
-  it, because Hardkopy's `/package.json` exports only the other four; internal
+  it, because Hardkopy's `/package.json` exports only the others; internal
   files are named for the phase or mechanism they implement and are judged by
   an implementer's standard
 
-```
-hardkopy/
-  readme.md  doc/
-  declaration/   sitemap.ts (Sitemap, Page, Layout, BundleAssets, Redirect, NotFoundPage, AnyPage,
-                 Transform, Check)
-                 transform.tsx (Link, eachLink(), eachElement(), within(), rehypePlugin(),
-                 openInNewTab())
-                 routes-from-files.ts (PageFile, withRoutesFromFiles())
-                 feed.ts (Feed, FeedEntry)
-                 bundle.ts (Bundle, bundle())
-  build-library/ markdown.ts (MdVocabulary, markdown())
-                 island.tsx (Island, reactIsland)
-                 route.ts (routeTo)
-  tooling/       build.ts (build, BuildOptions)
-                 dev.ts  preview.ts  prepare.ts  markdown-plugin.ts
-  browser/       activate.ts (Activate, Islands, activate)
-                 react.ts (reactActivate)
-  internal/      model, site, routes, document, clash, address, look-up, source-link,
-                 nearest, host, entries, compile-bundles, prerender, render-slot,
-                 page-tree, transform, write-site, account, check, check-address, check-feed,
-                 check-stylesheet, check-id, check-island, md-ast, md-transform,
-                 image-modules, content-type, sidecar, stage, dev-server
-```
+What each file is for is in
+[hardkopy/readme.md](https://github.com/shorn/hardkopy/blob/main/hardkopy/readme.md).
 
 ## Terminology
 
@@ -97,11 +77,11 @@ Each entry closes with the v1 names it replaces:
   bootstrap names (v1: manifest / registry / config / contract /
   declarations)
 - **sitemap** (`Sitemap`) — the root declaration: every page, the layout,
-  the site bundle; default export of `src/sitemap.tsx` (v1: route-manifest +
+  the stylesheets of every page; default export of `src/sitemap.tsx` (v1: route-manifest +
   RenderDeclarations + render.ts)
 - **page** (`Page<Metadata>`) — one route: identity (`src`, the module's own
   `import.meta`, which says what file the page is) + route + metadata + body +
-  optional bundle (v1: PageEntry / ArticleEntry)
+  optional stylesheets (v1: PageEntry / ArticleEntry)
 - **prefix** — the folder of its domain that a site is published in, such as
   `/hardkopy` for `https://shorn.github.io/hardkopy`. A page's URL is the prefix
   and then the page's route. A site at the root of its domain has no prefix
@@ -110,23 +90,20 @@ Each entry closes with the v1 names it replaces:
   opaque to Hardkopy, handed to the layout untouched; drives head, nav, article
   furniture (v1: meta)
 - **layout** (`Layout<Metadata>`) — the consumer-project's function that writes the
-  HTML around every page's body; receives metadata and bundle assets
+  HTML around every page's body; receives metadata and the addresses of the page's stylesheets
   (v1: wrapPage / WrapPage)
-- **level** — a scope that may declare one bundle; exactly two exist: the
-  site, a page (v1 jargon, now defined)
-- **bundle** (`Bundle`) — the scripts and styles that a page loads, or every page
-  if it's the site's: a module and its import graph, declared with `bundle()`
-  (v1: client package / client-manifest.ts + browser.ts / clientEntry)
-- **island** — an interactive fragment: a prerendered container in the
-  page's HTML plus the activation called on it in the browser; the only
-  way a page runs JavaScript (v1: kept)
-- **islands** (`Islands`) — a bundle's island table: name → Activate map;
-  may be empty (a css-only bundle) (v1: islandManifest / IslandRegistry)
-- **activate** (`Activate`) — an island's browser behavior:
-  `(el, props) => void`; `activate()` finds each container and calls its
-  activation; noun form: activation (v1: IslandActivate / activateIslands)
-- **`Island`, `reactIsland`** — the build-time island helpers: container
-  emitter; React markup helper (hydratable) (v1: Island / makeReactIsland)
+- **island** (`Island`) — a part of a page that a reader's browser does something with:
+  ordinary HTML, a function that the browser calls with it, and the event that it waits
+  for. It's the only way a page runs JavaScript (v1: kept)
+- **browser function** (`browserFunction()`) — a function that only runs in a browser.
+  `import.meta` says which file it's in, so that Hardkopy can publish that file
+  (v1: IslandActivate)
+- **starter** (`islandStarter`) — the script that starts a page's islands. It waits for
+  each island's event, downloads the file of its function, and calls that. A page gets
+  it from a `<PageScript>`. A site can make one with events of its own, with
+  `createIslandStarter()` (v1: activateIslands)
+- **hydrate** — to have a framework take over HTML that the build made with it. The HTML
+  stays, and starts to respond
 - **md-vocabulary** (`MdVocabulary`) — the md construct map: which of the
   consumer-project's components render link, inline code, code block; its
   md-vocabulary.tsx calls `markdown()` to make its `md` and `compileMd`
@@ -151,24 +128,24 @@ Each entry closes with the v1 names it replaces:
 - "render" leaves the user surface entirely; the phase is prerender
 - "asset" means a file the site uses, named by origin: store assets are
   mirrored from the external store into `out/asset-root/`; committed assets
-  ride bundle graphs or sit in `public/`; generated assets (produced by the
+  are imported by a page or a stylesheet, or sit in `public/`; generated assets (produced by the
   build from committed sources) are future — the growth path in
-  [Goal](../goal/goal.md). `BundleAssets` names the scripts and
-  stylesheets of the bundles that a page loads
+  [Goal](../goal/goal.md). `PageAssets` has the addresses
+  of the stylesheets that a page loads
 - singular vs plural, deliberately distinct: `asset-root/` (singular) is the
   source-side tree references resolve against; `assets/` (plural, inside
   `out/site/` and `out/compiled/`) is Vite's published-output dir — an
   ecosystem convention, kept rather than fought
-- `src/site.ts` holds the site's facts; `out/site/` is the artifact; the site
-  bundle is the one every page loads
+- `src/site.ts` holds the site's facts; `out/site/` is the artifact
 - "chrome" is what the layout draws around a page: nav, header, footer
-- suffixes: `*Island` = build-time emitter; `activate-*` / `*Activate` =
-  browser behavior
+- a browser function's name says what it does to the island: `setUpSearch`,
+  `hydrateCounter`. The page reads as a sentence then: run `setUpSearch` in the browser
 - "module" always means an ES module: one source file with import/export
   semantics and its own identity (`import.meta.url`) — a file, never a
   dependency, a package, or a loose architectural unit
 - "import graph": a module plus everything it transitively imports — code
-  and stylesheets alike; a bundle ships its import graph and nothing else
+  and stylesheets alike; the script of an island is the import graph of its function's
+  file, and nothing else
 
 ## The declarations
 
@@ -177,57 +154,73 @@ Each entry closes with the v1 names it replaces:
   - `pages: readonly Page<Metadata>[]` — every route, home included; the site
     IS this list; nav and index derive from it in the consumer-project's code
   - `layout: Layout<Metadata>` —
-    `(body, metadata, assets: BundleAssets) => ReactNode`; the consumer-project
-    owns the whole document, Hardkopy passes resolved bundle assets in
-  - `bundle?: Bundle` — the site bundle every page loads; absent = the chrome
-    ships nothing
+    `(body, metadata, assets: PageAssets) => ReactNode`; the consumer-project
+    owns the whole document, Hardkopy passes the addresses of its stylesheets in
+  - `stylesheets?` — the ones that every page has, as imports of the `.css` files
   - `redirects?` — retired URLs, target-checked; `notFound?` — the unknown-route page, emitted as 404.html
   - `siteUrls?` — every address that the site is published at; `externalUrls?` —
     the addresses that it uses and this project doesn't build
   - `transforms?` and `checks?` — functions that run on every page, in the order that
     they're listed; absent = none
 - `Page<Metadata>` — `src: ImportMeta`, `route`, `metadata`, `body: FC`,
-  `bundle?: Bundle`
+  `stylesheets?`, which come after the site's
 - declarations are data: object literals, and what functions in `declaration/` such as
-  `bundle()` and `withRoutesFromFiles()` return. Functions that a page calls while
+  `withRoutesFromFiles()` return. Functions that a page calls while
   it renders are in `build-library/`, and logic lives in components and tooling
 - `src/site.ts` (constants) imports only what node itself
   can load, because node runs the build and dev scripts directly and they
   import it ([Rules](../rules/rules.md)). Its values are typed structurally
   where the scripts pass them to verbs.
 
-## Bundles
+## Islands
 
-- a bundle is one module: it declares the islands of its level and imports the
-  stylesheets; its import graph is exactly what ships
-  - `export default bundle(import.meta, { Menu: activateMenu })` — the
-    constructor records the module's own identity (`import.meta.url`, the
-    platform's primitive) so the build can locate the file; no path strings
-  - an empty islands table is legal: a css-only bundle ships its
-    stylesheets, and no browser entry is emitted for it
-- the sitemap references bundles by importing them: `bundle: gradleBundle` is a
-  typed static import — a typo is a red squiggle, go-to-definition lands on
-  the bundle module
-- for each bundle with islands, the build synthesizes its browser entry (two
-  lines: import the bundle, `activate(bundle.islands)`) — the crt0 pattern:
-  startup is Hardkopy's, a consequence of the declaration, not a file in the
-  consumer-project
-- a page loads at most two bundles — the site's and its own, each optional;
-  the cap is on declarations, not code: any module may be imported by any
-  bundle, and the bundler splits shared modules into common chunks
-- bundle reuse is code, never hierarchy: several rows may reference one
-  bundle module, and a bundle may spread a shared islands table into its
-  own — every composition visible in an import line
-- an activation's imports ship in its bundle and nowhere else: a chart or
-  date library used by one page ships to that page only; a UI framework is
-  the extreme case of the same rule
-- a framework is an activation adapter, not a contract: Hardkopy ships only
-  `reactActivate` (React is already its dependency); others are the
-  consumer-project's own adapters plus bundler plugin scoping in the bootstrap
-  ([Site anatomy](../site-anatomy/site-anatomy.md))
-- bundle modules load in node when the sitemap loads (their graphs must stay
-  inert at import time: define, never run) and are compiled for the browser;
-  one bundle per module
+```tsx
+<Island startedBy={islandStarter} on="visible" runInBrowser={hydrateCounter} props={{ start: 5 }}>
+  <Counter start={5} />
+</Island>
+<PageScript src={islandStarter} />
+```
+
+```ts
+export const hydrateCounter = browserFunction(import.meta, hydrateWithReact(Counter));
+```
+
+- The page says all of it in one place: which function runs, when, and with what. Its
+  imports lead to the code, and tsc checks the event and the props.
+- What's inside the island is on the page for everybody, also without JavaScript.
+- `on` is an event of the starter's: `pageScriptStart` is when the page's script runs, and
+  `visible` is when the island comes on the screen. The function's file is only
+  downloaded then.
+- `props` go to the browser as JSON, so a `Date` or a function in them doesn't arrive.
+- `browserFunction` takes any function that gets the island's element and its props. The
+  helpers for React in `browser/react.ts` make such functions:
+  - `replaceWithReact` throws the HTML in the island away, and renders the component there.
+  - `hydrateWithReact` has React take over the HTML that's there. It also tells the build
+    which component that is. The build then writes the HTML as React expects it, and stops
+    if the component would render something else.
+- For any other framework, the site renders the HTML itself, passes it as
+  `<Island … html={…}>`, and has its function hydrate that. Nothing checks that the two
+  match ([Site anatomy](../site-anatomy/site-anatomy.md) has an example).
+- Browser code can import a stylesheet of its own. It arrives with the script, before the
+  function runs, so it's for what only the script puts on the page. A stylesheet for the
+  island's HTML has to be listed by the page, or the page shows without it at first.
+- Browser code can import a page and call `routeTo`, and gets the page's address. Nothing
+  else of the page is sent.
+
+A site that wants an island to wait for something else makes a starter of its own:
+
+```ts
+import { createIslandStarter, islandEvents } from 'hardkopy/browser/create-island-starter';
+
+export const siteStarter = createIslandStarter(import.meta, {
+  ...islandEvents,
+  /** The reader clicked in the island. */
+  clicked: (island, start) => island.addEventListener('click', start, { once: true }),
+});
+```
+
+- `startedBy={siteStarter}` then allows `on="clicked"`, and the page has a
+  `<PageScript src={siteStarter} />`.
 
 ## Bootstrap
 
@@ -249,7 +242,3 @@ Each entry closes with the v1 names it replaces:
 
 - there are no separate API docs: every interface file is a landing site
   whose types and doc comments state field meanings, defaults, cardinality
-- `browser/activate.ts` opens with its contract sentence: the build emits
-  references to this module for every bundle that declares islands; a
-  consumer-project imports it only inside bundles and never calls `activate`
-  itself

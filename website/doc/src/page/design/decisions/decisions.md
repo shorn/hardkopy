@@ -23,30 +23,40 @@ of what survived. The lens names below refer to those five.
 
 Settled by convergence, because every candidate reached them independently:
 interface regions plus an internal/ fence; dissolving makeRender; a layout
-function; a phase that compiles what ships and one that prerenders; a level's
-shipped set as one module; the cached-asset list as a declaration; a
+function; a phase that compiles what ships and one that prerenders; the
+cached-asset list as a declaration; a
 highlighting policy type.
 
 ## The contested calls
 
-- bundle references — the decisive question. Three candidates bet on a literal
-  `() => import('./bundle.ts')` thunk with the specifier statically extracted;
-  every reviewer flagged it unproven and load-bearing (a transformed closure
-  yields no module id without source parsing; evaluating it yields a
-  namespace, not a path). Rejected as the typed-holes lesson repeated: a
-  mechanism grounded in no principle. Also rejected: `import.meta.resolve`
-  (tooling-checked, invisible to types), bare paths (v1's admitted
-  violation), module-graph reverse lookup (reflection magic). Chosen:
-  `bundle(import.meta, …)` — a typed static import carries the reference
-  (red squiggle, go-to-definition), and the platform's own module-identity
-  object carries the file location. Explicit, checkable, no parsing
-- the scripts and styles that a page loads — "bundle", which app-devs already call
-  it, over "shipment" (coined, longer), "package" (collides with npm beside
-  package.json) and "pack", which it was until the end of 2026: every doc had to say
-  what one is, and it still confused the author. "Bundle" was rejected before, because
-  the phase that makes the files and the folder that they go in had that name. Those
-  are only seen by whoever works on Hardkopy, so they're the ones that changed, to
-  `compile` and `out/compiled/`
+- how a page says what runs in the browser — it imports the function, and
+  `browserFunction(import.meta, …)` says which file that's in. The import is a typed
+  reference, and `import.meta` is the platform's own way for a module to say what it is.
+  Rejected:
+  - a literal `() => import('./counter.ts')` whose text the build reads. Evaluating it
+    gives a module and not a path, so the build would have to parse the page's source
+  - `import.meta.resolve` and bare paths, which types can't check
+  - a module for each page that lists its islands by name, a "bundle". That's how it was
+    until the end of 2026. The name was typed in the page and in the bundle, nothing
+    checked the island's data, and nobody could tell from the page what ran, or when
+- when an island starts is on the island, as `on`, and `startedBy` names the script that
+  makes it happen. It's a second thing to write, but without it nothing could say which
+  events there are, and a site couldn't add its own
+- Hardkopy never puts a script on a page by itself, although it could work out which pages
+  need the starter. A build that adds JavaScript that nobody wrote is a surprise. It
+  refuses the page, and the message has the line to add
+- `routeTo` is one function for the build and the browser. Hardkopy puts the page's address
+  on the `src` that the page exports, and `routeTo` returns that. Rejected: another version
+  for the browser under the same name, because nothing in the code would say which one
+  runs; and a function for each place, because a component that runs in both needs one that
+  works in both, and that one then works everywhere
+- a file in `public/` is named by its relative path in markdown. Rejected: an alias, such as
+  `/public/kopi.svg`. Only Hardkopy would understand it, and GitHub reads a path like that
+  from the top of the repo
+- what an import means is up to the site. Hardkopy only decides it for its own files, which
+  get the site's React (`internal/own-react.ts`). Rejected: Vite's `dedupe` for React. It
+  was there for a site that links to a local Hardkopy folder, and it gave every package
+  of every site the same React, so an island couldn't use another version
 - the function that writes the HTML around every page — "layout", as most tools call
   it, over "shell", which it was until the end of 2026. That doesn't say what it
   does, and it's also the word for a command line
@@ -57,28 +67,19 @@ highlighting policy type.
 - region names — declaration/ (not model/: abstract; not manifest/: freed
   word), build-library/, tooling/ (not command/: the markdown plugin is not
   a verb; not build/: four-way axis collision killed it in two attacks),
-  browser/ (not runtime/: bundles legitimately import the React adapter, so
-  "never operated" would lie; the environmental test doesn't)
+  browser/ (not runtime/: pages import from it too), anywhere/ (not shared/ or common/:
+  they don't say what the two sides are)
 - build-library/ over library/ — the compound-word rule adopted: bare
   "library" means any dependency in the ecosystem, and the design wants
-  that sense free for what bundles carry; the ecosystem keeps the bare word,
+  that sense free for what a site's pages import; the ecosystem keeps the bare word,
   Hardkopy takes the compound. Bare build/ stays dead (the verb collision
   above); the compound reads as neither the verb nor an output dir.
   md-vocabulary.tsx was the precedent
-- four interface regions, not three — the frame said three; the fourth
+- build-library/ is a region of its own — the first plan had three regions; this one
   (build-library/, called from program code during prerender) existed in v1 as
   real exports, and every carve that hid it produced membership-test
-  contradictions. The cold readers guessed all four correctly from names
+  contradictions. The cold readers guessed them all correctly from names
   alone; the lens earns it
-- two levels, not recursion — v1's model described route-manifests
-  recursing to arbitrary depth, live only ever at two; v2 pins levels at
-  exactly two (site, page) per build-nothing-ahead-of-need; sections
-  compose as ordinary imported page tables, and the sub-site future in
-  [Vision](../vision/vision.md) reopens this when it arrives
-- islands stays plural, against this repo's preference for singular names
-  ([the code review rules](https://github.com/shorn/hardkopy/blob/main/doc/ai/skill/code-review/skill.md)) —
-  the members of a bundle's table are named, but every access denotes the whole set
-  (activate takes it, keyof sweeps it; no path access exists)
 - stage over fetch — "fetch" shadows the web global and implies network for
   a local store copy (two attacks); "stage" is v1's own word, kept with its
   object stated everywhere. The target was `src/asset/cached/` fed by a
@@ -91,7 +92,7 @@ highlighting policy type.
   (materialised binaries in the source tree; scattered per-article dirs)
 - image refs ride one plugin, not vite's asset handling — resolution and
   emission span two vite instances (the host that prerenders, and the build that
-  compiles bundles), so one enforce-pre plugin claims image ids in both and a
+  compiles scripts and stylesheets), so one enforce-pre plugin claims image ids in both and a
   per-run collection carries source → URL into the model of the site. Rejected: `?url`
   import queries (a per-file sidecar cannot match a query-suffixed specifier);
   `{ from, to }` staging destinations and materialised copies inside `src/` (a
@@ -174,12 +175,12 @@ highlighting policy type.
   because pages can share one; the page with the same name, because that's a
   convention nobody asked for; a list that the site writes, because the import
   already says it; and counting the imports of the page's components as well,
-  because a component is often on many pages. Looking in the graph was rejected for
-  bundles (bundle references, above), where an import carries the reference. A link in
+  because a component is often on many pages. An island's function doesn't need the graph,
+  because an import carries the reference. A link in
   markdown has no import to do that
 - `Page.src` takes `import.meta`, not a path string and not
-  `import.meta.url` — the bundle-references precedent (the platform's own
-  module-identity object, this file, above): the same token is correct in
+  `import.meta.url` — it's the platform's own
+  module-identity object: the same token is correct in
   every page module, and a string-typed field would invite the unchecked
   literal the rule exists to forbid
 - render-time route resolution rides a slot of its own, node's AsyncLocalStorage, and

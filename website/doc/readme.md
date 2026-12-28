@@ -19,11 +19,11 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
 - It installs Hardkopy from GitHub, as any other consumer-project does, and not from
   the source in this repo. So the Hardkopy it uses is always an older commit than its
   own.
-- The site has two halves, and the menu lists them as two groups.
+- The site has two halves.
   - The landing page, [src/page/intro/](./src/page/intro/) and
     [src/page/example/](./src/page/example/) are written for people. The example
-    page uses the features that the other pages don't, such as a script, so a change
-    to Hardkopy can be tried on a real page that has them.
+    pages use the features that the other pages don't, such as an island with React, so a
+    change to Hardkopy can be tried on a real page that has them.
   - [src/page/design/](./src/page/design/) holds the design docs, which are the ones
     that the note at the top is about.
 - To add a page, put a `.tsx` file and a `.md` file for it under `src/page/`, and add

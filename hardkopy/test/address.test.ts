@@ -157,13 +157,13 @@ test('a file that is imported and not published is refused, saying what to do', 
   const refusal = await refusalOf(buildSite(root));
   const inPublic = (file: string, address: string): string =>
     `is where src/${file} is in the project, and it isn't published there — ` +
-    `put it in public/, where public/${file} is ${address}. An import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url`;
+    `put it in public/ as ${file}, and import it from there. From anywhere else, an import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url`;
   expect(problemsIn(refusal).slice(1).map((line) => line.trim())).toEqual([
     `/: /src/photo.webp in the src of <img> ${inPublic('photo.webp', '/photo.webp')}`,
     `/: /src/dot.png in the src of <img> ${inPublic('dot.png', '/dot.png')}`,
     expect.stringMatching(/^\/: file:\/\/\/\S+\/src\/photo\.webp in the src of <img> is a file on this computer/),
     `/: link /src/my%20notes.pdf is where src/my notes.pdf is in the project, and it isn't published there — ` +
-      'put it in public/, where public/my-notes.pdf is /my-notes.pdf. An import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url',
+      'put it in public/ as my-notes.pdf, and import it from there. From anywhere else, an import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url',
   ]);
 });
 

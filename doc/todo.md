@@ -16,14 +16,10 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
     of it is built.
 - [An error leads to the source](./ai/temp/shorn/error-location/plan.md) is an accepted
   plan: an error should give the file and line of a mistake. It's built.
-- [Build code and browser code](./ai/temp/shorn/build-and-browser/approach-prompt.md) lists
-  problems with islands and addresses. No design has been chosen.
-  - [Principles](./ai/temp/shorn/build-and-browser/principles.md) says what the author wants,
-    and how the work goes.
-  - [Solution notes](./ai/temp/shorn/build-and-browser/solution-notes.md) has findings and ideas
-    for the design. Nothing in it is decided.
-  - [Design prompt](./ai/temp/shorn/build-and-browser/design-prompt.md) is for the session that
-    works out the design, which is what's next.
+- [Build code and browser code](./ai/temp/shorn/build-and-browser/design.md) is an accepted
+  design for islands, and for the addresses of pages and of files in `public/`. It's built, but for
+  the parts in [Hardkopy's todo](/hardkopy/doc/todo.md). Nobody has tried in IDEA how an
+  import from `public/` behaves: the branch `try-imports-in-idea` is for that.
 
 ## Bugs
 
@@ -33,22 +29,21 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   tested again.
   - [Root causes](./ai/temp/shorn/doc-for-people/root-cause.md) groups them by
     cause. Most of the causes were never tested.
-- [Bugs found while reworking the intro docs](./ai/temp/shorn/doc-intro/bug.md): a
-  site can't use two versions of React, and the folder names `src`, `out` and
-  `public` are fixed.
+- [Bugs found while reworking the intro docs](./ai/temp/shorn/doc-intro/bug.md): the
+  folder names `src`, `out` and `public` are fixed.
 - [Bugs found while working on the build's structure](./ai/temp/shorn/build-structure/bug.md):
   the first four are fixed, and so are those that say "Fixed". The rest are open.
   - [One found with the example page](./ai/temp/shorn/build-structure/bug-example-page.md)
-    is about a script that nothing uses.
+    is fixed.
 - [Bugs found while making errors lead to the source](./ai/temp/shorn/error-location/bug.md):
   what an error still can't say, or doesn't notice.
+- [Bugs found while building islands](./ai/temp/shorn/build-and-browser/bug.md): one, about
+  working on Hardkopy itself.
 
 ## Work to do
 
 - [Hardkopy's todo](/hardkopy/doc/todo.md): code cleanup, missing unit tests, and
   features that are still to be decided.
-  - [Islands are not type-checked](/hardkopy/doc/island-type-checking.md) is one of
-    them, with a possible fix.
 - [Notes from reviewing the doc site](./ai/temp/shorn/doc-site-review/notes.md): some
   are done, and say so. Note 3 is about making the first "Hardkopy" on a page look
   special. A site can do that with a transform now, and the doc site doesn't yet.

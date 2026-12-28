@@ -1,8 +1,17 @@
 # Design: build code and browser code
 
 This answers [design-prompt.md](./design-prompt.md). An LLM wrote it on 2026-12-28. The author has settled the
-decisions at the end, and has skimmed the rest and thinks that it looks okay. Nothing of it is built. A throwaway
-prototype was, outside the repo, and "What was tried" says what it showed.
+decisions at the end, and has skimmed the rest and thinks that it looks okay.
+
+It was built later on the same day, all but `builtFile`. The code and
+[model.md](/website/doc/src/page/design/model/model.md) say how it is now. This says what was considered, and "What was
+tried" is about a throwaway prototype from before that. These parts turned out differently:
+
+- The doc site's menu is a popover and needs no script. So the search box is the island on every page.
+- `createIslandStarter` and `islandEvents` are in `hardkopy/browser/create-island-starter`, and not in the file of
+  `islandStarter`. Otherwise a site with its own starter would publish both.
+- The two messages that the prototype got wrong are right now: browser code that uses something else from a page's
+  file, and `routeTo` called while a file loads.
 
 ## The design
 
@@ -222,7 +231,7 @@ and `activate`. Keeping both would leave two answers to "what runs in the browse
   duplicate island name and for an island that no bundle has go away, because those mistakes can't be made any
   more.
 - kopi.cloud has two islands, the menu and "Did you mean", and two packs. Both packs go, and so do the cast and the
-  two `satisfies` that [island-type-checking.md](/hardkopy/doc/island-type-checking.md) complains about.
+  two `satisfies` that `hardkopy/doc/island-type-checking.md`, which is gone now, complained about.
   - It pins an older Hardkopy, so nothing breaks until it's upgraded. It then also meets every other change
     since, such as pack to bundle and shell to layout.
 - Another framework, such as Preact, still gives `<Island>` its finished HTML in `html`, and its function

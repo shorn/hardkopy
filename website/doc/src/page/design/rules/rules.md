@@ -6,11 +6,11 @@ supersedes prose where the build can check a rule. The v1 rules were
 re-derived one by one, not grandfathered.
 
 - consumer-projects never import `internal/`
-  - because: the interface is the four regions; the fence is only real if
+  - because: the interface is the other regions; the fence is only real if
     crossing it fails
   - serves: the region model; the author's interface-vs-internal demand
   - enforcement: structural — `exports` in Hardkopy's `/package.json` names
-    only the four regions, so node, tsc and the bundler all refuse the import
+    only the regions of the interface, so node, tsc and the bundler all refuse the import
 
 - Hardkopy never imports the consumer-project
   - because: the boundary is call signatures — consumer-projects hand
@@ -50,36 +50,39 @@ re-derived one by one, not grandfathered.
   - serves: the boundary; the multi-site vision
   - enforcement: none (judgment)
 
-- code and styles reach a browser only through a bundle
-  - because: what ships is the import graph of each bundle module, one for the
-    site and at most one for a page; nothing outside those graphs is compiled,
-    and everything inside them is reference-checked
+- code and styles reach a browser only because a page says so: with an `<Island>`, a
+  `<PageScript>` or a list of stylesheets
+  - because: whoever reads the page then knows what runs in the browser, and when. The
+    build never adds a script by itself, so a page without an island has none
   - noted: `public/` still ships verbatim outside every declaration — the
     escape hatch, down to the favicon in kopi.cloud (the OG image rides the
     image pipeline); it shrinks, it is not fed
-  - serves: content complete without JavaScript; a page ships only its
-    own bundle and the site's
-  - enforcement: structural — the build gives Vite the declared bundles as its
-    inputs, and nothing else
+  - serves: content complete without JavaScript; a page has only what it asked for
+  - enforcement: structural — the build gives Vite the files that the pages name, and
+    nothing else. internal/check-island.ts refuses a page with an island and without the
+    script that starts it
 
-- bundle modules are inert at import time: they define and export, never run
-  - because: the sitemap statically imports bundles, so they load in node
-    during build and dev — top-level browser effects would crash the host
-    (the in-process node loader that imports the sitemap)
-  - because: startup belongs to Hardkopy's emitted entry (`activate` runs
-    there), so behavior stays a consequence of the declaration
-  - serves: the emitted-entry model
-  - enforcement: structural — a violating bundle crashes at sitemap load with
-    the module named
+- a file with a `browserFunction` defines and exports, and does nothing while it loads
+  - because: the page imports the function to name it, so the build loads the file too.
+    `document` doesn't exist there
+  - serves: the page names its browser code with an import
+  - enforcement: structural — the build stops if such a file uses `document` as it loads
 
-- one bundle per module, declared with `bundle(import.meta, …)` as its default
-  export
-  - because: the module's identity is the unit that Vite compiles; two bundles
-    in one module would share one graph and one URL, silently merging what
-    ships
-  - serves: a page ships only the bundles that are declared for it
-  - enforcement: the compile phase fails a module whose default export is not its
-    own bundle
+- a `browserFunction` is exported, and in another file than the page
+  - because: the browser finds the function by the name that its file exports it by
+  - because: a page's file has everything that the build needs, and all of it would go to
+    the reader. So browser code that imports a page only gets the page's address
+  - serves: a page ships only its islands' code
+  - enforcement: internal/browser-export.ts refuses a function that isn't exported, or that's
+    in a page's file. internal/browser-code.ts refuses browser code that imports anything
+    but the address from a page's file
+
+- browser code doesn't import node's modules, or a region of Hardkopy that only works in
+  the build
+  - because: Vite would put an empty module in the place of a module of node's, and the
+    mistake would only show in a reader's browser
+  - serves: the failure contract
+  - enforcement: internal/browser-code.ts
 
 - every page says which file it is and what its route is. The page module exports
   the same line everywhere — `export const src = import.meta;` — and its sitemap
@@ -169,7 +172,7 @@ re-derived one by one, not grandfathered.
 - inside the typed world, references are never strings; bootstrap strings
   live only in the bootstrap
   - because: the typed program has native resolvers (tsc for modules and
-    content, the bundle constructor for shipped graphs); a string reference
+    content, and `import.meta` for a page's or a function's own file); a string reference
     there is an unchecked reference
   - because: the bootstrap runs before the typed world exists, so its
     references are necessarily strings — corralled in one named ring, each
@@ -234,15 +237,6 @@ re-derived one by one, not grandfathered.
     layering inversion
   - serves: the lifecycle direction
   - enforcement: an eslint rule in the consumer-project's own config
-
-- only one of the bundles that a page loads declares an island name, and every
-  island container on the page has a name that one of them declares
-  - because: activation claims containers by `data-island` name across the
-    whole document — a duplicate would double-activate, an uncovered
-    container would silently never activate
-  - serves: the island contract
-  - enforcement: the islands check at compose, fatal both directions
-    (upgrades v1's convention-only rule)
 
 - declaration files are data: object literals and typed constructors;
   functions are imported, not defined there
