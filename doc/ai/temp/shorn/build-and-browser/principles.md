@@ -205,7 +205,11 @@ Roughly in the order that they happen:
   who never needs it doesn't download it.
   - It can be data, such as the index for a search of the full text. The sketch of the search box
     has that as an optional extra. The need matters here, and not the full search itself.
-  - It can be more code. That's `import()` in plain JavaScript, and the sketch doesn't show it yet.
+  - It can be more code. That's `import()` in plain JavaScript. The sketch of the lifecycle diagram
+    downloads Mermaid that way, when a reader scrolls to the diagram.
+- What's on the page without JavaScript can differ on purpose from what the browser makes of it. The
+  lifecycle diagram is a list until the diagram takes its place.
+- An island doesn't have to be React. The search box and the lifecycle diagram aren't.
 
 ## How to judge a sketch
 
@@ -214,7 +218,9 @@ Roughly in the order that they happen:
   browser code, props and addresses.
   - The first sketch is in `website/doc/src/search/`, on the branch `build-and-browser`.
   - The second is `website/doc/src/page/example/PictureViewer.tsx`, and `index.tsx` beside it uses
-    it. It's a React component that runs in both the build and the browser.
+    it. It's a React component that runs in both the build and the browser. It's an example of
+    hydration, and not meant for the finished site.
+  - The third is `LifecycleDiagram.tsx` in `website/doc/src/page/design/lifecycle/`.
   - They use parts of Hardkopy that don't exist, so the doc site doesn't build on that branch.
     They're there to be read and changed. Their names, and what they leave out, aren't decisions.
 - Open that code in IDEA. See what autocompletes, what the documentation popup says, where

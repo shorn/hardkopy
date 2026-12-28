@@ -1,6 +1,8 @@
 /* A sketch, and not a design: Hardkopy can't build this. It's here to find out how a site's
    code should read (/doc/ai/temp/shorn/build-and-browser/principles.md).
 
+   It isn't meant for the finished site. It's only here as an example of hydration.
+
    Shows one picture at a time. index.tsx uses this twice: for the page's HTML, which the build
    makes, and for what React does with that HTML in the browser. The button only works after
    that. */

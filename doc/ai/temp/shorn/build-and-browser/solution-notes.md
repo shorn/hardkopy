@@ -106,6 +106,17 @@ These are ideas, and none was tried.
   the name of the island.
 - One idea is to pass `import.meta` where the function is written, as a page and a bundle do.
 
+## Static diagrams
+
+- A diagram that does nothing when a reader clicks on it isn't an island. The build should make an
+  SVG from it, so that a reader downloads no script.
+- PlantUML needs Java, so a site would probably run it in a Docker container.
+- Mermaid 13.0.0 renders in Node, without a browser, Java or Docker. Its own command,
+  `mermaid render d.mmd --format svg`, made an SVG of a small flowchart here. Nothing else was
+  tried.
+- In a browser, Mermaid was about 180 KB compressed for the lifecycle diagram. If the build made that
+  SVG, the island would only have to make the boxes clickable, and wouldn't download Mermaid.
+
 ## Open questions for the design
 
 - How a page refers to its bundle, or to its browser code, without tsc checking the browser code
