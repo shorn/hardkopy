@@ -1,0 +1,6 @@
+{
+  // The code that a browser runs. It has the browser's types, and not node's.
+  "extends": "./tsconfig.shared.json",
+  "compilerOptions": { "types": [], "lib": ["ES2024", "DOM", "DOM.Iterable"], "outDir": "out/types/browser" },
+  "include": ["src/menu/set-up-menu.ts", "src/browser-function.ts"]
+}

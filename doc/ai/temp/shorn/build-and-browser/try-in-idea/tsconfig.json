@@ -1,0 +1,8 @@
+{
+  // The code that only runs in the build. It has node's types, and not the browser's.
+  "extends": "./tsconfig.shared.json",
+  "compilerOptions": { "types": ["node"], "outDir": "out/types/build" },
+  "include": ["src"],
+  "exclude": ["src/menu/set-up-menu.ts", "src/browser-function.ts"],
+  "references": [{ "path": "./tsconfig.browser.json" }]
+}

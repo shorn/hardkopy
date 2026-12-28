@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140">
+  <title>A cup of kopi</title>
+  <!-- steam -->
+  <g fill="none" stroke="#9a9a9a" stroke-width="4" stroke-linecap="round">
+    <path d="M52 38c-8-9 8-15 0-26" />
+    <path d="M70 38c-8-9 8-15 0-26" />
+    <path d="M88 38c-8-9 8-15 0-26" />
+  </g>
+  <g stroke="#7a6a5a" stroke-width="3">
+    <!-- saucer, handle, cup -->
+    <ellipse cx="70" cy="122" rx="62" ry="11" fill="#f3ede2" />
+    <path d="M112 62c34-8 34 34-10 32" fill="none" stroke="#7a6a5a" stroke-width="13" />
+    <path d="M112 62c34-8 34 34-10 32" fill="none" stroke="#f3ede2" stroke-width="7" />
+    <path d="M24 50h92c0 34-10 58-26 70H50C34 108 24 84 24 50z" fill="#f3ede2" />
+    <ellipse cx="70" cy="50" rx="46" ry="9" fill="#4a2c17" />
+  </g>
+  <!-- the green flower on the side -->
+  <g fill="#2f7d5b">
+    <circle cx="70" cy="75" r="6" />
+    <circle cx="79" cy="82" r="6" />
+    <circle cx="76" cy="93" r="6" />
+    <circle cx="64" cy="93" r="6" />
+    <circle cx="61" cy="82" r="6" />
+  </g>
+  <circle cx="70" cy="85" r="5" fill="#d9a441" />
+</svg>

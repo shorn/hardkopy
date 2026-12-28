@@ -1,0 +1,18 @@
+{
+  "name": "try-in-idea",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#public/*": {
+      "types": "./generated/*.d.ts",
+      "default": "./public/*"
+    }
+  },
+  "scripts": {
+    "check": "tsc -b --pretty false"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.3",
+    "typescript": "6.0.3"
+  }
+}
