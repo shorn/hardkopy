@@ -5,8 +5,10 @@
    other parts, the API, is built by something else. */
 import type { ReactNode } from 'react';
 import clip from '/clip.mp4';
+import { islandStarter } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import { PageScript } from '#hardkopy/build-library/page-script.tsx';
+import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import cafeBody, { src as cafeSrc } from './cafe/index.tsx';
 import dotInline from './dot.svg?inline';
 import dot from './dot.svg?url';
@@ -16,25 +18,23 @@ import guideBody, { src as guideSrc } from './guide/index.tsx';
 import partBody, { src as partSrc } from './guide/part/index.tsx';
 import note from './note.txt?raw';
 import odd, { url as oddUrl } from './100% #1 (new).svg';
-import siteBundle from './bundle.ts';
+import siteCss from './chrome.css';
+import { play } from './play.ts';
 
 interface Metadata {
   /** Raw HTML, because React would leave some of it out or write it differently. */
   head?: string;
 }
 
-const layout = (body: ReactNode, { head = '' }: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, { head = '' }: Metadata, assets: PageAssets): ReactNode => (
   <html lang="en">
-    <head dangerouslySetInnerHTML={{ __html: '<meta charset="utf-8">' + head + bundleTags(assets) }} />
+    <head dangerouslySetInnerHTML={{ __html: '<meta charset="utf-8">' + head + stylesheetTags(assets) }} />
     <body>{body}</body>
   </html>
 );
 
-const bundleTags = ({ stylesheets, scripts }: BundleAssets): string =>
-  [
-    ...stylesheets.map((href) => `<link rel="stylesheet" href="${href}">`),
-    ...scripts.map((src) => `<script type="module" src="${src}"></script>`),
-  ].join('');
+const stylesheetTags = ({ stylesheets }: PageAssets): string =>
+  stylesheets.map((href) => `<link rel="stylesheet" href="${href}">`).join('');
 
 const homeHead = `
 <title>Addresses</title>
@@ -108,9 +108,12 @@ const Home = () => (
     <pre>{note + empty}</pre>
     <a href={clip}>clip</a>
     <Island
-      name={'Player' satisfies keyof typeof siteBundle.islands}
-      props={{ path: '/nowhere', files: ['/src/bundle.ts'], clip }}
+      startedBy={islandStarter}
+      on="pageScriptStart"
+      runInBrowser={play}
+      props={{ path: '/nowhere', files: ['/src/play.ts'], clip }}
     />
+    <PageScript src={islandStarter} />
   </>
 );
 
@@ -124,7 +127,7 @@ export default {
     { route: '/café', src: cafeSrc, metadata: {}, body: cafeBody },
   ],
   layout,
-  bundle: siteBundle,
+  stylesheets: [siteCss],
   notFound: {
     src: import.meta,
     metadata: {},

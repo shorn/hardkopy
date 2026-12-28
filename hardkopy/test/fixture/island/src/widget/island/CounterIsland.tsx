@@ -1,11 +1,14 @@
-/* The build-time emitter, and the pin tying the container's name to the bundle
-   that activates it. */
-import { reactIsland } from '#hardkopy/build-library/island.tsx';
-// Type-only, so it is erased: no runtime cycle with the bundle that activates it.
-import type widgetBundle from './bundle.ts';
+import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { Island } from '#hardkopy/build-library/island.tsx';
+import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import Counter from './Counter';
+import { hydrateCounter } from './hydrate-counter.ts';
 
-export const CounterIsland = reactIsland(
-  'Counter' satisfies keyof typeof widgetBundle.islands,
-  Counter,
+export const CounterIsland = ({ start }: { start: number }) => (
+  <>
+    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={hydrateCounter} props={{ start }}>
+      <Counter start={start} />
+    </Island>
+    <PageScript src={islandStarter} />
+  </>
 );

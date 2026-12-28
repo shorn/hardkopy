@@ -7,7 +7,7 @@
 
    So a path can be one of two things. Code that mixes them up works for a site
    at the root, and breaks for a site in a folder:
-   - a path inside the site, such as /help or /assets/bundle.css. A route is one,
+   - a path inside the site, such as /help or /assets/global.css. A route is one,
      and so is the place of a file in out/site/
    - a path on the domain, such as /hardkopy/help. This is what a browser asks
      for, so every URL that the build writes is one */

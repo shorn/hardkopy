@@ -7,19 +7,18 @@
    - put together from Vite's BASE_URL, which is the prefix with a slash after
      it: the icon, here and in the widget's island
    - written by the build: routeTo's links, the relative link in help/prose.md,
-     the photo, the import of public/icon.svg, both bundles' files, the css url(), what the widget's island
+     the photo, the import of public/icon.svg, the scripts and the stylesheet, the css url(), what the widget's island
      loads, the redirect, the feed and the notFound page's link */
 import type { ReactNode } from 'react';
 import icon from '/icon.svg';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { routeTo } from '#hardkopy/build-library/route.ts';
+import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import { routeTo } from '#hardkopy/anywhere/route.ts';
 import dot from './dot.jpg';
 import helpBody, { src as helpSrc } from './help/index.tsx';
 import mailBody, { src as mailSrc } from './help/mail/index.tsx';
-import siteBundle from './bundle.ts';
+import siteCss from './chrome.css';
 import { url as photoUrl } from './photo.png';
 import widgetBody, { src as widgetSrc } from './widget/index.tsx';
-import widgetBundle from './widget/island/bundle.ts';
 
 interface Metadata {
   title: string;
@@ -35,7 +34,7 @@ const Nav = () => (
   </nav>
 );
 
-const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: PageAssets): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -54,9 +53,6 @@ const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): Reac
           for a jpeg, a `/` after the comma. It is still one URL of the two. */}
       <img srcSet={`${dot} 1x, ${photoUrl} 2x`} alt="" width="1" height="1" />
       <main>{body}</main>
-      {assets.scripts.map((src) => (
-        <script key={src} type="module" src={src} />
-      ))}
     </body>
   </html>
 );
@@ -66,11 +62,11 @@ export default {
     { route: '/', src: home, metadata: { title: 'Home' }, body: () => <h1>prefixed home</h1> },
     { route: '/help', src: helpSrc, metadata: { title: 'Help' }, body: helpBody },
     { route: '/help/mail', src: mailSrc, metadata: { title: 'Mail' }, body: mailBody },
-    { route: '/widget', src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody, bundle: widgetBundle },
+    { route: '/widget', src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody },
   ],
   layout,
   siteUrls: ['https://site.example/docs', 'https://example.com/docs'],
-  bundle: siteBundle,
+  stylesheets: [siteCss],
   redirects: [{ from: '/old-help', to: '/help' }],
   feeds: [
     {

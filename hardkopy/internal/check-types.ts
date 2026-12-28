@@ -4,9 +4,13 @@
 
    tsc is a process of its own, started from the typescript package that the site
    installs. So it finds what `npx tsc` and the site's editor find, and Hardkopy doesn't
-   depend on any version of the compiler's API. */
+   depend on any version of the compiler's API.
+
+   A site can have the code for the build and the code for a browser checked apart, each
+   with its own types. Its tsconfig.json then has `references` to the others, and tsc only
+   follows those with `-b`. With `-p` it leaves them out and says nothing (tsc 6.0.3). */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
@@ -17,9 +21,12 @@ export function checkTypes(root: string): void {
       `[check] there's no tsconfig.json in ${root} — the build has tsc check the site, and that file says how`,
     );
   }
+  // tsc writes a file of its own beside the tsconfig.json with -b, so that's only for a site
+  // that needs it.
+  const how = hasReferences(config) ? ['-b', config] : ['--noEmit', '-p', config];
   const { status, stdout, stderr, error } = spawnSync(
     process.execPath,
-    [tscOf(root), '--noEmit', '--pretty', 'false', '-p', config],
+    [tscOf(root), ...how, '--pretty', 'false'],
     // From the root, so that tsc names each file as a path from there. A site can have more
     // errors than fit in node's default buffer.
     { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
@@ -27,6 +34,10 @@ export function checkTypes(root: string): void {
   if (error !== undefined) throw new Error(`[check] tsc couldn't run: ${error.message}`, { cause: error });
   if (status !== 0) throw new Error(`[check] tsc found mistakes in the site:\n${(stdout + stderr).trimEnd()}`);
 }
+
+/** A tsconfig.json can have comments in it, and node can't read those. If this only finds the
+    word in a comment, tsc checks the same as it would have. */
+const hasReferences = (config: string): boolean => /"references"\s*:/.test(readFileSync(config, 'utf8'));
 
 /** The tsc that the site has installed, as a file that node can run. */
 function tscOf(root: string): string {

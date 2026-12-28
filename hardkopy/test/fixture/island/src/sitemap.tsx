@@ -1,7 +1,6 @@
-/* Two pages and no site bundle, which is what makes both halves of "no
-   JavaScript unless a level opts in" observable from one artifact:
-   - / declares nothing, so it has no bundle and must fetch no script
-   - /widget declares its own bundle, so it fetches that bundle and its stylesheet
+/* Two pages, and one of them has an island:
+   - / has none, so it must fetch no script
+   - /widget has one, so it fetches scripts, and it lists a stylesheet
 
    Both pages reference public/kopi.svg, so the zero-failed-requests claim
    covers something check-stylesheet.ts does not check. Both also carry typed image
@@ -10,17 +9,16 @@
    pipeline's emitted files, dev/build parity covers their URLs, and the gif
    is what the artifact family reads its content-type off. */
 import type { ReactNode } from 'react';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import anim from './anim.gif';
 import { url as photoUrl } from './photo.png';
-import widgetBody, { src as widgetSrc } from './widget/index.tsx';
-import widgetBundle from './widget/island/bundle.ts';
+import widgetBody, { src as widgetSrc, stylesheets as widgetStylesheets } from './widget/index.tsx';
 
 interface Metadata {
   title: string;
 }
 
-const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: PageAssets): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -38,9 +36,6 @@ const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): Reac
       <img id="photo" src={photoUrl} alt="" width="1" height="1" />
       <img id="anim" src={anim} alt="" width="1" height="1" />
       <main>{body}</main>
-      {assets.scripts.map((src) => (
-        <script key={src} type="module" src={src} />
-      ))}
     </body>
   </html>
 );
@@ -55,7 +50,7 @@ const Home = () => (
 export default {
   pages: [
     { route: '/', src: import.meta, metadata: { title: 'Plain' }, body: Home },
-    { route: '/widget', src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody, bundle: widgetBundle },
+    { route: '/widget', src: widgetSrc, metadata: { title: 'Widget' }, body: widgetBody, stylesheets: widgetStylesheets },
   ],
   layout,
   siteUrls: ['https://island.example', 'https://site.example/docs'],

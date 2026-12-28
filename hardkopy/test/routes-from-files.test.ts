@@ -51,12 +51,12 @@ test('a page outside pageRoot without a route of its own is refused', () => {
 /* For tsc, which checks this file and doesn't run it. Each line below one of these
    comments has to be an error, or tsc complains about the comment. */
 const why = pageAt('why.tsx');
-const wrongBundle = { ...why, bundle: 'wrong' };
+const wrongStylesheet = { ...why, stylesheets: ['./wrong.css'] };
 export const refusedByTsc = (): unknown => [
   // @ts-expect-error a misspelt route
   withRoutesFromFiles([why, { ...why, rout: '/x' }], pageRoot),
   // @ts-expect-error a page's own export of the wrong type
-  withRoutesFromFiles([why, wrongBundle], pageRoot),
+  withRoutesFromFiles([why, wrongStylesheet], pageRoot),
   // @ts-expect-error a page without metadata
   withRoutesFromFiles([why, { src: why.src, body: why.body }], pageRoot),
   // @ts-expect-error a path in place of a URL

@@ -7,7 +7,7 @@
 
    links.md has every way for a link to name a page's file. */
 import type { ReactNode } from 'react';
-import { routeTo } from '#hardkopy/build-library/route.ts';
+import { routeTo } from '#hardkopy/anywhere/route.ts';
 import { withRoutesFromFiles } from '#hardkopy/declaration/routes-from-files.ts';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import * as myPage from './guide/my page.tsx';

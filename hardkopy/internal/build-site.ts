@@ -15,20 +15,22 @@ import { resolve } from 'node:path';
 import { printAccount } from '#hardkopy/internal/account.ts';
 import { prefixOf } from '#hardkopy/internal/address.ts';
 import { runChecks } from '#hardkopy/internal/check.ts';
-import { compileBundles } from '#hardkopy/internal/compile-bundles.ts';
-import { listBundles, bundleEntry } from '#hardkopy/internal/entries.ts';
-import { createHost, loadPrerender, loadSitemap, markdownIn } from '#hardkopy/internal/host.ts';
-import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
+import { browserExports, browserFilesOf, fileOf, stylesheetsOf } from '#hardkopy/internal/browser-export.ts';
+import { compile } from '#hardkopy/internal/compile.ts';
+import { createHost, givePagesAddresses, loadPrerender, loadSitemap, markdownIn } from '#hardkopy/internal/host.ts';
+import type { ImageCollection } from '#hardkopy/internal/image-modules.ts';
 import type { RenderedPage, Site } from '#hardkopy/internal/model.ts';
+import { PageAddresses } from '#hardkopy/internal/page-address.ts';
 import { pageText } from '#hardkopy/internal/page-tree.ts';
+import { hardkopyPlugins } from '#hardkopy/internal/plugin.ts';
 import { makeSite } from '#hardkopy/internal/site.ts';
 import { sourceFilesOf } from '#hardkopy/internal/source-files.ts';
 import { writeSite } from '#hardkopy/internal/write-site.ts';
 import type { BuildOptions } from '#hardkopy/tooling/build.ts';
 
 export async function buildSite(cfg: BuildOptions): Promise<void> {
-  // The host is created BEFORE anything is compiled (the sitemap declares the
-  // bundles), and creating it sets NODE_ENV=development when unset (vite
+  // The host is created BEFORE anything is compiled (the site's modules say what
+  // to compile), and creating it sets NODE_ENV=development when unset (vite
   // 8.0.16) — which would silently switch the client build to development
   // React (~2x the size, jsxDEV). Pin production first, exactly as `vite build`
   // itself would when NODE_ENV is unset; an explicitly set NODE_ENV still wins.
@@ -36,17 +38,24 @@ export async function buildSite(cfg: BuildOptions): Promise<void> {
   const { root, canonicalBase, robots } = cfg;
   const prefix = prefixOf(canonicalBase);
   // Filled by the plugin, in the host for an image that a page imports, and in
-  // compileBundles for one that a script does.
+  // compile for one that a script does.
   const images: ImageCollection = new Map();
-  const imagePlugin = imageModulesPlugin(root, images, prefix);
+  const pageAddresses = new PageAddresses();
+  const plugins = hardkopyPlugins(root, prefix, images, pageAddresses);
 
   let site: Site;
   let pages: RenderedPage[];
-  const host = await createHost(root, prefix, 'warn', [imagePlugin]);
+  const host = await createHost(root, prefix, 'warn', plugins);
   try {
     const sitemap = await loadSitemap(host, cfg.sitemap);
-    const entries = listBundles(sitemap).map((bundle) => bundleEntry(root, bundle));
-    const compiled = await compileBundles(root, resolve(root, 'out', 'compiled'), entries, prefix, [imagePlugin]);
+    givePagesAddresses(host, sitemap, prefix, pageAddresses);
+    const exported = browserExports(host, pageAddresses);
+    const stylesheets = stylesheetsOf(sitemap, ...sitemap.pages, sitemap.notFound ?? {});
+    const inputs = new Set([
+      ...exported.filter(({ problem }) => problem === undefined).map(({ module }) => module),
+      ...stylesheets.map(fileOf),
+    ]);
+    const compiled = await compile(root, resolve(root, 'out', 'compiled'), [...inputs], prefix, plugins);
     site = await makeSite({
       root,
       sitemap,
@@ -58,10 +67,10 @@ export async function buildSite(cfg: BuildOptions): Promise<void> {
       compiled: compiled.files,
     });
     const { prerenderPage } = await loadPrerender(host);
+    const browserFiles = browserFilesOf(exported, compiled.as);
     pages = [];
     for (const page of [...site.pages, ...(site.notFound ? [site.notFound] : [])]) {
-      // compileBundles has refused a bundle that it has no files for.
-      pages.push(await prerenderPage(site, page, (bundle) => compiled.byUrl.get(bundle.url)!));
+      pages.push(await prerenderPage(site, page, browserFiles, (sheet) => compiled.as(fileOf(sheet)).address));
     }
   } catch (err) {
     // Vite compiled the site's files, so the lines in the stack aren't those of the source.

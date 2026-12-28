@@ -1,5 +1,11 @@
-import { reactIsland } from '#hardkopy/build-library/island.tsx';
+import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { Island } from '#hardkopy/build-library/island.tsx';
+import { hydrateCounter } from './browser.ts';
 import { Counter } from './Counter.tsx';
-import type bundle from './bundle.ts';
 
-export default reactIsland('Counter' satisfies keyof typeof bundle.islands, Counter);
+const CounterIsland = ({ start }: { start: number }) => (
+  <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={hydrateCounter} props={{ start }}>
+    <Counter start={start} />
+  </Island>
+);
+export default CounterIsland;

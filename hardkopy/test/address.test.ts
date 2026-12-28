@@ -131,9 +131,9 @@ test('an address that leads nowhere is refused, wherever and however it is writt
     `/404: link section ${relative}`,
     // the compiled stylesheet, and the one from public/
     expect.stringMatching(
-      /^assets\/bundle-\S+\.css: url\(\.\/absent \(1\)\.png\) names no file, as a path from the stylesheet that it's written in — write the path of a file in src\/ /,
+      /^assets\/chrome-\S+\.css: url\(\.\/absent \(1\)\.png\) names no file, as a path from the stylesheet that it's written in — write the path of a file in src\/ /,
     ),
-    expect.stringMatching(/^assets\/bundle-\S+\.css: url\(\/docs\/absent\.png\) isn't on the site/),
+    expect.stringMatching(/^assets\/chrome-\S+\.css: url\(\/docs\/absent\.png\) isn't on the site/),
     `old.css: url(/logo.svg) is outside the site, which is at /docs/ — write /docs/logo.svg, ${elsewhere}`,
     `old.css: url(./logoo.svg) leads to /docs/logoo.svg, which ${nowhere} — did you mean /docs/logo.svg?`,
   ]);

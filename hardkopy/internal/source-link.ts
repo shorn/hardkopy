@@ -1,20 +1,25 @@
-/* The links that name a page by its file: a relative one in markdown, and routeTo. Each
-   becomes the page's URL while the page that it's on renders. */
+/* The links that name a page by its file: a relative one in markdown, and routeTo
+   (anywhere/route.ts). */
 import { existsSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 import { decode } from '#hardkopy/internal/address.ts';
 import { isImage } from '#hardkopy/internal/content-type.ts';
 import { isRelative } from '#hardkopy/internal/look-up.ts';
-import type { Site, SitePage } from '#hardkopy/internal/model.ts';
+import type { Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/model.ts';
 import { currentRender } from '#hardkopy/internal/render-slot.ts';
 import type { WrittenAt } from '#hardkopy/internal/written.ts';
-import { pageLabel, srcToRootRel } from '#hardkopy/internal/routes.ts';
+import type { PageAddress } from '#hardkopy/internal/page-address.ts';
+import { isFile, pathInPublic } from '#hardkopy/internal/public-file.ts';
+import { pageLabel, srcUrl } from '#hardkopy/internal/routes.ts';
+
+type PagesOfSite = Pick<Site, 'root' | 'pages' | 'notFound'>;
 
 /** The page that a path from the root means, or what's wrong with the path. This is the
     only place that answers it, for links in markdown and for routeTo. The path can be a
     page's own file, or a `.md` file that the page imports. */
-function pageOfSource(site: Site, path: string): { page?: SitePage; problem?: string } {
+function pageOfSource(site: PagesOfSite, path: string): { page?: SitePage; problem?: string } {
   const meant = site.pages.filter(({ src, markdown }) => src === path || markdown.includes(path));
   const [page, ...others] = meant;
   if (page === undefined) return { problem: whyNoPage(site, path) };
@@ -28,7 +33,7 @@ function pageOfSource(site: Site, path: string): { page?: SitePage; problem?: st
   };
 }
 
-function whyNoPage({ root, pages, notFound }: Site, path: string): string {
+function whyNoPage({ root, pages, notFound }: PagesOfSite, path: string): string {
   if (notFound !== undefined && [notFound.src, ...notFound.markdown].includes(path)) {
     return `${path} is not a page — it's part of the not-found page, which has no address`;
   }
@@ -41,13 +46,13 @@ function whyNoPage({ root, pages, notFound }: Site, path: string): string {
   }
   if (!existsSync(resolve(root, path))) return `there's no file at ${path}`;
   if (isImage(path)) {
-    return `${path} is an image — show it with ![](), or put it in public/ and link its address there`;
+    return `${path} is an image — show it with ![](), or put it in public/ and link to it there`;
   }
   return `${path} is not a page — ${path.endsWith('.md') ? "no page's own file imports it" : 'no page claims it'}`;
 }
 
 /** The href of a link in markdown. A relative one in a `.md` file names a file, and
-    gets the URL of its page. Any other stays as it's written. Whether it leads anywhere
+    gets the URL of its page, or of the file itself if that's in public/. Any other stays as it's written. Whether it leads anywhere
     is checked with everything else on the page, so that one build finds every broken
     link. `file` is undefined in an md template, and `line` is then that of the template. */
 export function hrefForMarkdown(written: string, file: string | undefined, at: WrittenAt | undefined): string | undefined {
@@ -65,6 +70,8 @@ export function hrefForMarkdown(written: string, file: string | undefined, at: W
   // An author can write './my%20page.md', and remark escapes a link that's written as
   // <./my page.md>.
   const target = resolve(site.root, dirname(file), decode(path) ?? path);
+  const inPublic = pathInPublic(site.root, target);
+  if (inPublic !== undefined && isFile(target)) return noted(`${site.prefix}/${inPublic}${fragment}`);
   const { page, problem } = pageOfSource(site, normalizePath(relative(site.root, target)));
   if (page === undefined) {
     problems.push({ where: pageLabel(writtenOn), what: `${name}: ${problem}`, place: at && { known: [`${at.file}:${at.line}`] } });
@@ -78,10 +85,19 @@ const splitFragment = (ref: string): [string, string] => {
   return at === -1 ? [ref, ''] : [ref.slice(0, at), ref.slice(at)];
 };
 
-/** The URL of the page whose module identity this is — routeTo's engine. */
-export function hrefForSrc(src: ImportMeta, context: string): string {
-  const { site } = currentRender(context);
-  const { page, problem } = pageOfSource(site, srcToRootRel(src, site.root, context));
-  if (page === undefined) throw new Error(`${context}: ${problem}`);
-  return `${site.prefix}${page.address}`;
+/** What routeTo has for each page's `src`: the page's address, or why the file doesn't have
+    one. */
+export function addressesOfPages(
+  site: PagesOfSite,
+  prefix: string,
+): { file: string; src: ImportMeta; page: PageAddress }[] {
+  const all: readonly (SitePage | SiteNotFoundPage)[] = [...site.pages, ...(site.notFound ? [site.notFound] : [])];
+  return all.map(({ src: path, declared: { src } }) => {
+    const { page, problem = '' } = pageOfSource(site, path);
+    return {
+      file: normalizePath(fileURLToPath(srcUrl(src, path))),
+      src,
+      page: page === undefined ? { problem } : { address: `${prefix}${page.address}` },
+    };
+  });
 }

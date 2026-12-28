@@ -34,7 +34,7 @@ for (const [name, { start, path }] of Object.entries(pages)) {
 
       // The click works only once React has taken over the island, which is when
       // it would have reported a mismatch.
-      const button = page.locator('[data-island="Exact"] button');
+      const button = page.locator('[data-island="hydrateExact"] button');
       await expect(async () => {
         await button.click();
         await expect(button).toHaveText('state: on', { timeout: 200 });

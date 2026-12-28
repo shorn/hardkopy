@@ -1,6 +1,6 @@
 /* A site whose one page is authored in write mode (design/goal.md): its prose
    lives in a .md file and an inline md`` template, both rendering through
-   src/md-vocabulary.tsx. No bundle anywhere — prose ships no JavaScript. Its code gets
+   src/md-vocabulary.tsx. No island anywhere — prose ships no JavaScript. Its code gets
    colours from a transform. */
 import type { ReactNode } from 'react';
 import rehypeShiki from '@shikijs/rehype';

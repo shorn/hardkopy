@@ -1,0 +1,284 @@
+/* What a site's browser code does, on the site in fixture/browser-code. Contract family: which
+   mistakes stop the build. Then artifact and dev: what a browser makes of it, which has to be
+   the same in both (doc/code/testing.md). The mistakes that tsc finds are in
+   island-types.tsx. */
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { buildSite, workingCopy } from './fixture.ts';
+import { startDev, startPreview, type FixtureServer } from './server.ts';
+
+const canonicalBase = 'https://site.example/docs';
+
+/** A text in a file, and what goes in its place. Without a `from`, `to` is a new file. */
+type Edit = readonly [file: string, from: string, to: string];
+
+async function siteWith(edits: readonly Edit[]): Promise<string> {
+  const root = await workingCopy('browser-code');
+  for (const [file, from, to] of edits) {
+    const path = join(root, file);
+    const source = from === '' ? '' : await readFile(path, 'utf8');
+    if (!source.includes(from)) throw new Error(`${file} doesn't have this in it: ${from}`);
+    await writeFile(path, source.replace(from, () => to), 'utf8');
+  }
+  return root;
+}
+
+const refusalWith = async (edits: readonly Edit[]): Promise<string> =>
+  buildSite(await siteWith(edits), { canonicalBase }).then(
+    () => 'nothing was refused',
+    (err: Error) => err.message,
+  );
+
+const inLoad = (code: string): Edit => ['src/load.ts', "import './load.css';", `import './load.css';\n${code}`];
+const makeFunction = "import { browserFunction } from '#hardkopy/browser/browser-function.ts';\n";
+
+const mistakes: Record<string, { edits: readonly Edit[]; refusal: string }> = {
+  "browser code that imports a module of node's": {
+    edits: [inLoad("import { readFileSync } from 'node:fs';\nexport const read = () => readFileSync('x');")],
+    refusal: 'src/load.ts runs in the browser, and it imports node:fs, which only exists in the build',
+  },
+  "browser code that imports a module of node's by its short name": {
+    edits: [inLoad("import { join } from 'path';\nexport const path = () => join('x');")],
+    refusal: 'src/load.ts runs in the browser, and it imports path, which only exists in the build',
+  },
+  'browser code that imports what only works in the build': {
+    edits: [inLoad("import { Island } from '#hardkopy/build-library/island.tsx';\nexport const it = () => Island;")],
+    refusal: 'src/load.ts runs in the browser, and it imports #hardkopy/build-library/island.tsx, which only works in the build',
+  },
+  "browser code that imports more than the address from a page's file": {
+    edits: [inLoad("import { metadata } from './other.tsx';\nexport const it = () => metadata;")],
+    refusal: "src/load.ts runs in the browser, and it imports metadata from src/other.tsx. That's a page's own file",
+  },
+  "browser code that imports a page which isn't in the sitemap": {
+    edits: [
+      inLoad("import { src as lost } from './lost.ts';\nexport const it = () => routeTo(lost);"),
+      ['src/lost.ts', '', 'export const src = import.meta;\n'],
+    ],
+    refusal: "src/lost.ts says that it's a page, with src = import.meta, and code that runs in the browser imports it",
+  },
+  "an import of a file that isn't in public/": {
+    edits: [['src/word.ts', 'word.json', 'wrod.json']],
+    refusal: "src/word.ts imports ../public/wrod.json, and there's no file at public/wrod.json",
+  },
+  "an island whose function isn't exported": {
+    edits: [
+      ['src/load.ts', 'export const fail =', 'export const wrapped = () => fail;\nconst fail ='],
+      ['src/home.tsx', '{ fail, ', '{ wrapped, '],
+      ['src/home.tsx', 'runInBrowser={fail}', 'runInBrowser={wrapped()}'],
+    ],
+    refusal: "src/load.ts that the file doesn't export — export it",
+  },
+  "an island whose function is in the page's own file": {
+    edits: [
+      ['src/home.tsx', 'export const src', `${makeFunction}export const here = browserFunction(import.meta, () => {});\nexport const src`],
+      ['src/home.tsx', 'runInBrowser={fail}', 'runInBrowser={here}'],
+    ],
+    refusal: "[prerender] /: <Island>: here is in a page's own file, and that never goes to the browser",
+  },
+  "an event that the starter doesn't have": {
+    edits: [['src/home.tsx', 'on="visible"', 'on="visable"']],
+    refusal: "/: the island replaceCounter can't start: its starter has no event called visable. It has pageScriptStart, visible",
+  },
+  "a hydrated island whose HTML isn't what its component renders": {
+    edits: [['src/home.tsx', '<Counter start={3} />', '<Counter start={4} />']],
+    refusal:
+      "/: the island hydrateCounter can't start: React can't take over the HTML inside it, because Counter renders something " +
+      'else with the props {"start":3}. Inside the island is ',
+  },
+  'browser code that uses document outside its function': {
+    edits: [inLoad('export const title = document.title;')],
+    refusal: 'document is not defined',
+  },
+  'routeTo outside a function': {
+    edits: [inLoad('export const early = routeTo(other);')],
+    refusal: "routeTo can't be called at the top of a file",
+  },
+};
+
+for (const [mistake, { edits, refusal }] of Object.entries(mistakes)) {
+  test(`${mistake} is refused`, async () => {
+    expect(await refusalWith(edits)).toContain(refusal);
+  });
+}
+
+test('a mistake in an island is known to be where the island is written', async () => {
+  const refusal = await refusalWith([['src/home.tsx', '<Counter start={3} />', '<Counter start={4} />']]);
+  const lines = (await readFile(join(await workingCopy('browser-code'), 'src', 'home.tsx'), 'utf8')).split('\n');
+  const line = lines.findIndex((it) => it.includes('runInBrowser={hydrateCounter}')) + 1;
+  expect(refusal).toMatch(new RegExp(`\\n +at src/home\\.tsx:${line}$`));
+});
+
+test.describe('the build', () => {
+  let site: string;
+
+  test.beforeAll(async () => {
+    const root = await siteWith([]);
+    await buildSite(root, { canonicalBase });
+    site = join(root, 'out', 'site');
+  });
+
+  const scripts = async (): Promise<string[]> =>
+    (await readdir(join(site, 'assets'))).filter((name) => name.endsWith('.js'));
+
+  /* A page that's linked to has a lot in it that no reader of this one needs. */
+  test('no script has a page in it, and one that links to a page has its address', async () => {
+    const all = await Promise.all((await scripts()).map((name) => readFile(join(site, 'assets', name), 'utf8')));
+    expect(all.filter((script) => script.includes('/docs/other'))).not.toEqual([]);
+    expect(all.filter((script) => script.includes('a text that only the other page has'))).toEqual([]);
+  });
+
+  test("a page without an island has no script, and its own stylesheet after the site's", async () => {
+    const html = await readFile(join(site, 'other.html'), 'utf8');
+    expect(html).not.toContain('<script');
+    expect([...html.matchAll(/rel="stylesheet" href="\/docs\/assets\/(\w+)-/g)].map((m) => m[1])).toEqual(['site', 'other', 'load']);
+    expect(await readFile(join(site, 'index.html'), 'utf8')).not.toMatch(/rel="stylesheet" href="\/docs\/assets\/other-/);
+  });
+
+  test('every script is one that a page or another script asks for', async () => {
+    const files = await readdir(site, { recursive: true });
+    const texts = await Promise.all(files.filter((f) => /\.(html|js)$/.test(f)).map((f) => readFile(join(site, f), 'utf8')));
+    const unused = (await scripts()).filter((name) => !texts.some((text) => text.includes(name)));
+    expect(unused).toEqual([]);
+  });
+});
+
+for (const [name, start] of Object.entries({
+  'a built page': async (root: string) => {
+    await buildSite(root, { canonicalBase });
+    return startPreview(root, canonicalBase);
+  },
+  'a page in dev': (root: string) => startDev(root, canonicalBase),
+})) {
+  test.describe(name, () => {
+    let server: FixtureServer;
+
+    test.beforeAll(async () => {
+      server = await start(await siteWith([]));
+    });
+
+    test.afterAll(async () => {
+      await server.stop();
+    });
+
+    /** Opens the page, once whatever it needs at first is there. Returns what the console says. */
+    const open = async (page: Page): Promise<string[]> => {
+      const errors: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+      await page.goto(`${server.url}/docs/`, { waitUntil: 'networkidle' });
+      return errors;
+    };
+
+    test('has an island that loads code, a stylesheet and data, and links to a page', async ({ page }) => {
+      await open(page);
+      const shown = page.locator('.loaded');
+      await expect(shown).toHaveText(`<"'&> | late | from public/ | /docs/other`);
+      await expect(shown).toHaveCSS('color', 'rgb(0, 0, 3)');
+      await expect(shown).toHaveCSS('font-size', '33px');
+    });
+
+    test("starts the others if an island's function fails, and says which one it was", async ({ page }) => {
+      const errors = await open(page);
+      await expect(page.locator('.loaded')).toBeVisible();
+      const failed = errors.filter((it) => it.startsWith('[hardkopy]')).map((it) => it.split('\n')[0]);
+      expect(failed.sort()).toEqual([
+        "[hardkopy] The island fail didn't start, because its function threw an error: Error: a mistake",
+        "[hardkopy] The island failLater didn't start, because its function threw an error: Error: a later mistake",
+      ]);
+    });
+
+    test('starts an island at an event of its own, and React finds the HTML that it expects', async ({ page }) => {
+      const errors = await open(page);
+      const button = page.locator('[data-island="hydrateCounter"] button');
+      await button.click();
+      // That click started the island, and React wasn't there yet.
+      await expect(async () => {
+        await button.click();
+        await expect(button).toHaveText(/count: [4-9]/, { timeout: 200 });
+      }).toPass();
+      expect(errors.filter((it) => /hydrat|React found/i.test(it))).toEqual([]);
+    });
+
+    test('has the HTML of an island until the reader scrolls to it', async ({ page }) => {
+      await open(page);
+      const island = page.locator('[data-island="replaceCounter"]');
+      await expect(island).toHaveText('seven');
+      await page.waitForTimeout(300);
+      await expect(island).toHaveText('seven');
+      await island.scrollIntoViewIfNeeded();
+      await expect(island.getByRole('button')).toHaveText('count: 7');
+    });
+
+    test('is whole without JavaScript', async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${server.url}/docs/`);
+        await expect(page.getByText('without JavaScript')).toBeVisible();
+        await expect(page.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 1)');
+        await expect(page.getByRole('button')).toHaveText('count: 3');
+        await page.getByRole('link', { name: 'other' }).click();
+        await expect(page.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 2)');
+      } finally {
+        await context.close();
+      }
+    });
+  });
+}
+
+/* What dev has for a browser goes out of date in ways that a build can't. */
+test.describe('an edit in dev', () => {
+  let root: string;
+  let server: FixtureServer;
+
+  const startWith = async (edits: readonly Edit[]): Promise<void> => {
+    root = await siteWith(edits);
+    server = await startDev(root, canonicalBase);
+  };
+
+  test.afterEach(async () => {
+    await server.stop();
+  });
+
+  const edit = async (file: string, from: string, to: string): Promise<void> => {
+    const source = await readFile(join(root, file), 'utf8');
+    if (!source.includes(from)) throw new Error(`${file} doesn't have this in it: ${from}`);
+    await writeFile(join(root, file), source.replace(from, () => to), 'utf8');
+  };
+
+  test('of a route reaches a script that links to the page', async ({ page }) => {
+    await startWith([]);
+    await page.goto(`${server.url}/docs/`);
+    await expect(page.locator('.loaded')).toContainText('/docs/other');
+    await edit('src/sitemap.tsx', "route: '/other'", "route: '/another'");
+    await expect(page.locator('.loaded')).toContainText('/docs/another');
+  });
+
+  /* A browser that has been on the home page has asked Vite for this page's file. What imports
+     it is a React component, which Vite swaps without a reload, and only on a page that has
+     it. load.ts can't have the import here, because Vite reloads every page for that one. */
+  test('of a page that a component links to shows on that page', async ({ page }) => {
+    await startWith([
+      ['src/load.ts', "import { src as other } from './other.tsx';\n", ''],
+      ['src/load.ts', ', routeTo(other)]', ']'],
+    ]);
+    await page.goto(`${server.url}/docs/`);
+    await page.locator('[data-island="replaceCounter"]').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-island="replaceCounter"] button')).toBeVisible();
+    await page.goto(`${server.url}/docs/other`);
+    await edit('src/other.tsx', 'a text that only', 'an edited text that only');
+    await expect(page.locator('h1')).toContainText('an edited text');
+  });
+
+  test('of a stylesheet or a function shows without asking for the page again', async ({ page }) => {
+    await startWith([]);
+    await page.goto(`${server.url}/docs/`);
+    await expect(page.locator('.loaded')).toBeVisible();
+    await edit('src/site.css', 'rgb(0, 0, 1)', 'rgb(9, 9, 9)');
+    await expect(page.locator('h1')).toHaveCSS('color', 'rgb(9, 9, 9)');
+    await edit('src/load.ts', "join(' | ')", "join(' + ')");
+    await expect(page.locator('.loaded')).toContainText('+ late +');
+  });
+});

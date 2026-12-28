@@ -38,7 +38,7 @@ function watchForFailures(page: Page): string[] {
 /* The central promise. Inspecting the HTML cannot prove it: only watching what
    the browser fetches can. Both halves run against one watcher, so the empty
    result on / is read against a page that does fetch. */
-test('a page fetches script only if it has a bundle with one', async ({ page }) => {
+test('a page fetches script only if it has an island', async ({ page }) => {
   const scripts: string[] = [];
   page.on('request', (req) => {
     if (req.resourceType() === 'script') scripts.push(req.url());
@@ -66,7 +66,7 @@ test('every page loads with zero failed requests', async ({ page }) => {
 
 /* "Every page is complete as plain HTML: readers, crawlers and agents get the
    whole page" — including the island's own prerendered markup, which is in the
-   document before anything activates it. */
+   document before any script runs. */
 test('content is present with JavaScript disabled', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -79,13 +79,13 @@ test('content is present with JavaScript disabled', async ({ browser }) => {
   }
 });
 
-/* Renders, activates, responds. The rendered count comes from the build, so
-   only the changed count distinguishes an activated container from an inert
-   one. */
-test('an island container renders, activates and responds', async ({ page }) => {
-  await page.goto(`${server.url}/widget`);
+/* The rendered count comes from the build, so only the changed count shows that React has
+   taken the island over. */
+test('an island renders, starts and responds', async ({ page }) => {
+  // Its script is only asked for once the page's own has run.
+  await page.goto(`${server.url}/widget`, { waitUntil: 'networkidle' });
 
-  const counter = page.locator('[data-island="Counter"]');
+  const counter = page.locator('[data-island="hydrateCounter"]');
   await expect(counter).toBeVisible();
   await expect(counter.getByRole('button')).toHaveText('count: 41');
 

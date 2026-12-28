@@ -1,19 +1,17 @@
-/* Emits an island's container: the name and props that browser/activate.ts
-   reads, wrapped around the island's prerendered markup. Where that markup
-   comes from is what differs between the emitters — children are ordinary page
-   markup the activation attaches to afterwards, `html` is another framework's
-   server-rendered output injected verbatim for its adapter to hydrate, and
-   `reactIsland` renders the component here. Hardkopy writes the last two exactly
-   as the framework rendered them, and treats children like the rest of the page
-   (internal/page-tree.ts).
+/* A part of a page that a reader's browser does something with:
 
-   reactIsland uses renderToString, not renderToStaticMarkup, because react.dev
-   states static-markup output cannot be hydrated (react 19.2.7). The rest of
-   the page stays renderToStaticMarkup, so content ships no JS.
+     <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={setUpMenu}>
+       <ul>…</ul>
+     </Island>
+     <PageScript src={islandStarter} />
 
-   The name must match a key of the bundle that activates this island. Nothing
-   here can check that; the use site pins it with
-   `'X' satisfies keyof typeof someBundle.islands`.
+   What's inside the tags is on the page for everybody, also without JavaScript. The
+   element around it says which function the browser has to call, and when, and
+   internal/start-islands.ts reads that.
+
+   HTML that a framework takes over in the browser has to stay exactly as the framework
+   rendered it, so it's sealed (internal/page-tree.ts). Anything else inside an island is
+   treated like the rest of the page.
 
    Props are not hand-escaped, deliberately: React escapes attribute values
    already, and U+2028/U+2029 are inert inside an attribute. A
@@ -21,39 +19,78 @@
    `<`, `>`, `&` and the line separators — the reason this uses an attribute. */
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
+import type { BrowserFunction, NoProps } from '#hardkopy/browser/browser-function.ts';
+import type { IslandStarter } from '#hardkopy/browser/create-island-starter.ts';
 import { SEALED_ATTRIBUTE } from '#hardkopy/internal/page-tree.ts';
+import { besidePage, browserFileOf, noteIsland } from '#hardkopy/internal/render-slot.ts';
 
-export function Island({ name, props, children, html }: {
-  name: string;
-  /** JSON-serialisable; arrives as the activation's second argument. */
-  props?: unknown;
-} & (
-  // children and html are mutually exclusive — the union makes passing both a
-  // compile error instead of silently dropping the children.
-  | { children?: ReactNode; html?: never }
-  | { html: string; children?: never }
-)) {
-  if (html !== undefined) {
-    return (
-      <div
-        className="island"
-        data-island={name}
-        data-props={JSON.stringify(props ?? {})}
-        {...{ [SEALED_ATTRIBUTE]: html }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    );
-  }
-  return (
-    <div className="island" data-island={name} data-props={JSON.stringify(props ?? {})}>
-      {children}
-    </div>
+export type IslandProps<Event extends string, Props> = {
+  /** The script that starts the island. The page has to have it, in a <PageScript>. */
+  startedBy: IslandStarter<Event>;
+  /** When the function runs. The starter says which events there are. */
+  on: NoInfer<Event>;
+  /** What the browser does with the island. */
+  runInBrowser: BrowserFunction<Props>;
+} & PropsFor<Props> &
+  (
+    | { children?: ReactNode; html?: never }
+    /** HTML that another framework rendered, for its own code to take over. */
+    | { html: string; children?: never }
   );
+
+/** What the function gets as its second argument. It goes to the browser as JSON. */
+type PropsFor<Props> = keyof Props extends never
+  ? { props?: never }
+  : NoProps extends Props
+    ? { props?: NoInfer<Props> }
+    : { props: NoInfer<Props> };
+
+export function Island<Event extends string, Props>(given: IslandProps<Event, Props>) {
+  const { startedBy, on, runInBrowser, props, children, html } = given;
+  const { name, address, stylesheets } = browserFileOf(runInBrowser, '<Island>');
+  const starter = browserFileOf(startedBy, '<Island>').address;
+  const { hydrates } = runInBrowser.run;
+  const sealed = html ?? (hydrates === undefined ? undefined : renderToString(children));
+
+  noteIsland({
+    name,
+    starter,
+    given,
+    problem:
+      whyNoEvent(startedBy, on) ??
+      (hydrates === undefined || html !== undefined ? undefined : whyNotHydrated(sealed ?? '', hydrates as ComponentType, props)),
+  });
+  const attributes = {
+    className: 'island',
+    'data-island': name,
+    'data-on': on,
+    'data-starter': starter,
+    'data-script': address,
+    'data-stylesheets': stylesheets.length === 0 ? undefined : stylesheets.join(' '),
+    'data-props': props === undefined ? undefined : JSON.stringify(props),
+  };
+  if (sealed === undefined) return <div {...attributes}>{children}</div>;
+  return <div {...attributes} {...{ [SEALED_ATTRIBUTE]: sealed }} dangerouslySetInnerHTML={{ __html: sealed }} />;
 }
 
-export function reactIsland<P extends object>(name: string, Component: ComponentType<P>) {
-  return function ReactIsland(props: P) {
-    const inner = renderToString(createElement(Component as never, props as never));
-    return <Island name={name} props={props} html={inner} />;
-  };
+/** In a build tsc finds this first, but dev doesn't run tsc. */
+function whyNoEvent({ events }: IslandStarter<string>, on: string): string | undefined {
+  if (Object.hasOwn(events, on)) return undefined;
+  return `its starter has no event called ${on}. It has ${Object.keys(events).join(', ')}`;
+}
+
+/** React expects to find in the browser what the component renders there, and the props get
+    there as JSON. So that's what the HTML is compared with. */
+function whyNotHydrated(html: string, component: ComponentType, props: unknown): string | undefined {
+  const inBrowser = JSON.stringify(props ?? {});
+  const expected = besidePage(() => renderToString(createElement(component, JSON.parse(inBrowser) as object)));
+  if (expected === html) return undefined;
+  const at = [...html].findIndex((character, i) => character !== expected[i]);
+  const from = Math.max(0, (at === -1 ? html.length : at) - 20);
+  const excerpt = (text: string): string => JSON.stringify(text.slice(from, from + 60));
+  return (
+    `React can't take over the HTML inside it, because ${component.displayName ?? (component.name || 'its component')} ` +
+    `renders something else with the props ${inBrowser}. Inside the island is ${excerpt(html)}, and the component ` +
+    `renders ${excerpt(expected)}. Put the component inside the island with the same props, and nothing else`
+  );
 }

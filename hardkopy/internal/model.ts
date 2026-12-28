@@ -13,7 +13,7 @@ import type { Root } from 'hast';
 import type { SourceFiles } from '#hardkopy/internal/source-files.ts';
 import type { SourcePlace } from '#hardkopy/internal/source-place.ts';
 import type { Written } from '#hardkopy/internal/written.ts';
-import type { NotFoundPage, BundleAssets, Page, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import type { NotFoundPage, Page, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 
 export interface Site {
   /** Absolute path of the consumer-project's root. */
@@ -102,8 +102,8 @@ export type Content = { text: string } | { copyOf: string };
 /** A page with what rendering it adds. */
 export type RenderedPage = (SitePage | SiteNotFoundPage) & {
   tree: Root;
-  /** The page's resolved bundles (script + stylesheet lists may be empty). */
-  assets: BundleAssets;
+  loads: Loads;
+  islands: readonly MadeIsland[];
   markdownLinks: readonly MarkdownLink[];
   written: Written;
   /** What the site's transforms tried to change and couldn't. */
@@ -111,6 +111,26 @@ export type RenderedPage = (SitePage | SiteNotFoundPage) & {
   /** What was found to be wrong while the page was made (Render). */
   problems: readonly Problem[];
 };
+
+/** The addresses of what Vite makes for a page. In dev that's where Vite serves it. */
+export interface Loads {
+  /** The page's starters, and the scripts of its islands. */
+  scripts: readonly string[];
+  /** The ones that the site and the page list. */
+  stylesheets: readonly string[];
+}
+
+/** An <Island> that was rendered for a page (build-library/island.tsx). */
+export interface MadeIsland {
+  /** The name of its function. */
+  name: string;
+  /** The address of its starter. */
+  starter: string;
+  /** What the <Island> was given, which is how to find where it's written. */
+  given: object;
+  /** What's wrong with it. It's the rest of a sentence about the island. */
+  problem: string | undefined;
+}
 
 /** A link in markdown, so that a message about its address can say where to look for it. */
 export interface MarkdownLink {

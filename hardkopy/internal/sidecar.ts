@@ -22,6 +22,8 @@ import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { imageExtensions } from '#hardkopy/internal/content-type.ts';
 
+const publicDirOf = (root: string): string => resolve(root, 'public');
+const publicSidecarDirOf = (root: string): string => resolve(root, 'out', 'public-sidecar');
 const srcDirOf = (root: string): string => resolve(root, 'src');
 const sidecarDirOf = (root: string): string => resolve(root, 'out', 'sidecar');
 export const assetDirOf = (root: string): string => resolve(root, 'out', 'asset-root');
@@ -34,14 +36,16 @@ const imageDecl =
 
 /* Extension → what an import of that file resolves to.
    - .md: a compiled component
-   - .css: side-effect only — importing carries the styles into that level's
-     bundle
+   - .css: a stylesheet that a page or the sitemap can list
+     (declaration/stylesheet.ts)
    - an image: an image module (internal/image-modules.ts) */
 const KIND_DECLS: Record<string, string> = {
   '.md':
     `import type { ReactNode } from 'react';\n` +
     `declare const content: () => ReactNode;\nexport default content;\n`,
-  '.css': 'export {};\n',
+  '.css':
+    `import type { Stylesheet } from 'hardkopy/declaration/stylesheet';\n` +
+    `declare const stylesheet: Stylesheet;\nexport default stylesheet;\n`,
   ...Object.fromEntries(imageExtensions.map((extension) => [extension, imageDecl])),
 };
 
@@ -126,5 +130,30 @@ export async function generateSidecars(root: string): Promise<string[]> {
     changed.push(...(await pruneOrphans(sidecarDir, `.d${ext}.ts`, expected)));
   }
 
+  changed.push(...(await generatePublicSidecars(root)));
   return changed;
 }
+
+/* The types of the files in public/, any of which can be imported for its address
+   (internal/public-file.ts). A site's package.json has the import that leads to them:
+
+     "#public/*": { "types": "./out/public-sidecar/*.d.ts", "default": "./public/*" }
+
+   Each is the file's whole name with `.d.ts` behind it, so kopi.svg.d.ts and not
+   kopi.d.svg.ts as above. That way tsc (6.0.3) has no rules of its own for a .json file, and
+   finds a file without an extension too. */
+async function generatePublicSidecars(root: string): Promise<string[]> {
+  const publicDir = publicDirOf(root);
+  const sidecarDir = publicSidecarDirOf(root);
+  const changed: string[] = [];
+  const expected = new Set<string>();
+  for (const file of await listFiles(publicDir, '')) {
+    const target = `${join(sidecarDir, relative(publicDir, file))}.d.ts`;
+    expected.add(target);
+    if (await writeIfChanged(target, generatedHeader(file) + publicFileDecl)) changed.push(target);
+  }
+  return [...changed, ...(await pruneOrphans(sidecarDir, '.d.ts', expected))];
+}
+
+const publicFileDecl =
+  '/** The address of the file on the site. */\ndeclare const address: string;\nexport default address;\n';

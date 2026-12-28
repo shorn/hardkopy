@@ -1,4 +1,4 @@
-/* The smallest site build() accepts: one page, a layout, no bundle and no .md. */
+/* The smallest site build() accepts: one page, a layout, no island and no .md. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 

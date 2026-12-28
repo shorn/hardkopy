@@ -147,10 +147,10 @@ function problemWith(
 ): Problem | undefined {
   const isLink = place === 'link';
   const isFragment = address === '' || address.startsWith('#');
-  // Dev gives a page the source of its scripts, which aren't in the model.
-  const isBundle = page.assets.scripts.includes(address) || page.assets.stylesheets.includes(address);
+  // Dev gives a page the source of its scripts and stylesheets, which isn't in the model.
+  const isCompiled = page.loads.scripts.includes(address) || page.loads.stylesheets.includes(address);
   // Anything but a link, such as a drawing or a form, means its own page by that.
-  if (isBundle || (isFragment && !isLink)) return undefined;
+  if (isCompiled || (isFragment && !isLink)) return undefined;
   const from = urlOfPage(site, page);
   const problem =
     place === 'href of <base>'

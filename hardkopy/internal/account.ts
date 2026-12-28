@@ -19,14 +19,14 @@ export function printAccount(site: Site, pages: readonly RenderedPage[]): void {
     if (origin === 'document') printLine(address, file);
   }
   for (const line of linesFor(pages.flatMap(({ unchanged }) => unchanged))) console.log(line);
-  const scripts = [...new Set(pages.flatMap(({ assets }) => assets.scripts))];
-  console.log(`\nBuilt ${site.pages.length} pages. Bundles: ${scripts.join(', ') || 'none'}`);
+  const scripts = [...new Set(pages.flatMap(({ loads }) => loads.scripts))];
+  console.log(`\nBuilt ${site.pages.length} pages. Scripts: ${scripts.join(', ') || 'none'}`);
 }
 
 const printLine = (address: string, file: string, note = ''): void =>
   console.log(`  ${address.padEnd(24)} -> out/site/${file}   ${note}`.trimEnd());
 
-const shippedWith = ({ address, assets: { scripts, stylesheets } }: RenderedPage): string =>
+const shippedWith = ({ address, loads: { scripts, stylesheets } }: RenderedPage): string =>
   [
     ...(address === undefined ? ['(notFound)'] : []),
     ...(scripts.length + stylesheets.length === 0

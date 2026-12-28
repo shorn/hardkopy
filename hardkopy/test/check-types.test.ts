@@ -48,6 +48,35 @@ test('a type error stops the build before it writes anything, and says where it 
   await expect(access(pageOf(root))).rejects.toThrow('ENOENT');
 });
 
+/* The code for a browser has a tsconfig.json of its own then, which the site's refers to. tsc
+   leaves that one out unless it's told to follow it. */
+test('a site can have its browser code checked apart, and a mistake in either stops the build', async () => {
+  const root = await workingCopy('minimal');
+  const shared = { extends: '../../../../tsconfig.json', exclude: [] };
+  const options = { composite: true, emitDeclarationOnly: true, rootDir: '.', allowImportingTsExtensions: true, rewriteRelativeImportExtensions: false };
+  const write = (file: string, content: unknown): Promise<void> =>
+    writeFile(join(root, file), typeof content === 'string' ? content : JSON.stringify(content), 'utf8');
+  await write('tsconfig.browser.json', { ...shared, compilerOptions: { ...options, outDir: 'out/type/browser', types: [] }, include: ['src/browser.ts'] });
+  await write('tsconfig.json', {
+    ...shared,
+    compilerOptions: { ...options, outDir: 'out/type/build', lib: ['ES2024'], types: ['node'] },
+    // Not the sitemap, which imports Hardkopy's source here. A site has Hardkopy's types.
+    include: ['src/build.ts'],
+    references: [{ path: './tsconfig.browser.json' }],
+  });
+  const good = 'export const browser = (): string => document.title;\n';
+  await write('src/browser.ts', good);
+  await write('src/build.ts', "import { browser } from './browser.ts';\nexport const both = [browser, process.cwd()];\n");
+  checkTypes(root);
+
+  await write('src/browser.ts', `${good}export const cwd = process.cwd();\n`);
+  expect(() => checkTypes(root)).toThrow(/src\/browser\.ts\(2,\d+\): error TS\d+: Cannot find name 'process'/);
+
+  await write('src/browser.ts', good);
+  await write('src/build.ts', 'export const title = document.title;\n');
+  expect(() => checkTypes(root)).toThrow(/src\/build\.ts\(1,\d+\): error TS\d+: Cannot find name 'document'/);
+});
+
 test('a site without a tsconfig.json is refused, saying why it needs one', async () => {
   await expect(buildAll(await workingCopy('minimal'))).rejects.toThrow(
     /^\[check] there's no tsconfig\.json in .*minimal — the build has tsc check the site/,

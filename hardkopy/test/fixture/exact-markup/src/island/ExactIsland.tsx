@@ -1,6 +1,14 @@
-import { reactIsland } from '#hardkopy/build-library/island.tsx';
-// Type-only, so it is erased: no runtime cycle with the bundle that activates it.
-import type exactBundle from './bundle.ts';
+import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { Island } from '#hardkopy/build-library/island.tsx';
+import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import Exact from './Exact';
+import { hydrateExact } from './hydrate-exact.ts';
 
-export const ExactIsland = reactIsland('Exact' satisfies keyof typeof exactBundle.islands, Exact);
+export const ExactIsland = () => (
+  <>
+    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={hydrateExact}>
+      <Exact />
+    </Island>
+    <PageScript src={islandStarter} />
+  </>
+);

@@ -5,7 +5,7 @@
    raw-but-valid string href, the audit's own positive case. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { routeTo } from '#hardkopy/build-library/route.ts';
+import { routeTo } from '#hardkopy/anywhere/route.ts';
 import { md } from './md-vocabulary.tsx';
 import oneBody, { src as oneSrc } from './one/index.tsx';
 import twoBody, { src as twoSrc } from './two/index.tsx';

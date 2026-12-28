@@ -38,13 +38,10 @@ const normalise = (html: string): string =>
     // transformIndexHtml injects @vitejs/plugin-react's refresh preamble as an
     // inline module script, and vite's HMR client as a src one
     .replace(/<script type="module">[\s\S]*?<\/script>/g, '')
-    .replace(/<script type="module" src="\/@[^"]*"><\/script>/g, '')
-    // a bundle resolves to its hashed path in the artifact, and to the
-    // source module vite serves in dev
-    .replace(/(<script type="module" src=")[^"]*(">)/g, '$1BUNDLE$2')
-    // dev pages carry no stylesheet <link>: a bundle's styles arrive through its
-    // module, which is also why a dev page flashes unstyled
-    .replace(/<link rel="stylesheet"[^>]*>/g, '')
+    .replace(/<script type="module" src="\/@(?!fs\/)[^"]*"><\/script>/g, '')
+    // a script or a stylesheet has its hashed path in the artifact, and the path of
+    // the source file that vite serves in dev
+    .replace(/( (?:src|data-script|data-starter)="|<link rel="stylesheet" href=")[^"]*\.(?:css|js|ts)\b[^"]*/g, '$1COMPILED')
     // the injection above leaves the head indented differently
     .replace(/>\s+</g, '><');
 
@@ -188,9 +185,10 @@ interface Witness {
    for that reason. Two independent witnesses that no navigation happened: the
    flag above, and the island's own count, which only a hot swap preserves. */
 test('an island edit hot-reloads in place, without a navigation', async ({ page }) => {
-  await page.goto(`${server.url}/widget`);
+  // Its script is only asked for once the page's own has run.
+  await page.goto(`${server.url}/widget`, { waitUntil: 'networkidle' });
 
-  const button = page.locator('[data-island="Counter"] button');
+  const button = page.locator('[data-island="hydrateCounter"] button');
   await expect(button).toHaveText('count: 41');
   await button.click();
   await expect(button).toHaveText('count: 42');
