@@ -150,19 +150,33 @@ These get through both:
 
 ## Separate type checks
 
-They fit, and need nothing from the islands. TypeScript's project references do it:
+A site can choose to have its code checked in three groups, each with only the types that it should use. The islands
+don't need anything for it, because TypeScript's project references do it.
 
-- A site that wants them adds a `tsconfig.browser.json` that lists its browser files, and refers to it from
-  `tsconfig.json`. tsc then checks a page against the types of `setUpMenu`, and not its code. So
-  `document` is an error in a page, node is one in browser code, and a wrong prop is still found.
-- Files that both use, such as `PictureViewer.tsx`, go in a third one. It has neither the browser's types nor
-  node's.
+- Build code gets node's types, and not the browser's. So `document` is an error in a page.
+- Browser code gets the browser's types, and not node's. A React component that hydrates belongs here, although the
+  build renders it too. Its click handlers and effects only run in the browser, and may use `document`. If it uses
+  `document` while it renders, the build stops.
+- Functions that both sides call, such as `textIn` in `searchable-page.ts`, get neither.
+  - This is the best reason to split, because such a function is easy to write so that it works in one place and
+    breaks in the other. One that uses `process` passes the build, and only breaks in a reader's browser.
+  - It's strict. TypeScript has no types there for `console`, `URL` and `setTimeout` either, which both places do
+    have. A site has to declare the ones that it wants.
+
+How a site does it, and what follows from it:
+
+- Each group is a `tsconfig` of its own, and says which files are in it. `tsconfig.json` is the one for build code,
+  and refers to the others. Each can have other compiler options as well.
+- tsc checks a page against the types of `setUpMenu`, and not its code. A wrong prop is still found.
 - The editor shows the same mistakes, because it reads the same files.
-- Hardkopy has to run `tsc -b` for such a site. Today's `tsc -p` only checks what
-  `tsconfig.json` itself lists, and misses the mistakes in browser code.
-- A simple site keeps its one `tsconfig.json`, and nothing changes for it.
-- There's one catch. Browser code can't import a page then, because the page would import the browser code
-  and the other way round. Such a site calls `routeTo` in the page, and passes the address as a prop.
+- Browser code can't import a page then, because the page would import the browser code and the other way round.
+  Such a site calls `routeTo` in the page, and passes the address as a prop.
+- Hardkopy has to run `tsc -b` for such a site. Today's `tsc -p` only checks what `tsconfig.json` itself lists, and
+  misses the mistakes in browser code.
+- It only changes what's checked. Vite builds the site in the same way.
+
+A simple site keeps its one `tsconfig.json`, and nothing changes for it. The docs should recommend the split to
+anybody who writes functions that run in both.
 
 This corrects [solution-notes.md](./solution-notes.md), which says that a check of a page has to check the
 browser code too. That's only so without project references.
@@ -252,7 +266,7 @@ Not tried, so only believed:
 3. Decided: a page's own file never goes to the browser, so an island's component can't be in it. The component
    can share a file with other components.
 4. Decided: markdown names a file in `public/` by its relative path.
-5. Should separate type checks be documented as something that a site can choose, with addresses passed as
-   props? I recommend it. Hardkopy only has to run `tsc -b`.
+5. Decided: a site can choose separate type checks, in the three groups above, and the docs recommend them for
+   functions that run in both.
 6. What should `reactHydrates` be called? I'd use `hydrateWithReact` and `replaceWithReact`, because
    `reactHydrates` reads like a yes/no question.
