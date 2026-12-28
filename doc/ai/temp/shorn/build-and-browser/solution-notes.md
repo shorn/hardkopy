@@ -26,8 +26,8 @@ Node's types are there in an island. The author thinks that's plainly wrong, and
 only went unnoticed because the sites have so little browser code. Search on the doc site
 would change that.
 
-The author has put this off until after the design of the islands. So has the idea of separate
-dependencies for one page or island.
+The author would like this from the design of the islands, if it fits without taking that over.
+[design-prompt.md](./design-prompt.md) says how far to go.
 
 - One idea for it:
   - With one `tsconfig.json`, the build could run tsc twice, with settings that it works out
@@ -144,7 +144,7 @@ This is an idea, and wasn't tried.
 
 ## Open questions for the design
 
-- For later, with the separate type checks: how a page refers to its browser code without tsc checking
+- For the separate type checks: how a page refers to its browser code without tsc checking
   that code as part of the page.
 - [island-type-checking.md](/hardkopy/doc/island-type-checking.md) has a possible fix for checking
   an island's name and props.

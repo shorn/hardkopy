@@ -92,6 +92,19 @@ Everything else in the sketches only shows what I'm after: names, props, files a
 `<Island>`, `<PageScript>` and the starter themselves. If something else is simpler or better, propose it,
 and show me how the site's code would read then.
 
+## What I'd also like, if it fits
+
+I'd like build code and browser code to be type-checked separately. One `tsconfig.json` covers a whole site
+today, so using `document` in a page is no type error, and neither is using Node in an island.
+
+- Work out the design for the islands first, without this. Then see whether this fits it.
+- If it fits easily, put it in the design. A simple site still only needs one `tsconfig.json`.
+- If it would change how a site's code reads, or make the design much bigger, leave it out. Then tell me
+  what it would take, and whether your design makes it harder to add later. That's a good answer too.
+- The same goes for a page or an island with dependencies of its own, and that matters less to me.
+- solution-notes.md has what was found out. The hard part is that a page imports the function that it gives
+  to an island, so tsc checks the browser code along with the page.
+
 ## What I want back
 
 - One design, short enough to read in one sitting, in a file in this directory. No plan of steps yet.
@@ -124,8 +137,3 @@ solution-notes.md says what was tried.
 - Diagrams.
 - A bigger example site, between hello-world and the doc site.
 - A step after the build that opens each page as a browser would, to find scripts that crash.
-- Type-checking build code and browser code separately, and separate dependencies for one page or island.
-  One `tsconfig.json` covers a whole site today, so using `document` in a page is no type error, and
-  neither is using Node in an island. I want to fix that one day, and not as part of this.
-  - Don't design it. If your design would make it harder to do later, tell me. solution-notes.md has what
-    was found out about it.
