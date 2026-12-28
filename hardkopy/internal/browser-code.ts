@@ -45,6 +45,9 @@ export function browserCodePlugin(root: string, pages: PageAddresses): Plugin {
       const file = fileOfId(id);
       const page = pages.of(file);
       if (page === undefined) return null;
+      if (page.address === undefined) {
+        throw new Error(`code that runs in the browser imports ${show(file)}, which has no address: ${page.problem}`);
+      }
       const parsed = await parseFile(this, file, await readFile(file, 'utf8'));
       return standInFor(exportsOfMeta(parsed), page);
     },
@@ -106,11 +109,11 @@ const exportsOfMeta = ({ body }: Program): string[] =>
     .filter(({ init }) => init?.type === 'MetaProperty')
     .map(({ id }) => id.name);
 
-/** What a module imports, but for an `import *`. */
+/** What a module imports. */
 const importsIn = ({ body }: Program): { from: string; names: string[] }[] =>
   body
     .filter(({ type }) => type === 'ImportDeclaration')
     .map(({ source, specifiers = [] }) => ({
       from: source?.value ?? '',
-      names: specifiers.flatMap(({ type, imported }) => (type === 'ImportDefaultSpecifier' ? 'default' : (imported?.name ?? []))),
+      names: specifiers.map(({ type, imported }) => imported?.name ?? (type === 'ImportDefaultSpecifier' ? 'default' : '*')),
     }));

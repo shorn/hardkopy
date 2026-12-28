@@ -2,8 +2,9 @@
    mistakes stop the build. Then artifact and dev: what a browser makes of it, which has to be
    the same in both (doc/code/testing.md). The mistakes that tsc finds are in
    island-types.tsx. */
-import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { cp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { buildSite, workingCopy } from './fixture.ts';
 import { startDev, startPreview, type FixtureServer } from './server.ts';
@@ -49,6 +50,19 @@ const mistakes: Record<string, { edits: readonly Edit[]; refusal: string }> = {
   "browser code that imports more than the address from a page's file": {
     edits: [inLoad("import { metadata } from './other.tsx';\nexport const it = () => metadata;")],
     refusal: "src/load.ts runs in the browser, and it imports metadata from src/other.tsx. That's a page's own file",
+  },
+  'browser code that imports a whole page': {
+    edits: [inLoad("import * as page from './other.tsx';\nexport const it = () => page.metadata;")],
+    refusal: "src/load.ts runs in the browser, and it imports * from src/other.tsx. That's a page's own file",
+  },
+  'browser code that imports a file which is two pages': {
+    edits: [
+      inLoad("import { src as twice } from './twice.tsx';\nexport const it = () => routeTo(twice);"),
+      ['src/twice.tsx', '', "export const src = import.meta;\nexport const metadata = { title: 'Twice' };\nexport const body = () => <h1>Twice</h1>;\n"],
+      ['src/sitemap.tsx', "import * as other", "import * as twice from './twice.tsx';\nimport * as other"],
+      ['src/sitemap.tsx', "    { route: '/other'", "    { route: '/one', ...twice },\n    { route: '/two', ...twice },\n    { route: '/other'"],
+    ],
+    refusal: 'code that runs in the browser imports src/twice.tsx, which has no address: src/twice.tsx could mean',
   },
   "browser code that imports a page which isn't in the sitemap": {
     edits: [
@@ -107,6 +121,30 @@ test('a mistake in an island is known to be where the island is written', async 
   const lines = (await readFile(join(await workingCopy('browser-code'), 'src', 'home.tsx'), 'utf8')).split('\n');
   const line = lines.findIndex((it) => it.includes('runInBrowser={hydrateCounter}')) + 1;
   expect(refusal).toMatch(new RegExp(`\\n +at src/home\\.tsx:${line}$`));
+});
+
+/* A site that links to a local Hardkopy has a React of its own beside Hardkopy's. A hook
+   finds nothing if one of them renders a component that uses the other. This is only tried in
+   dev, because that's a process of its own, and Playwright changes what `require` does in
+   this one. */
+test("Hardkopy uses the site's copy of React, if there are two", async ({ page }) => {
+  const root = await siteWith([]);
+  const hardkopyRequire = createRequire(import.meta.url);
+  for (const name of ['react', 'react-dom', 'scheduler']) {
+    const from = dirname(createRequire(hardkopyRequire.resolve('react-dom')).resolve(`${name}/package.json`));
+    await cp(from, join(root, 'node_modules', name), { recursive: true });
+  }
+  const server = await startDev(root, canonicalBase);
+  try {
+    await page.goto(`${server.url}/docs/`);
+    await expect(page.locator('[data-island="hydrateCounter"] button')).toHaveText('count: 3');
+    const replaced = page.locator('[data-island="replaceCounter"]');
+    await replaced.scrollIntoViewIfNeeded();
+    await replaced.getByRole('button').click();
+    await expect(replaced.getByRole('button')).toHaveText('count: 8');
+  } finally {
+    await server.stop();
+  }
 });
 
 test.describe('the build', () => {

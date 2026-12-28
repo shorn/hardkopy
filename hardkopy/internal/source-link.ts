@@ -52,9 +52,9 @@ function whyNoPage({ root, pages, notFound }: PagesOfSite, path: string): string
 }
 
 /** The href of a link in markdown. A relative one in a `.md` file names a file, and
-    gets the URL of its page, or of the file itself if that's in public/. Any other stays as it's written. Whether it leads anywhere
-    is checked with everything else on the page, so that one build finds every broken
-    link. `file` is undefined in an md template, and `line` is then that of the template. */
+    gets the URL of its page, or of the file itself if that's in public/. Any other stays
+    as it's written. Whether it leads anywhere is checked with everything else on the page,
+    so that one build finds every broken link. `file` is undefined in an md template, and `line` is then that of the template. */
 export function hrefForMarkdown(written: string, file: string | undefined, at: WrittenAt | undefined): string | undefined {
   const name = `md link (${written}) in ${file ?? 'an md template'}`;
   const { site, page: writtenOn, markdownLinks, written: noteTo, problems } = currentRender(name);

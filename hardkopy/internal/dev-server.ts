@@ -22,7 +22,7 @@
 import http from 'node:http';
 import { existsSync, watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { relative, resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import type { Root } from 'hast';
 import { normalizePath, type ViteDevServer } from 'vite';
 import {
@@ -326,7 +326,8 @@ async function sendFile(res: http.ServerResponse, { file, content }: OutputFile)
     because Vite does that for each file that a browser asks for. */
 function servedAt(root: string, prefix: string, file: string): string {
   const path = normalizePath(relative(root, file));
-  return path.startsWith('..') ? `${prefix}/@fs/${file.replace(/^\//, '')}` : `${prefix}/${path}`;
+  // On Windows it's a full path if the file is on another drive.
+  return path.startsWith('..') || isAbsolute(path) ? `${prefix}/@fs/${file.replace(/^\//, '')}` : `${prefix}/${path}`;
 }
 
 async function renderPage(
