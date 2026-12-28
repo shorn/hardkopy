@@ -10,6 +10,7 @@ import { refuseClashes } from '#hardkopy/internal/clash.ts';
 import { documentsOf } from '#hardkopy/internal/document.ts';
 import type { ImageCollection } from '#hardkopy/internal/image-modules.ts';
 import type { Site, SiteFile } from '#hardkopy/internal/model.ts';
+import type { SourceFiles } from '#hardkopy/internal/source-files.ts';
 import { declaredNotFound, declaredPages, declaredRedirects } from '#hardkopy/internal/routes.ts';
 
 /** What a site is made of. */
@@ -24,6 +25,7 @@ export interface SiteParts {
   images: ImageCollection;
   /** The `.md` files that a page's module imports itself (internal/host.ts). */
   markdownIn: (src: string) => readonly string[];
+  source: SourceFiles;
   /** What Vite compiled the site's bundles into. Dev has none, because Vite serves it
       each module as it is. */
   compiled: readonly SiteFile[] | undefined;
@@ -32,7 +34,7 @@ export interface SiteParts {
 /** Puts the model together, and refuses a site that couldn't be published as it
     says. */
 export async function makeSite(parts: SiteParts): Promise<Site> {
-  const { root, sitemap, canonicalBase, robots, images, markdownIn, compiled } = parts;
+  const { root, sitemap, canonicalBase, robots, images, markdownIn, source, compiled } = parts;
   const pages = declaredPages(sitemap, root, markdownIn);
   const addresses = addressesOf(sitemap, canonicalBase);
   const siteUrl = canonicalBase === undefined ? undefined : addresses[0];
@@ -57,6 +59,7 @@ export async function makeSite(parts: SiteParts): Promise<Site> {
     redirects,
     files,
     byAddress: new Map(items.map((item) => [item.address, item])),
+    source,
     hasCompiledFiles: compiled !== undefined,
   };
 }

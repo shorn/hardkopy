@@ -8,6 +8,7 @@ import { isImage } from '#hardkopy/internal/content-type.ts';
 import { isRelative } from '#hardkopy/internal/look-up.ts';
 import type { Site, SitePage } from '#hardkopy/internal/model.ts';
 import { currentRender } from '#hardkopy/internal/render-slot.ts';
+import type { WrittenAt } from '#hardkopy/internal/written.ts';
 import { pageLabel, srcToRootRel } from '#hardkopy/internal/routes.ts';
 
 /** The page that a path from the root means, or what's wrong with the path. This is the
@@ -48,13 +49,17 @@ function whyNoPage({ root, pages, notFound }: Site, path: string): string {
 /** The href of a link in markdown. A relative one in a `.md` file names a file, and
     gets the URL of its page. Any other stays as it's written. Whether it leads anywhere
     is checked with everything else on the page, so that one build finds every broken
-    link. `file` is undefined in an md template. */
-export function hrefForMarkdown(written: string, file: string | undefined): string | undefined {
+    link. `file` is undefined in an md template, and `line` is then that of the template. */
+export function hrefForMarkdown(written: string, file: string | undefined, at: WrittenAt | undefined): string | undefined {
   const name = `md link (${written}) in ${file ?? 'an md template'}`;
-  const { site, page: writtenOn, markdownLinks, problems } = currentRender(name);
+  const { site, page: writtenOn, markdownLinks, written: noteTo, problems } = currentRender(name);
+  const noted = (href: string): string => {
+    markdownLinks.push({ name, href });
+    if (at !== undefined) noteTo.links.push({ ...at, href });
+    return href;
+  };
   if (file === undefined || !isRelative(written) || written.startsWith('#')) {
-    markdownLinks.push({ name, href: written });
-    return written;
+    return noted(written);
   }
   const [path, fragment] = splitFragment(written);
   // An author can write './my%20page.md', and remark escapes a link that's written as
@@ -62,12 +67,10 @@ export function hrefForMarkdown(written: string, file: string | undefined): stri
   const target = resolve(site.root, dirname(file), decode(path) ?? path);
   const { page, problem } = pageOfSource(site, normalizePath(relative(site.root, target)));
   if (page === undefined) {
-    problems.push({ where: pageLabel(writtenOn), what: `${name}: ${problem}` });
+    problems.push({ where: pageLabel(writtenOn), what: `${name}: ${problem}`, place: at && { known: [`${at.file}:${at.line}`] } });
     return undefined;
   }
-  const href = `${site.prefix}${page.address}${fragment}`;
-  markdownLinks.push({ name, href });
-  return href;
+  return noted(`${site.prefix}${page.address}${fragment}`);
 }
 
 const splitFragment = (ref: string): [string, string] => {
@@ -78,7 +81,7 @@ const splitFragment = (ref: string): [string, string] => {
 /** The URL of the page whose module identity this is — routeTo's engine. */
 export function hrefForSrc(src: ImportMeta, context: string): string {
   const { site } = currentRender(context);
-  const { page, problem } = pageOfSource(site, srcToRootRel(src, site.root, `[prerender] ${context}`));
-  if (page === undefined) throw new Error(`[prerender] ${context}: ${problem}`);
+  const { page, problem } = pageOfSource(site, srcToRootRel(src, site.root, context));
+  if (page === undefined) throw new Error(`${context}: ${problem}`);
   return `${site.prefix}${page.address}`;
 }

@@ -15,6 +15,7 @@
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build as viteBuild, type Plugin } from 'vite';
+import { malformedUrlPlugin } from '#hardkopy/internal/check-stylesheet.ts';
 import { bundleEntryPlugin, type BundleEntry } from '#hardkopy/internal/entries.ts';
 import type { SiteFile } from '#hardkopy/internal/model.ts';
 import type { ResolvedBundle } from '#hardkopy/internal/prerender.tsx';
@@ -54,7 +55,7 @@ export async function compileBundles(
     // host has the same one (internal/host.ts).
     base: `${prefix}/`,
     logLevel: 'warn',
-    plugins: [bundleEntryPlugin(root), ...plugins],
+    plugins: [bundleEntryPlugin(root), malformedUrlPlugin(root), ...plugins],
     // Always the consumer-project's own React. A consumer-project that links to a
     // local Hardkopy folder can also reach the copy of React installed in that
     // folder, and React breaks when one page mixes two copies.

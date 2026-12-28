@@ -27,8 +27,11 @@ import type { Link } from '#hardkopy/declaration/transform.tsx';
 import { fullUrl } from '#hardkopy/internal/address.ts';
 import { linkName } from '#hardkopy/internal/check-address.ts';
 import { lookUp, urlOfPage } from '#hardkopy/internal/look-up.ts';
+import { explained } from '#hardkopy/internal/explained.ts';
 import type { Problem } from '#hardkopy/internal/model.ts';
+import { placeOfElement } from '#hardkopy/internal/source-place.ts';
 import {
+  checkedElements,
   elementsOf,
   EXACT_PREFIX,
   holderOf,
@@ -77,10 +80,15 @@ const unreadHtml = (tree: Root): string[] =>
 
 /** Runs the site's checks on the page that's being made. */
 export async function runSiteChecks(tree: Root): Promise<void> {
-  const { site, page, problems } = currentRender('a check');
+  const { site, page, problems, written, elementOf } = currentRender('a check');
   for (const [i, check] of (site.sitemap.checks ?? []).entries()) {
     const found = await run('checks', i, check, tree);
-    problems.push(...found.map((what) => ({ where: pageLabel(page), what })));
+    const all = checkedElements(tree);
+    for (const what of found) {
+      const element = elementOf.get(what);
+      const place = element && placeOfElement(site, { src: page.src, written }, element, all);
+      problems.push({ where: pageLabel(page), what, place });
+    }
   }
 }
 
@@ -124,16 +132,6 @@ const nameInList = (list: Render['list'], i: number, { name }: Transform | Check
 export const named = <F extends object>(name: string, helper: F): F =>
   Object.defineProperty(helper, 'name', { value: name });
 
-/** An error that says where it was. It keeps the stack of the one that was thrown, because
-    that has the line in the site's file. */
-function explained(what: string, err: unknown): Error {
-  const { message, stack = '', cause } = err instanceof Error ? err : new Error(String(err));
-  // Node prints a cause that's undefined too.
-  const error = new Error(`${what}: ${message}`, cause === undefined ? {} : { cause });
-  error.stack = `Error: ${error.message}\n${stack.split('\n').filter((line) => /^\s+at /.test(line)).join('\n')}`;
-  return error;
-}
-
 /* ---- each element ------------------------------------------------------- */
 
 type Props = Record<string, unknown>;
@@ -162,7 +160,9 @@ export function eachMatch(
       if (render.list === 'transforms' && answer === null) return [];
       if (render.list === 'transforms' && isValidElement(answer)) return readFragment(htmlOf(answer), inside);
       for (const it of [answer].flat()) {
-        others.push(typeof it === 'string' ? `${nameOf(element, render)} ${it}` : it);
+        const other: unknown = typeof it === 'string' ? `${nameOf(element, render)} ${it}` : it;
+        if (typeof other === 'string') render.elementOf.set(other, element);
+        others.push(other);
       }
       return undefined;
     } catch (err) {

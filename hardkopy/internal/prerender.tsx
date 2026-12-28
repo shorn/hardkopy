@@ -12,12 +12,16 @@
 
    Whatever runs here reaches the site through internal/render-slot.ts. */
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactNode } from 'react';
 import type { Bundle } from '#hardkopy/declaration/bundle.ts';
 import type { BundleAssets } from '#hardkopy/declaration/sitemap.ts';
 import { bundlesOf } from '#hardkopy/internal/entries.ts';
+import { explained } from '#hardkopy/internal/explained.ts';
 import type { RenderedPage, Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/model.ts';
 import { readPage } from '#hardkopy/internal/page-tree.ts';
 import { withRender, type Render } from '#hardkopy/internal/render-slot.ts';
+import { pageLabel } from '#hardkopy/internal/routes.ts';
+import { Written } from '#hardkopy/internal/written.ts';
 import { runSiteChecks, runTransforms } from '#hardkopy/internal/transform.ts';
 
 /** What one bundle resolves to on a page. */
@@ -49,13 +53,20 @@ export function prerenderPage(
     stylesheets: [...new Set(resolved.flatMap((r) => r.stylesheets))],
   };
 
-  const render: Render = { site, page, markdownLinks: [], problems: [], list: 'transforms', pieceCount: 0 };
+  const render: Render = { site, page, markdownLinks: [], problems: [], written: new Written(), elementOf: new Map(), list: 'transforms', pieceCount: 0 };
   return withRender(render, async () => {
-    const markup = renderToStaticMarkup(site.sitemap.layout(<Body />, metadata, assets));
-    const tree = readPage(`<!doctype html>${markup}`);
+    const tree = readPage(`<!doctype html>${markupOf(page, () => site.sitemap.layout(<Body />, metadata, assets))}`);
     const unchanged = await runTransforms(tree);
     await runSiteChecks(tree);
-    const { markdownLinks, problems } = render;
-    return { ...page, tree, assets, markdownLinks, unchanged, problems };
+    const { markdownLinks, problems, written } = render;
+    return { ...page, tree, assets, markdownLinks, written, unchanged, problems };
   });
+}
+
+function markupOf(page: SitePage | SiteNotFoundPage, layout: () => ReactNode): string {
+  try {
+    return renderToStaticMarkup(layout());
+  } catch (err) {
+    throw explained(`[prerender] ${pageLabel(page)}`, err);
+  }
 }

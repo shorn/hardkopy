@@ -4,7 +4,10 @@
    A check is a function that's given the model of the site (internal/model.ts) and the
    rendered pages, and returns what's wrong. To add one, write the function and put it
    in the list. In dev it gets one page, and a model without the compiled files, so it
-   can't take what's missing there for a mistake. */
+   can't take what's missing there for a mistake.
+
+   A check here is about how the site fits together. Hardkopy isn't an HTML validator, and
+   goal.md says where a check of the HTML itself belongs ("What Hardkopy doesn't check"). */
 import { checkAddresses } from '#hardkopy/internal/check-address.ts';
 import { checkFeeds } from '#hardkopy/internal/check-feed.ts';
 import { checkIds } from '#hardkopy/internal/check-id.ts';
@@ -12,6 +15,7 @@ import { checkIslands } from '#hardkopy/internal/check-island.ts';
 import { checkStylesheets } from '#hardkopy/internal/check-stylesheet.ts';
 import { lookUp } from '#hardkopy/internal/look-up.ts';
 import type { Problem, RenderedPage, Site } from '#hardkopy/internal/model.ts';
+import { likelyInSitemap, type SourcePlace } from '#hardkopy/internal/source-place.ts';
 
 type SiteCheck = (site: Site, pages: readonly RenderedPage[]) => readonly Problem[];
 
@@ -35,14 +39,29 @@ export function runChecks(site: Site, pages: readonly RenderedPage[]): void {
   throw new Error(['[compose] the site has problems:', ...linesFor(problems)].join('\n'));
 }
 
-/** Says each thing once, with the first few places that it's in: a mistake in the layout
-    is on every page. */
+/** Says each thing once, with the first few pages that it's on: a mistake in the layout is
+    on every page. Where it comes from is on the lines below. */
 export function linesFor(problems: readonly Problem[]): string[] {
-  const places = new Map<string, Set<string>>();
-  for (const { where, what } of problems) {
-    places.set(what, (places.get(what) ?? new Set()).add(where));
+  const byWhat = new Map<string, Problem[]>();
+  for (const problem of problems) {
+    byWhat.set(problem.what, [...(byWhat.get(problem.what) ?? []), problem]);
   }
-  return [...places].map(([what, wheres]) => `  ${firstFew([...wheres])}: ${what}`);
+  return [...byWhat].flatMap(([what, same]) => [
+    `  ${firstFew([...new Set(same.map(({ where }) => where))])}: ${what}`,
+    ...placeLines(same.flatMap(({ place }) => place ?? [])),
+  ]);
+}
+
+function placeLines(places: readonly SourcePlace[]): string[] {
+  const all = (part: keyof SourcePlace): string[] => [...new Set(places.flatMap((place) => place[part] ?? []))];
+  const known = all('known');
+  const guesses = all('guesses').filter((guess) => !known.some((line) => guess.startsWith(`${line} `)));
+  return [
+    ...known.map((line) => `      at ${line}`),
+    ...all('element').map((line) => `      ${line}`),
+    ...all('passedIn').map((line) => `      passed in at ${line}`),
+    ...(guesses.length === 0 ? [] : ['      probably from:', ...guesses.map((line) => `        ${line}`)]),
+  ];
 }
 
 const firstFew = (all: readonly string[]): string =>
@@ -64,6 +83,6 @@ function checkSiteUrls({ canonicalBase, addresses: [builtFor, ...listed] }: Site
 function checkExternalUrls(site: Site): Problem[] {
   return Object.entries(site.sitemap.externalUrls ?? {}).flatMap(([name, address]) => {
     const { problem } = lookUp(site, address, undefined);
-    return problem === undefined ? [] : [{ where: `externalUrls.${name}`, what: `${address} ${problem}` }];
+    return problem === undefined ? [] : [{ where: `externalUrls.${name}`, what: `${address} ${problem}`, place: likelyInSitemap(site, address) }];
   });
 }

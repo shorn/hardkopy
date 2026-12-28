@@ -1,6 +1,7 @@
-/* Checks what every link and every other address on a page leads to, down to the id
+/* Checks what every link and every other address of a page leads to, down to the id
    that a #fragment names. It takes every rendered page, because the ids are only known
-   then.
+   then. An address is checked as the author wrote it, and the finished HTML only for the
+   addresses that nobody wrote on an element.
 
    It doesn't look inside a script or a comment, or at an address that no reader would
    miss, such as the cite of a <blockquote>. */
@@ -10,6 +11,8 @@ import { urlsInCss } from '#hardkopy/internal/check-stylesheet.ts';
 import { lookUp, urlOfPage } from '#hardkopy/internal/look-up.ts';
 import type { Problem, RenderedPage, Site } from '#hardkopy/internal/model.ts';
 import { checkedElements } from '#hardkopy/internal/page-tree.ts';
+import { likelyPlaces, madeFor, placeOfText, type SourcePlace } from '#hardkopy/internal/source-place.ts';
+import type { Made } from '#hardkopy/internal/written.ts';
 import { pageLabel } from '#hardkopy/internal/routes.ts';
 
 /** The attributes that hold an address, and the elements that they do it on. Hast
@@ -66,14 +69,14 @@ function addressesInMeta({ properties }: Element, content: string): string[] {
 }
 
 /** An address on a page, and where it is. */
-interface Written {
+interface Address {
   address: string;
   /** As a message names it: 'src of <img>'. A link's own address needs no more than
       'link'. */
   place: string;
 }
 
-function* addressesOn(elements: readonly Element[]): Generator<Written> {
+function* addressesOn(elements: readonly Element[]): Generator<Address> {
   for (const element of elements) {
     const { tagName, properties, children } = element;
     for (const [attribute, property] of Object.entries(properties)) {
@@ -96,34 +99,68 @@ const whyNoBase =
 
 export function checkAddresses(site: Site, pages: readonly RenderedPage[]): Problem[] {
   const idsByRoute = idsOf(pages);
-  return pages.flatMap((page) => addressProblems(site, page, idsByRoute));
+  return pages.flatMap((page) => {
+    const written = writtenAddresses(site, page);
+    // TSX can make an element that never gets onto the page, and a transform can change one.
+    // What isn't on the page is no mistake.
+    const onPage = new Map([...addressesOn(checkedElements(page.tree))].map((it) => [it.address, it]));
+    return [...onPage].flatMap(([address, found]) => {
+      const wrote = written.get(address);
+      const problem =
+        wrote === undefined
+          ? problemWith(site, page, idsByRoute, found, () => likelyPlaces(site, page, address))
+          : problemWith(site, page, idsByRoute, wrote, () => placeOfText(site, page, wrote.elements, address));
+      return problem ?? [];
+    });
+  });
 }
 
-function addressProblems(site: Site, page: RenderedPage, idsByRoute: IdsByRoute): Problem[] {
-  const elements = checkedElements(page.tree);
-  const from = urlOfPage(site, page);
-  // Dev gives a page the source of its scripts, which aren't in the model.
-  const bundleAssets = new Set([...page.assets.scripts, ...page.assets.stylesheets]);
-  // One for each address, naming the last place that has it. React writes a preload
-  // <link> of its own above an <img> (react-dom 19.2.7), and the author would look
-  // for that link in vain.
-  const problems = new Map<string, Problem>();
-  for (const { address, place } of addressesOn(elements)) {
-    const isLink = place === 'link';
-    const isFragment = address === '' || address.startsWith('#');
-    // Anything but a link, such as a drawing or a form, means its own page by that.
-    if (bundleAssets.has(address) || (isFragment && !isLink)) continue;
-    const problem =
-      place === 'href of <base>'
-        ? whyNoBase
-        : isLink
-          ? whyWrongLink(site, address, from, idsByRoute, page)
-          : lookUp(site, address, from).problem;
-    if (problem === undefined) continue;
-    const subject = isLink ? linkName(address, page) : `${address} in the ${place}`;
-    problems.set(address, { where: pageLabel(page), what: `${subject} ${problem}` });
+/** The addresses that TSX and markdown give to an element of a page, and those elements. The
+    page has others too, such as those in raw HTML, or from a rehype plugin. */
+function writtenAddresses(site: Site, page: RenderedPage): Map<string, Address & { elements: Made[] }> {
+  const written = new Map<string, Address & { elements: Made[] }>();
+  for (const made of madeFor(site, page.written)) {
+    if (made.tag === undefined) continue;
+    for (const { address, place } of addressesOn([asInTree(made.tag, made.props)])) {
+      written.set(address, { address, place, elements: [...(written.get(address)?.elements ?? []), made] });
+    }
   }
-  return [...problems.values()];
+  return written;
+}
+
+/** An element of TSX as the tree has it, with what addressesOn looks at. */
+function asInTree(tagName: string, props: Made['props']): Element {
+  const properties: Element['properties'] = {};
+  for (const [name, value] of Object.entries(props)) {
+    if (typeof value === 'string') properties[name === 'xlinkHref' ? 'xLinkHref' : name] = value;
+    else if (name === 'style' && value !== null) properties[name] = Object.values(value as object).join(';');
+  }
+  return { type: 'element', tagName, properties, children: [] };
+}
+
+function problemWith(
+  site: Site,
+  page: RenderedPage,
+  idsByRoute: IdsByRoute,
+  { address, place }: Address,
+  sourceOf: () => SourcePlace,
+): Problem | undefined {
+  const isLink = place === 'link';
+  const isFragment = address === '' || address.startsWith('#');
+  // Dev gives a page the source of its scripts, which aren't in the model.
+  const isBundle = page.assets.scripts.includes(address) || page.assets.stylesheets.includes(address);
+  // Anything but a link, such as a drawing or a form, means its own page by that.
+  if (isBundle || (isFragment && !isLink)) return undefined;
+  const from = urlOfPage(site, page);
+  const problem =
+    place === 'href of <base>'
+      ? whyNoBase
+      : isLink
+        ? whyWrongLink(site, address, from, idsByRoute, page)
+        : lookUp(site, address, from).problem;
+  if (problem === undefined) return undefined;
+  const subject = isLink ? linkName(address, page) : `${address} in the ${place}`;
+  return { where: pageLabel(page), what: `${subject} ${problem}`, place: sourceOf() };
 }
 
 /** What's wrong with a link, down to the id that its #fragment names. */

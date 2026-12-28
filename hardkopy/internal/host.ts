@@ -11,8 +11,10 @@ import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, normalizePath, type LogLevel, type Plugin, type ViteDevServer } from 'vite';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import { malformedUrlPlugin } from '#hardkopy/internal/check-stylesheet.ts';
 import { bundleEntryPlugin } from '#hardkopy/internal/entries.ts';
 import { isMdModuleId } from '#hardkopy/internal/md-transform.ts';
+import { forgetFile } from '#hardkopy/internal/written.ts';
 import type { prerenderPage } from '#hardkopy/internal/prerender.tsx';
 
 /** The prerender module's surface, as the host hands it back. */
@@ -41,6 +43,8 @@ export function createHost(
     // browser client as the address to connect to.
     server: { middlewareMode: true, hmr: { host: '127.0.0.1' } },
     logLevel,
+    // Vite then compiles each element of TSX with its file and line, in a build too.
+    oxc: { jsx: { development: true } },
     // always the consumer-project's own React, for the reason given in
     // compile-bundles.ts
     resolve: { dedupe: ['react', 'react-dom'] },
@@ -50,8 +54,23 @@ export function createHost(
     // dev serves the synthesized bundle entries from the same plugin the build
     // uses, so a page's <script> url means the same thing in both; callers
     // append per-run plugins (the image collection) the same way
-    plugins: [bundleEntryPlugin(root), ...plugins],
+    plugins: [bundleEntryPlugin(root), malformedUrlPlugin(root), writtenPlugin(), ...plugins],
   });
+}
+
+/** Has TSX that makes a page use internal/jsx.ts. What dev gives a browser keeps React's own, and
+    so does a file that names another JSX runtime, such as Preact's. */
+function writtenPlugin(): Plugin {
+  const runtime = normalizePath(fileURLToPath(import.meta.resolve('#hardkopy/internal/jsx.ts')));
+  return {
+    name: 'hardkopy-written',
+    applyToEnvironment: ({ name }) => name === 'ssr',
+    transform(code, id) {
+      forgetFile(id);
+      const compiled = code.replace(/(["'])react\/jsx-dev-runtime\1/, JSON.stringify(runtime));
+      return compiled === code ? null : { code: compiled, map: null };
+    },
+  };
 }
 
 /** Load a site's sitemap module and check its default export is one. The cast

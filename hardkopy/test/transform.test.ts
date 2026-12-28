@@ -5,7 +5,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { buildFixture, buildSite, editSitemap, workingCopy, type SiteFacts } from './fixture.ts';
+import { buildFixture, buildSite, editSitemap, problemsIn, workingCopy, type SiteFacts } from './fixture.ts';
 import { startDev, startPreview, type FixtureServer } from './server.ts';
 
 const canonicalBase = 'https://site.example';
@@ -517,7 +517,7 @@ test.describe('checks', () => {
     await edit?.(root);
     return buildSite(root, { canonicalBase }).then(
       () => ['nothing was refused'],
-      (err: Error) => err.message.split('\n'),
+      (err: Error) => problemsIn(err.message),
     );
   };
 

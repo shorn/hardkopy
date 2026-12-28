@@ -208,6 +208,17 @@ highlighting policy type.
 - a change that a transform makes in an island is printed, and doesn't stop the build.
   Rejected: refusing it. The island can be somebody else's component, and then one link in
   it would mean that the site can't use `openInNewTab` at all
+- where each element is written is noted beside the page while it renders, by a JSX runtime
+  that only the build uses. Rejected: marking each element in the HTML with its file and
+  line, and taking the marks out again. What a framework rendered in an island has to stay
+  exactly as it was, and a rehype plugin can drop a mark. Also rejected: taking any line with
+  the same text for the place. It's right often enough for a guess, and an error calls it one
+- Hardkopy doesn't validate HTML ([Goal](../goal/goal.md), "What Hardkopy doesn't check").
+  Rejected: a check that no element is where HTML doesn't allow it, such as a `<div>` in a
+  `<p>`. It was built in December 2026, because of one confusing message, and taken out
+  before anyone used it. It was well over 100 lines about HTML, which is what
+  existing tools are for. They can't see this kind in `out/site/`, because Hardkopy writes
+  the page as a browser would repair it, and that's accepted until it's a real problem
 - md link forms — relative = file ref (the filesystem is markdown's native
   resolver: completes, navigates, rename-updates), '/'-rooted = route ref
   (checked at compose). Rejected: source paths rooted at

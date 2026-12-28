@@ -5,6 +5,7 @@ import type { Found } from '#hardkopy/internal/look-up.ts';
 import type { Problem, RenderedPage, Site } from '#hardkopy/internal/model.ts';
 import { nearestName } from '#hardkopy/internal/nearest.ts';
 import { checkedElements } from '#hardkopy/internal/page-tree.ts';
+import { madeFor, placeOfText } from '#hardkopy/internal/source-place.ts';
 import { pageLabel } from '#hardkopy/internal/routes.ts';
 
 /** The ids on each page, by its route. */
@@ -46,11 +47,12 @@ export function missingId(
 
 /** A duplicate id is invalid HTML that silently breaks every fragment link and aria
     ref to it. */
-export const checkIds = (_site: Site, pages: readonly RenderedPage[]): Problem[] =>
+export const checkIds = (site: Site, pages: readonly RenderedPage[]): Problem[] =>
   pages.flatMap((page) =>
     repeatedIds(checkedElements(page.tree)).map((id) => ({
       where: pageLabel(page),
       what: `duplicate id "${id}" — ids must be unique within a page`,
+      place: placeOfText(site, page, madeFor(site, page.written).filter(({ tag, props }) => tag !== undefined && props['id'] === id), id),
     })),
   );
 

@@ -15,8 +15,10 @@
 import type { ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { toJsxRuntime, type Components } from 'hast-util-to-jsx-runtime';
-import type { Root } from 'hast';
+import type { Element, Root } from 'hast';
 import { joinTemplate, mdFileToHast, mdTemplateToHast } from '#hardkopy/internal/md-ast.ts';
+import { currentRender } from '#hardkopy/internal/render-slot.ts';
+import type { WrittenAt } from '#hardkopy/internal/written.ts';
 import { hrefForMarkdown } from '#hardkopy/internal/source-link.ts';
 
 /** The consumer-project's md vocabulary: a component per markdown construct.
@@ -59,15 +61,17 @@ export function markdown(vocabulary: MdVocabulary): {
     ((props: { src?: string | undefined; alt?: string | undefined; title?: string | undefined }) =>
       jsx('img', props));
 
-  const renderHast = (hast: Root, lookup: Lookup, refs?: RefMap, file?: string): ReactNode => {
+  const renderHast = (hast: Root, lookup: Lookup, refs?: RefMap, file?: string, template?: WrittenAt): ReactNode => {
     /* The custom carrier elements (md-hole, md-codeblock, md-img) are
        md-ast.ts's internal encoding, not JSX intrinsics, so the components map
        needs one cast — the props each entry receives are the hast properties
        set there. The hole mechanism is machinery; link/code/codeblock/image
        are the consumer-project's vocabulary. */
     const components = {
-      a: ({ href, title, children }: { href?: string; title?: string; children?: ReactNode }) =>
-        vocabulary.link({ href: href && hrefForMarkdown(href, file), title, children }),
+      a: ({ href, title, children, node }: { href?: string; title?: string; children?: ReactNode; node?: Element }) => {
+        const at = file === undefined ? template : { file, line: node?.position?.start.line ?? 1 };
+        return vocabulary.link({ href: href && hrefForMarkdown(href, file, at), title, children });
+      },
       code: ({ children }: { children?: ReactNode }) => vocabulary.inlineCode({ children }),
       'md-codeblock': ({ code, lang }: { code?: string; lang?: string }) =>
         vocabulary.codeBlock({ code, lang }),
@@ -75,7 +79,7 @@ export function markdown(vocabulary: MdVocabulary): {
         image({ src: src === undefined ? undefined : (refs?.[src] ?? src), alt, title }),
       'md-hole': ({ name }: { name?: string }) => jsx(Fragment, { children: lookup(name ?? '') }),
     } as unknown as Partial<Components>;
-    return toJsxRuntime(hast, { Fragment, jsx, jsxs, components });
+    return toJsxRuntime(hast, { Fragment, jsx, jsxs, components, passNode: true });
   };
 
   /** Markdown as an inline value. Values splice into prose text and inline code
@@ -85,7 +89,10 @@ export function markdown(vocabulary: MdVocabulary): {
       against. */
   const md = (strings: TemplateStringsArray, ...values: ReactNode[]): ReactNode => {
     const hast = mdTemplateToHast(joinTemplate(strings));
-    return renderHast(hast, (name) => values[Number(name)]);
+    // Only a template with a link in it needs its place, which takes a while to work out.
+    const hasLink = strings.some((text) => text.includes(']'));
+    const template = hasLink ? currentRender('md').site.source.callerIn(new Error().stack ?? '') : undefined;
+    return renderHast(hast, (name) => values[Number(name)], undefined, undefined, template);
   };
 
   /** Compile a .md file's source to the zero-param render function the importer

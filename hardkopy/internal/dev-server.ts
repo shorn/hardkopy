@@ -43,6 +43,7 @@ import type { ResolveBundle } from '#hardkopy/internal/prerender.tsx';
 import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
 import { assetDirOf, generateSidecars, isSidecarSource } from '#hardkopy/internal/sidecar.ts';
 import { makeSite } from '#hardkopy/internal/site.ts';
+import { sourceFilesOf } from '#hardkopy/internal/source-files.ts';
 import type { OutputFile } from '#hardkopy/internal/write-site.ts';
 
 export interface DevServerOptions {
@@ -260,6 +261,7 @@ async function loadSite(page: PageRenderer): Promise<Site> {
     robots,
     images: importedImages(page),
     markdownIn: (src) => markdownIn(host, src),
+    source: sourceFilesOf(host, page.sitemap),
     compiled: undefined,
   });
 }

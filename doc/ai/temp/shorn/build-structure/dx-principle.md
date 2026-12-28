@@ -21,6 +21,7 @@ The author met the first two while reviewing the doc site's example page:
 
 - An address in the source has to have the folder that the site is published in, as in `/hardkopy/kopi.svg`. That's how
   the published site sees the file `public/kopi.svg`, and the IDE can't follow it.
-- An error about a broken address names the page's route, `/example`, and no file.
+- An error about a broken address named the page's route, `/example`, and no file. That's fixed: it now gives the file and
+  line when they're known.
 
 Other entries in `bug.md` link here too, where the developer is left to find the source of a problem alone.

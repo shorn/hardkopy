@@ -105,7 +105,7 @@ test.describe('a reference that does not mean one page is refused', () => {
     await writeFile(join(root, 'src', 'links.md'), 'No links.\n', 'utf8');
     await secondPageOf('what')(root);
     await expect(buildSite(root)).rejects.toThrow(
-      `[prerender] routeTo: src/guide/what.tsx could mean ${what} or the page /again (src/guide/what.tsx) — write the address of the one that you mean`,
+      `[prerender] /: routeTo: src/guide/what.tsx could mean ${what} or the page /again (src/guide/what.tsx) — write the address of the one that you mean`,
     );
   });
 

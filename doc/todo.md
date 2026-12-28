@@ -13,7 +13,9 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 - [The build has no structure](./ai/temp/shorn/doc-intro/unstructured-build.md):
   read this first, because it's behind a lot of the bugs.
   - [Plan](./ai/temp/shorn/build-structure/plan.md) is the accepted plan to fix it. All
-    of it is built, on the branch `build-structure`.
+    of it is built.
+- [An error leads to the source](./ai/temp/shorn/error-location/plan.md) is an accepted
+  plan: an error should give the file and line of a mistake. It's built.
 
 ## Bugs
 
@@ -27,12 +29,21 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   site can't use two versions of React, and the folder names `src`, `out` and
   `public` are fixed.
 - [Bugs found while working on the build's structure](./ai/temp/shorn/build-structure/bug.md):
-  the first four are fixed there, and the rest are open.
+  the first four are fixed, and so are those that say "Fixed". The rest are open.
   - [One found with the example page](./ai/temp/shorn/build-structure/bug-example-page.md)
     is about a script that nothing uses.
+- [Bugs found while making errors lead to the source](./ai/temp/shorn/error-location/bug.md):
+  what an error still can't say, or doesn't notice.
 
 ## Work to do
 
+- Replace our own preview server with the one that Vite has, and delete ours with its
+  compression settings. The author decided this on 2026-12-28.
+  - Those settings imitate CloudFront, which is only where kopi.cloud is deployed. Vite's
+    preview uses gzip, and that's a good enough idea of how big a page is.
+  - From reading Vite's source (8.0.16), and not from trying it: the output doesn't have to
+    change. Vite answers a missing page with an empty 404, and not with the site's
+    `404.html`. It also answers `/help.html`, which is fine.
 - [Hardkopy's todo](/hardkopy/doc/todo.md): code cleanup, missing unit tests, and
   features that are still to be decided.
   - [Islands are not type-checked](/hardkopy/doc/island-type-checking.md) is one of

@@ -254,7 +254,7 @@ Both can change how a link is written.
 - An error in a transform or a check stops the build. The message has the place in the
   list, the page, and the element:
   `transforms[1] (eachLink) failed on /pricing: link /help: Cannot read properties of undefined`.
-- A message about a link whose address was changed by a transform has the page and the new
-  address, and not the `.md` file that the link is in.
+- A message about a link whose address was changed by a transform has the page, the new
+  address and the line of the transform, and not the `.md` file that the link is in.
 - The build doesn't run `tsc`, so run that to find a misspelt attribute or option
   ([Build lifecycle](../lifecycle/lifecycle.md)).

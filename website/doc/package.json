@@ -13,7 +13,8 @@
   "scripts": {
     "site:prepare": "node script/prepare.ts",
     "check": "npm run site:prepare && tsc --noEmit && eslint .",
-    "build": "npm run site:prepare && node script/build.ts",
+    "build": "npm run site:prepare && node script/build.ts && npm run validate",
+    "validate": "html-validate --preset=standard out/site",
     "dev": "npm run site:prepare && node script/dev.ts",
     "preview": "npm run build && node script/preview.ts",
     "update-hardkopy": "npm update hardkopy --allow-git=all"
@@ -26,6 +27,7 @@
     "@typescript-eslint/parser": "8.77.0",
     "eslint": "9.39.5",
     "hardkopy": "github:shorn/hardkopy#main",
+    "html-validate": "11.30.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "typescript": "6.0.3",

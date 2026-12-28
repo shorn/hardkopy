@@ -4,7 +4,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { buildFixture, buildSite, editSitemap, workingCopy } from './fixture.ts';
+import { buildFixture, buildSite, editSitemap, problemsIn, workingCopy } from './fixture.ts';
 import { startDev, startPreview } from './server.ts';
 
 const refusalOf = async (build: Promise<unknown>): Promise<string> =>
@@ -58,7 +58,7 @@ test('an address that leads nowhere is refused, wherever and however it is writt
   const unreadable = "isn't an address that a browser can read — check the website's name in it";
   const relative =
     "is relative, so it leads somewhere different from each address that it's read at — start it with /docs/ or https://";
-  expect(refusal.split('\n').map((line) => line.trim())).toEqual([
+  expect(problemsIn(refusal).map((line) => line.trim())).toEqual([
     '[compose] the site has problems:',
     `externalUrls.api: api/contact ${relative}`,
     "externalUrls.github: https:/github.com isn't a full address — write https://github.com",
@@ -158,7 +158,7 @@ test('a file that is imported and not published is refused, saying what to do', 
   const inPublic = (file: string, address: string): string =>
     `is where src/${file} is in the project, and it isn't published there — ` +
     `put it in public/, where public/${file} is ${address}. An import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url`;
-  expect(refusal.split('\n  ').slice(1)).toEqual([
+  expect(problemsIn(refusal).slice(1).map((line) => line.trim())).toEqual([
     `/: /src/photo.webp in the src of <img> ${inPublic('photo.webp', '/photo.webp')}`,
     `/: /src/dot.png in the src of <img> ${inPublic('dot.png', '/dot.png')}`,
     expect.stringMatching(/^\/: file:\/\/\/\S+\/src\/photo\.webp in the src of <img> is a file on this computer/),
@@ -195,7 +195,7 @@ test('a link in markdown follows the same rule, and a message names its file', a
 
   await writeFile(prose, '[a](/assets/nope.js) [b](/absent) [c](/two#nope) [d](../two/index.tsx#nope) [e](#absent) [f](https:/x.com) [g](./nope.md) [h](../two)\n', 'utf8');
   const refusal = await refusalOf(buildSite(root));
-  expect(refusal.split('\n').slice(1)).toEqual([
+  expect(problemsIn(refusal).slice(1)).toEqual([
     "  /one: md link (/assets/nope.js) in src/one/prose.md isn't on the site or in externalUrls — there's no such file in public/",
     "  /one: md link (/absent) in src/one/prose.md isn't on the site or in externalUrls",
     '  /one: md link (/two#nope) in src/one/prose.md and md link (../two/index.tsx#nope) in src/one/prose.md — /two has no id "nope"',

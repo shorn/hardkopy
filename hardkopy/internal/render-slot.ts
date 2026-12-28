@@ -4,6 +4,8 @@
    another page in the meantime. Why not React context or a threaded parameter:
    decisions.md. */
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { Element } from 'hast';
+import { writtenOutsidePages, type Written } from '#hardkopy/internal/written.ts';
 import type { MarkdownLink, Problem, Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/model.ts';
 
 /** What a page has while it's made. */
@@ -12,6 +14,10 @@ export interface Render {
   page: SitePage | SiteNotFoundPage;
   /** Filled as the page is made, and so are the problems. */
   markdownLinks: MarkdownLink[];
+  /** Filled as TSX and markdown make the page. */
+  written: Written;
+  /** What a problem that one of the site's own checks found is about, if it's one element. */
+  elementOf: Map<string, Element>;
   /** What's found to be wrong with the page while it's made: a markdown link to a file
       that isn't one page, a plugin's warning, and whatever the site's own checks say. */
   problems: Problem[];
@@ -29,6 +35,9 @@ const slot = ((globalThis as { [key: symbol]: unknown })[Symbol.for('hardkopy.re
 
 /** Makes one page, with the site reachable from anything that's called for it. */
 export const withRender = <T>(render: Render, run: () => T): T => slot.run(render, run);
+
+/** For what TSX makes now, which can be for no page. */
+export const writtenNow = (): Written => slot.getStore()?.written ?? writtenOutsidePages;
 
 export function currentRender(what: string): Render {
   const render = slot.getStore();

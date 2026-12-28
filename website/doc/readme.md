@@ -43,6 +43,20 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
 - A link to a heading isn't possible, because Hardkopy doesn't give headings an
   id. The build refuses such a link.
 
+## Checking the HTML
+
+- `npm run build` ends with `npm run validate`, which runs
+  [html-validate](https://html-validate.org) on the pages in `out/site/`. Hardkopy
+  [doesn't validate HTML](./src/page/design/goal/goal.md), so a site does it itself, and
+  this site is the example to copy.
+- `--preset=standard` only has the rules of the HTML standard. The tool's default has
+  rules about style too, and refuses the inline colours of the highlighted code.
+- An error names a page in `out/site/`, and not the source file. The page's address says
+  which file under `src/page/` to start from, and the mistake can also be in a component
+  or in the layout.
+- It doesn't see a mistake that a browser repairs, such as a `<div>` in a `<p>`
+  ([Goal](./src/page/design/goal/goal.md) says why).
+
 ## Deploying
 
 - The live site is at <https://shorn.github.io/hardkopy/>. A push doesn't deploy

@@ -1,8 +1,9 @@
 # Bugs found while working on the build's structure
 
-These four were made to happen on main, on small test sites on Linux. They're fixed on the
-branch `build-structure`, by the part of the [plan](./plan.md) that makes a model of the
-site, and each has a test. Everything under the other headings is open.
+These four were made to happen on small test sites on Linux. They're fixed, by the part of the
+[plan](./plan.md) that makes a model of the site, and each has a test. Under the other headings,
+everything is open but the ones that say "Fixed". Those are fixed by the
+[plan for errors that lead to the source](../error-location/plan.md).
 
 - A stylesheet can't use a file from `public/`. With `public/logo.svg` there,
   `background: url(/logo.svg)` stops the build with "dangling css url() refs".
@@ -14,15 +15,18 @@ site, and each has a test. Everything under the other headings is open.
 - The routes `/x` and `/x.html/y` stop the build with a bare `EEXIST`, after the last good
   site has been deleted.
 
-## On this branch, and not on main
+## Caused by writing every page from a tree
 
-These came with writing every page from a tree. The first is new because the build now looks at the
+The build didn't have these two before it wrote every page from a tree. The first is new because the build now looks at the
 page as a browser reads it. The second is a loss in the libraries that read and write the tree, and
 doesn't happen inside an island that React or another framework rendered.
 
 - `<p><a id="cta" href="/"><div>Card</div></a></p>` stops the build with `duplicate id "cta"`. A
   `<div>` can't be inside a `<p>`, so a browser really makes two links from that, both with the id.
   The message doesn't say so, and the source only has one.
+  - The message now has the line of the link. Without the id, nothing says anything: the page is published as a browser
+    would repair it, with two links, and that's valid HTML, so html-validate finds nothing in `out/site/` either.
+    [Hardkopy isn't an HTML validator](/website/doc/src/page/design/goal/goal.md), so a check for this was taken out again.
   - [dx-principle.md](./dx-principle.md) has the likely cause: the message is about the page as a browser reads it, and
     not about the source.
 - `<select><button>c</button><option>1</option><input></select>` is published without the button. It
@@ -50,7 +54,7 @@ doesn't happen inside an island that React or another framework rendered.
 
 ## Found while writing the checks, and not part of them
 
-- A `url()` that names a file in `src/` with a `%` in its name stops the build with `[postcss] URI
+- Fixed, but for a stylesheet that another one imports with `@import`. A `url()` that names a file in `src/` with a `%` in its name stops the build with `[postcss] URI
   malformed`, which doesn't name the `url()`. To see it, put `url('./100%.svg')` in a stylesheet, and the
   file beside it. The error comes from Vite.
   - [dx-principle.md](./dx-principle.md) has the likely cause: nothing leads from the error to the `url()` in the source.
@@ -81,7 +85,7 @@ doesn't happen inside an island that React or another framework rendered.
 
 ## Found while writing transforms, and not part of them
 
-- When a page's own code throws an error, a build prints the wrong line number for it, and doesn't say
+- Fixed. When a page's own code throws an error, a build prints the wrong line number for it, and doesn't say
   which page it was. The line is one in the code that Vite made from the file. Dev gives the right
   line.
   - To see it, put `throw new Error('a mistake');` at the start of `NotFound()` in the doc site's
@@ -125,7 +129,7 @@ doesn't happen inside an island that React or another framework rendered.
 
 ## Found while reviewing the example page: typed addresses need the site's prefix
 
-This works as designed, and the author wants the design changed. It's separate from the work on this branch.
+This works as designed, and the author wants the design changed. It's separate from the work on the build's structure.
 
 - An address that an author types has to start with the prefix, the folder of its domain that the site is
   published in. For the doc site that's `/hardkopy`, so `website/doc/src/page/example/index.tsx` has
@@ -150,7 +154,7 @@ This works as designed, and the author wants the design changed. It's separate f
 
 ## Found while reviewing the example page: an error about an address doesn't say which file it's in
 
-- When an address on a page leads nowhere, the build names the page's route and no file. The author then has to find
+- Fixed. When an address on a page leads nowhere, the build names the page's route and no file. The author then has to find
   the mistake alone, and calls that bad to work with.
   - To see it, change `kopi.svg` to `kopix.svg` in the `<img>` in `website/doc/src/page/example/index.tsx`, and build.
     The message is `/example: /hardkopy/kopix.svg in the src of <img> isn't on the site or in externalUrls — did you
@@ -164,7 +168,7 @@ This works as designed, and the author wants the design changed. It's separate f
 
 ## Found while reviewing the example page: the code doesn't say when an island's function runs
 
-This works as designed, and the author wants the design changed. It's separate from the work on this branch.
+This works as designed, and the author wants the design changed. It's separate from the work on the build's structure.
 
 - `website/doc/src/page/example/bundle.ts` has `bundle(import.meta, { LoadedFiles: listLoadedFiles })`. Two things
   about it can't be read from the code, and the author would rather have code that says them than docs that do:
@@ -183,7 +187,8 @@ This works as designed, and the author wants the design changed. It's separate f
 
   - Hardkopy could then add another timing, such as when the island scrolls into view, without breaking a site that
     uses the first one.
-  - `onPageLoad` may be the wrong name. The function runs at the browser's `DOMContentLoaded` event, and the `load`
+  - `onPageLoad` may be the wrong name. The function runs just before the browser's `DOMContentLoaded` event, because
+    the page's script is a module (tried in Chromium on 2026-12-28), and the `load`
     event is later, after the images have loaded. A timing like "scrolled into view" isn't an event of the page at all.
 - As part of the same change, rename the type `Activate`, in `hardkopy/browser/activate.ts`, to `Activation`, and
   `reactActivate`, in `react.ts` beside it, to `reactActivation`. The author agreed to both.

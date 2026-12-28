@@ -85,6 +85,10 @@ Named for the phase they implement:
   every address in a stylesheet), `check-id` (a link's fragment is an id on the page,
   and no page has an id twice), `check-island` (every emitted container is covered by a
   bundle that its page loads, and no name is declared twice)
+- where a mistake is — `written` (what TSX and markdown make, with the file and line),
+  `jsx` (the JSX runtime that notes it), `source-files` (which files a page is made
+  from), `source-place` (looks up where something wrong comes from), `explained` (an
+  error that says where it was)
 - content — `md-ast`, `md-transform`, `image-modules` (image refs as typed
   modules, filling the per-run collection that the model takes them from),
   `content-type` (what each kind of file is sent as, and which kinds are images),

@@ -10,6 +10,9 @@
    site declares itself in its sitemap, and nothing that it imports has these types in
    it. This file is only types. */
 import type { Root } from 'hast';
+import type { SourceFiles } from '#hardkopy/internal/source-files.ts';
+import type { SourcePlace } from '#hardkopy/internal/source-place.ts';
+import type { Written } from '#hardkopy/internal/written.ts';
 import type { NotFoundPage, BundleAssets, Page, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 
 export interface Site {
@@ -36,6 +39,7 @@ export interface Site {
   /** Everything that a browser can ask for. An address that isn't here leads
       nowhere. */
   byAddress: ReadonlyMap<string, SiteItem>;
+  source: SourceFiles;
   /** Whether the files that Vite compiled are among them. In dev they aren't. */
   hasCompiledFiles: boolean;
 }
@@ -101,6 +105,7 @@ export type RenderedPage = (SitePage | SiteNotFoundPage) & {
   /** The page's resolved bundles (script + stylesheet lists may be empty). */
   assets: BundleAssets;
   markdownLinks: readonly MarkdownLink[];
+  written: Written;
   /** What the site's transforms tried to change and couldn't. */
   unchanged: readonly Problem[];
   /** What was found to be wrong while the page was made (Render). */
@@ -119,4 +124,7 @@ export interface Problem {
   /** The thing that it's in: a page, by its route, or a file, or an option. */
   where: string;
   what: string;
+  /** Where it comes from in the source. It's only there to help: a problem is one with or
+      without it. */
+  place?: SourcePlace | undefined;
 }

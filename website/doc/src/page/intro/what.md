@@ -173,6 +173,12 @@ have a QA team check every change, or an LLM, but both cost time and money.
 Sooner or later they'll both get lazy or drop the ball, especially once the site
 has more than a dozen or so pages.
 
+Hardkopy only checks that your site fits together, such as its links and images. It
+doesn't check that your HTML is valid. For that, run a tool like
+[html-validate](https://html-validate.org) on `out/site/` after the build. This site
+does: it's the `validate` script in its
+[package.json](https://github.com/shorn/hardkopy/blob/main/website/doc/package.json).
+
 [How to influence your coworker's agents](https://sitong.dev/writing/how-to-influence-your-coworkers-agents/)
 makes the same case, for teams where everybody's LLMs work on the same code.
 

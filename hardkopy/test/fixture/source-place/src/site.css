@@ -1,0 +1,5 @@
+@import './part.css';
+
+body {
+  background: url('/dot.svg');
+}

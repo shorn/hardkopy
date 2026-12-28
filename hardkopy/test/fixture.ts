@@ -84,3 +84,7 @@ export async function editSitemap(root: string, from: string, to: string): Promi
   if (!source.includes(from)) throw new Error(`${file} doesn't have this in it: ${from}`);
   await writeFile(file, source.replace(from, to), 'utf8');
 }
+
+/** What a refusal says is wrong, a line for each. The lines that say where each mistake is in
+    the source are further in, and are for source-place.test.ts to look at. */
+export const problemsIn = (refusal: string): string[] => refusal.split('\n').filter((line) => /^ {0,2}\S/.test(line));

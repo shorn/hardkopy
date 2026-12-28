@@ -76,6 +76,34 @@ attempt with the writing mode added.
   without an `alt`, takes a check of the page: an ordinary function, which the site lists
   in its sitemap ([Transforms and checks](../transform/transform.md)).
 
+## What Hardkopy doesn't check
+
+- Hardkopy checks how the parts of a site fit together, because only Hardkopy knows all of
+  them. For example, that a link leads to a page, that an image is published, and that an
+  island has its code.
+- It isn't an HTML validator, and it won't become one. Whether a `<div>` can be in a `<ul>`
+  is a fact about HTML, and has nothing to do with Hardkopy. The same goes for
+  accessibility, spelling, and how big a page is.
+  - There are good tools for those already, such as
+    [html-validate](https://html-validate.org). If Hardkopy did their job, it would only be
+    a worse copy of them, for every site to install and for Hardkopy to maintain.
+- A consumer-project runs such a tool itself, as a step after the build. It can look at
+  `out/site/`, or at what's left after the project's own deploy step has changed that. The
+  project decides, because only it knows what it changes.
+  - This documentation is an example. Its `npm run build` ends with html-validate:
+    [package.json](https://github.com/shorn/hardkopy/blob/main/website/doc/package.json).
+- The cost is accepted: such a tool names a finished page, and not the source file that a
+  mistake came from. Its reader has to work that out.
+- A few mistakes don't reach such a tool. Hardkopy writes each page as a browser would read
+  it, and a browser repairs some HTML: it ends a `<p>` where a `<div>` starts, takes a link
+  out of another link, and drops a `<tr>` that isn't in a table. In `out/site/` that's
+  already done, so the HTML is valid, and isn't quite what the author wrote.
+- So before a check is added to Hardkopy, ask what it's about. If it's about how this site
+  fits together, it can belong in Hardkopy. If it would be just as true of any other HTML,
+  whoever made it, it belongs in the consumer-project.
+  - A duplicate id is the exception. Hardkopy has to know every id anyway, to check a link
+    to `#setup`, and with two of them it can't say where the link leads.
+
 ## References
 
 - a reference is never a bare string: wherever authoring happens, referring

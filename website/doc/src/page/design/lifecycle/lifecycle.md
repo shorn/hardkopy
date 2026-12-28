@@ -138,12 +138,28 @@ its phase where one phase owns it (image resolution spans host and compile,
 and route-table validation spans build and dev, so those errors name ref
 and importer instead).
 
+An error says where the mistake is in the source, as near as the build can tell without
+working out what the code does. Under what's wrong, it has one of these:
+
+- `at src/page/pricing.tsx:12` is the line with the mistake. It's only used when that's
+  certain. If the same mistake is in several places, each has a line
+- `the <a> is at src/component/Link.tsx:2` is the element that has a wrong address, when
+  the address itself comes from somewhere else
+- `passed in at src/page/pricing.tsx:12` is where a component was given it, when code puts
+  the address together
+- `probably from:` is a guess, with the most likely line first and its source beside it. The
+  build looks for the address in the code that the page is made from
+
+Finding the place never decides whether something is a mistake. HTML that a rehype plugin
+adds, and a component from an npm package, have no line of the site's to show.
+
 - typo'd content import (`./intr.md`) — while writing: no sidecar exists,
   so tsc reports module-not-found in the editor; check repeats it. On a
   fresh file the same error shows until generate has run (dev regenerates
   on save; `npm run site:prepare` covers a cold editor)
-- broken css `url()` — fatal at `[compose]`, naming the stylesheet: the bundler
-  alone only warns. A stylesheet in `public/` is checked too
+- broken css `url()` — fatal at `[compose]`, naming the stylesheet and the line in `src/`:
+  the bundler alone only warns. A stylesheet in `public/` is checked too. A `%` that
+  isn't part of an escape is fatal when the stylesheet is loaded
 - wrong island name — while writing where the emitter uses the canonical
   pattern (`'X' satisfies keyof typeof bundle.islands`); always at
   `[compose]`: the islands check fails any container name that no bundle on
@@ -194,6 +210,8 @@ and importer instead).
   - A link to `/sitemap.xml` is fine in a build without a `canonicalBase` too, if the
     site has `siteUrls`. That build leaves the file out, so that crawlers don't index
     a test site, and the published site has it.
+- error that a page's own code throws — fatal at `[prerender]`, naming the page. The stack has
+  the lines of the source
 - mistake in a site's own [transform or check](../transform/transform.md) — a misspelt
   attribute, option or piece of metadata is a tsc error. One that throws an error is
   fatal at `[prerender]`, naming its place in the sitemap's list, the page and the element.

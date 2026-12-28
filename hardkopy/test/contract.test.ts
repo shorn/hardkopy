@@ -511,7 +511,7 @@ test.describe('page references', () => {
 
 test('routeTo on a module no page claims fails, naming the module', async () => {
   await expect(buildFixture('route-to-unknown')).rejects.toThrow(
-    /\[prerender] routeTo: src\/helper\/thing\.tsx is not a page — no page claims it/,
+    /\[prerender] \/: routeTo: src\/helper\/thing\.tsx is not a page — no page claims it/,
   );
 });
 

@@ -18,6 +18,7 @@ import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/ima
 import type { RenderedPage, Site } from '#hardkopy/internal/model.ts';
 import { pageText } from '#hardkopy/internal/page-tree.ts';
 import { makeSite } from '#hardkopy/internal/site.ts';
+import { sourceFilesOf } from '#hardkopy/internal/source-files.ts';
 import { writeSite } from '#hardkopy/internal/write-site.ts';
 
 export interface BuildOptions {
@@ -80,6 +81,7 @@ export async function build(cfg: BuildOptions): Promise<void> {
       robots,
       images,
       markdownIn: (src) => markdownIn(host, src),
+      source: sourceFilesOf(host, cfg.sitemap),
       compiled: compiled.files,
     });
     const { prerenderPage } = await loadPrerender(host);
@@ -88,6 +90,10 @@ export async function build(cfg: BuildOptions): Promise<void> {
       // compileBundles has refused a bundle that it has no files for.
       pages.push(await prerenderPage(site, page, (bundle) => compiled.byUrl.get(bundle.url)!));
     }
+  } catch (err) {
+    // Vite compiled the site's files, so the lines in the stack aren't those of the source.
+    if (err instanceof Error) host.ssrFixStacktrace(err);
+    throw err;
   } finally {
     // Before out/site/ is replaced, because the host watches everything under the
     // root.
