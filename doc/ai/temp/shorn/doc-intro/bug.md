@@ -12,7 +12,10 @@ other bug, because it may only be a symptom.
 
 One effect is that Hardkopy refuses two pages in the same folder.
 
-## A site can't use two versions of React
+## Fixed: a site can't use two versions of React
+
+Fixed on 2026-12-28, by taking the setting out of both files. `hardkopy/internal/own-react.ts`
+sends only Hardkopy's own imports to the site's React.
 
 Different pages can use different frameworks, such as React on one page and Preact
 on another. They can't use different versions of React. The build passes with no

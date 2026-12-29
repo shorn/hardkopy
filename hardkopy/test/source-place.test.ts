@@ -138,10 +138,14 @@ test.describe('a mistake is known to be on the line that has it', () => {
     ]);
   });
 
-  test('an island that no bundle declares', async () => {
+  test('an island without its starter', async () => {
     const { lines, lineOf } = await refusalWith({
-      'src/other.tsx': [HERE, '<input name="Ghost" />\n    <Island name="Ghost" />'],
-    }, { 'src/other.tsx': "import { Island } from '#hardkopy/build-library/island.tsx';\n" });
+      'src/other.tsx': [HERE, '<p>text</p>\n    <Island startedBy={islandStarter} on={visible} runInBrowser={haunt} />'],
+    }, {
+      'src/other.tsx':
+        "import { Island } from '#hardkopy/build-library/island.tsx';\n" +
+        "import { islandStarter, visible } from '#hardkopy/browser/island-starter.ts';\nimport { haunt } from './haunt.ts';\n",
+    });
     expect(lines.slice(2)).toEqual([`at ${await lineOf('src/other.tsx', '<Island')}`]);
   });
 

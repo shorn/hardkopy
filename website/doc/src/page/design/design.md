@@ -7,7 +7,7 @@ and JavaScript only where a page opts in.
 
 The aim is the developer experience of writing a type-safe program in
 your IDE — whichever one you use, no plugins, no customisation: every
-reference (a content import, a bundle, a css `url()`, an island name)
+reference (a content import, a page, a css `url()`, an island's function)
 completes, navigates and validates as you type, and the build checks it
 all again; a broken reference never reaches the artifact. Built by
 leverage, not invention: no new compiler, no bespoke build chain, and
@@ -41,25 +41,26 @@ use-cases would compromise the one it serves.
   (`src/sitemap.tsx`)
   - every page: its source file, route, metadata and body
   - the layout around every page
-  - what each page ships: its bundle
+  - the stylesheets that a page has, or every page
   - the site's facts — title, urls, policy — sit beside it in `src/site.ts`
-- a bundle is one source file (an ES module) and all that it imports:
-  stylesheets, island activations (each island's browser-side behavior) and
-  their dependencies. The page loads exactly that
-  - a UI framework is just the extreme example of a heavyweight library 
+- an island is a part of a page that a reader's browser does something with. The page
+  says which function runs there, and when. The function's file, with all that it
+  imports, is a script that the browser downloads at that moment
+  - a UI framework is just the extreme example of a heavyweight library
     that a page can carry
-  - every page also loads the site bundle, if the site declares one
+  - a page without an island has no JavaScript
 - all-TSX is the base; prose is opt-in
   - pure CommonMark `.md` files, imported like typed modules
   - markdown is the only prose format built; the model allows others
 - `build` compiles the program to `out/site/` — complete HTML per page,
-  the compiled bundles, `public/` verbatim; `dev` is the same compiler in
+  the compiled scripts and stylesheets, `public/` verbatim; `dev` is the same compiler in
   watch mode
 - assets have a pipeline: declared, checked, emitted
   - three origins: pulled from an externally managed store, committed in
     the repo, or produced by the build
-  - stylesheets and their `url()` refs ride bundle graphs, hashed and
-    checked; `public/` holds files served verbatim
+  - stylesheets and their `url()` refs are compiled, hashed and
+    checked; `public/` holds files served verbatim, and importing one gives its
+    address
   - the aim ([Vision](./vision/vision.md)): no declared asset lists — the build publishes
     whatever content references, and a dead reference fails the build
 
@@ -79,20 +80,21 @@ src/
       tuning/  scaling/
 ```
 
-Hardkopy itself is five top-level directories. Your consumer-project's code and
-its build import from four of them — they are the interface; only Hardkopy
-imports the fifth, `internal/`:
+Hardkopy itself is a few top-level directories. Your consumer-project's code and
+its build import from all but one of them — they are the interface; only Hardkopy
+imports the last, `internal/`:
 
-- `declaration/` — types your sitemap and bundles satisfy, and functions that make
+- `declaration/` — types your sitemap satisfies, and functions that make
   such values; their doc comments are the reference
 - `build-library/` — what your components import while pages prerender
-  (the md-vocabulary factory `markdown()`, `Island`, `routeTo`)
+  (the md-vocabulary factory `markdown()`, `Island`, `FunctionRenderedIsland`, `PageScript`,
+  `routeTo`)
 - `tooling/` — what your scripts and vite.config call (`build`, `dev`,
   `preview`, `prepare`, the markdown plugin)
-- `browser/` — the sliver that ships; the build wires it in wherever a
-  bundle declares islands; you never operate it
+- `browser/` — what your islands' functions import (`browserFunction`,
+  `hydrateWithReact`), and the starter that calls them
 - `internal/` — everything else; a consumer-project cannot import it, because
-  Hardkopy's `/package.json` exports only the other four
+  Hardkopy's `/package.json` exports only the others
 
 ## The tools
 
@@ -108,12 +110,12 @@ the repo:
   via generated companion files (sidecars: a `.d.md.ts` for every
   `.md`), resolved through `rootDirs` + `allowArbitraryExtensions`
 - Vite — the dev server, the in-process module host, and (via Rolldown)
-  the bundler that compiles a site's bundles
+  the bundler that compiles a site's scripts and stylesheets
 - @vitejs/plugin-react — the TSX transform; other frameworks' compiler
   plugins scope in per directory beside it
 - React — executes TSX into HTML at prerender (i.e. build-time). Nothing
-  requires it in the browser: a bundle ships React only by importing
-  Hardkopy's `reactActivate` helper, and then only that bundle carries it
+  requires it in the browser: only an island whose function uses React downloads
+  it, and Hardkopy's `hydrateWithReact` is a helper for that
 - eslint — enforces the import rules that nothing else does, such as the
   `..` ban
 - remark / rehype — parse CommonMark for the markdown machinery
@@ -132,7 +134,7 @@ the repo:
   builds, and a site in a folder of its domain; read it before the build's own
   lifecycle
 - [Model](./model/model.md) — the conceptual model: regions, terminology, the
-  declarations, bundles
+  declarations, islands
 - [Build lifecycle](./lifecycle/lifecycle.md) — the build's phases, workflows, the
   failure contract
 - [Output format](./output-format/output-format.md) — what the build output is, and
@@ -155,8 +157,8 @@ the repo:
 runs into. The ones here are the price of shims over bespoke machinery, named rather
 than hidden:
 
-- island names are strings pinned by an idiom (`satisfies keyof`), fully
-  caught only at prerender — not typed end to end
+- an address that's typed as text in browser code, or in an island's props, isn't
+  checked. One that comes from an import or from `routeTo` is always right
 - prose sits outside the typed program by design; typing resumes at the
   import boundary, and md refs (images, page links) are checked by the
   filesystem and the build rather than by tsc

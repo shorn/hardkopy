@@ -3,14 +3,14 @@
    — where src/chrome.css's url() points — the positive counterpart of the
    absent-store refusal. */
 import type { ReactNode } from 'react';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import siteBundle from './bundle.ts';
+import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import siteCss from './chrome.css';
 
 interface Metadata {
   title: string;
 }
 
-const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: PageAssets): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -27,5 +27,5 @@ export default {
     { route: '/', src: import.meta, metadata: { title: 'Store font' }, body: () => <h1>staged</h1> },
   ],
   layout,
-  bundle: siteBundle,
+  stylesheets: [siteCss],
 } satisfies Sitemap<Metadata>;

@@ -47,8 +47,8 @@ that's a good reason to use something else. The end of
 
 ## Images and folders
 
-- You can import `.png`, `.jpg`, `.gif` and `.svg` images. Any other kind has to go in
-  `public/`, even `.jpeg` and `.webp`.
+- An image next to a page can be a `.png`, `.jpg`, `.gif` or `.svg`. Any other kind has to
+  go in `public/`, even `.jpeg` and `.webp`. You can import it from there.
 - Images are published as they are. Hardkopy doesn't resize or compress them.
 - The folders have to be called `src`, `public` and `out`.
 
@@ -56,17 +56,21 @@ that's a good reason to use something else. The end of
 
 - Markdown is basic. It has no tables, and its headings have no ids, so you can't link
   to one.
-- An island is a part of a page that runs JavaScript in the browser. TypeScript doesn't
-  check the data that a page gives to an island, unless you ask it to with `satisfies`.
-- A site can only use one version of React. The build doesn't notice a second one, and
-  its islands break in the browser.
+- An island is a part of a page that runs [JavaScript in the browser](./javascript.md). Its component or
+  function can't be in the page's own file, because that file never goes to the browser.
+- An address that you type as text in an island's code or in its data isn't checked.
+  Import the page or the file, and it's always right.
+- Hardkopy never preloads an island's script, and you can't do it yourself yet, because
+  nothing gives you the script's address.
+- The build renders every page with one version of React. An island can use another one in
+  the browser, but it then has to make its own HTML there, or bring it along finished.
 
 ## Working on a site
 
 - The build runs `tsc` and stops at a type error, and you can't turn that off. It only
   checks the files that your `tsconfig.json` includes. The dev server doesn't check
   types, so watch your editor for those.
-- A new `.md` file is an error in your editor until its types are generated. The dev
+- A new `.md` file, or a new file in `public/`, is an error in your editor until its types are generated. The dev
   server does that when you save the file, and so does your prepare script.
 - If you run two dev servers at once, only the first one refreshes its pages.
 - Preview shows an empty page for an address that your site doesn't have. The dev

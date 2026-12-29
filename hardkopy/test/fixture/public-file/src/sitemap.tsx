@@ -1,16 +1,16 @@
 /* A site that uses files from public/ in every way that it can: in a link, in its
    stylesheet (chrome.css), and by importing them. */
 import type { ReactNode } from 'react';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import logo from '/logo.svg';
 import photo from '/photo.png';
-import siteBundle from './bundle.ts';
+import siteCss from './chrome.css';
 
 interface Metadata {
   title: string;
 }
 
-const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: PageAssets): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -33,5 +33,5 @@ const Home = () => (
 export default {
   pages: [{ route: '/', src: import.meta, metadata: { title: 'Home' }, body: Home }],
   layout,
-  bundle: siteBundle,
+  stylesheets: [siteCss],
 } satisfies Sitemap<Metadata>;

@@ -1,11 +1,16 @@
-/* The build-time emitter, and the pin tying the container's name to the bundle
-   that activates it. */
-import { reactIsland } from '#hardkopy/build-library/island.tsx';
-// Type-only, so it is erased: no runtime cycle with the bundle that activates it.
-import type reactBundle from './bundle.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
+import { FunctionRenderedIsland } from '#hardkopy/build-library/function-rendered-island.tsx';
+import { renderWithReact } from '#hardkopy/build-library/render-with-react.ts';
 import Counter from './Counter';
+import { hydrateReactCounter } from './hydrate-counter.ts';
 
-export const ReactCounterIsland = reactIsland(
-  'ReactCounter' satisfies keyof typeof reactBundle.islands,
-  Counter,
+/* The layout has the script that starts it. */
+export const ReactCounterIsland = ({ start }: { start: number }) => (
+  <FunctionRenderedIsland
+    startedBy={islandStarter}
+    on={pageScriptStart}
+    props={{ start }}
+    renderInBuild={renderWithReact(Counter)}
+    runInBrowser={hydrateReactCounter}
+  />
 );

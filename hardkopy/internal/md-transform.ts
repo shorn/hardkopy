@@ -10,7 +10,9 @@
    and a dangling ref fails naming this .md file as the importer. The ref →
    URL map rides into compileMd so the vocabulary renders the published URL.
    The classes are closed:
-   - relative — checked import. `..` is allowed (ordinary markdown, and the
+   - relative, to a file in public/ — of any kind, and the image gets the file's
+     address (internal/public-file.ts)
+   - any other relative one — checked import. `..` is allowed (ordinary markdown, and the
      literal ../out/asset-root/… spelling is the one an IDE preview renders
      for a non-committed image); `./` and /asset-root/ are the house style
      — convention, not enforcement (rules.md)
@@ -28,10 +30,11 @@
    Kept apart from the Vite plugin that hosts it so the two rules — which ids
    are `.md` modules, and what one compiles to — are readable without reading
    plugin wiring. */
-import { relative } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { normalizePath } from 'vite';
 import { imageExtensions, isImage } from '#hardkopy/internal/content-type.ts';
 import { listImageRefs } from '#hardkopy/internal/md-ast.ts';
+import { pathInPublic } from '#hardkopy/internal/public-file.ts';
 
 /** Plain .md ids only; ids with a query (e.g. ?raw) keep Vite's own handling. */
 export function isMdModuleId(id: string): boolean {
@@ -45,7 +48,7 @@ interface MdImageRef {
   specifier: string;
 }
 
-function classifyImageRefs(source: string, mdFile: string): MdImageRef[] {
+function classifyImageRefs(source: string, root: string, mdFile: string): MdImageRef[] {
   const out = new Map<string, MdImageRef>();
   for (const raw of listImageRefs(source)) {
     if (/^(https?:)?\/\//.test(raw)) continue;
@@ -55,7 +58,8 @@ function classifyImageRefs(source: string, mdFile: string): MdImageRef[] {
         `root-absolute image ref in ${mdFile}: ![](${raw}) — a prose ref is relative, /asset-root/…, or http(s); nothing else`,
       );
     }
-    if (!isImage(raw)) {
+    const inPublic = pathInPublic(root, resolve(root, dirname(mdFile), raw)) !== undefined;
+    if (!isImage(raw) && !inPublic) {
       throw new Error(
         `image ref in ${mdFile} names a format outside the pipeline: ![](${raw}) — ${imageExtensions.join(', ')} today`,
       );
@@ -77,7 +81,7 @@ function classifyImageRefs(source: string, mdFile: string): MdImageRef[] {
     and errors name it root-relatively. */
 export function mdModuleSource(source: string, vocabulary: string, root: string, id: string): string {
   const mdFile = normalizePath(relative(root, id));
-  const refs = classifyImageRefs(source, mdFile);
+  const refs = classifyImageRefs(source, root, mdFile);
   const imports = refs
     .map((ref, i) => `import u${i} from ${JSON.stringify(ref.specifier)};\n`)
     .join('');

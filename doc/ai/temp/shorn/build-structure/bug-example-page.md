@@ -2,8 +2,9 @@
 
 A pack is called a bundle since 2026-12-27, and its file is `bundle.ts`.
 
-This was found on the documentation site, `website/doc/`, with the Hardkopy in its lock file. It isn't fixed,
-and nothing works around it.
+Fixed on 2026-12-28: there are no packs any more, and no script is made for a stylesheet.
+
+This was found on the documentation site, `website/doc/`, with the Hardkopy in its lock file.
 
 - A pack that declares no islands still gets a script published, and no page loads it. The site's pack,
   `website/doc/src/pack.ts`, only imports a stylesheet, and the build writes a small `pack-….js` for it as

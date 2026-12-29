@@ -11,9 +11,10 @@ import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, normalizePath, type LogLevel, type Plugin, type ViteDevServer } from 'vite';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { malformedUrlPlugin } from '#hardkopy/internal/check-stylesheet.ts';
-import { bundleEntryPlugin } from '#hardkopy/internal/entries.ts';
 import { isMdModuleId } from '#hardkopy/internal/md-transform.ts';
+import type { PageAddresses } from '#hardkopy/internal/page-address.ts';
+import { declaredNotFound, declaredPages } from '#hardkopy/internal/routes.ts';
+import { addressesOfPages } from '#hardkopy/internal/source-link.ts';
 import { forgetFile } from '#hardkopy/internal/written.ts';
 import type { prerenderPage } from '#hardkopy/internal/prerender.tsx';
 
@@ -26,13 +27,14 @@ export function createHost(
   root: string,
   prefix: string,
   logLevel: LogLevel,
+  /** Hardkopy's (internal/plugin.ts). */
   plugins: readonly Plugin[],
 ): Promise<ViteDevServer> {
   return createServer({
     root,
     // The site's prefix (internal/address.ts) is what Vite calls its base. dev
     // then serves every module and public/ file under it. A build compiles the
-    // scripts with the same one (internal/compile-bundles.ts), so
+    // scripts with the same one (internal/compile.ts), so
     // import.meta.env.BASE_URL has one value everywhere.
     base: `${prefix}/`,
     appType: 'custom',
@@ -45,16 +47,10 @@ export function createHost(
     logLevel,
     // Vite then compiles each element of TSX with its file and line, in a build too.
     oxc: { jsx: { development: true } },
-    // always the consumer-project's own React, for the reason given in
-    // compile-bundles.ts
-    resolve: { dedupe: ['react', 'react-dom'] },
     // Vite leaves an installed package for node to load, and not one that npm links to.
     // Hardkopy can be either, and with this it's loaded in one way.
     ssr: { noExternal: ['hardkopy'] },
-    // dev serves the synthesized bundle entries from the same plugin the build
-    // uses, so a page's <script> url means the same thing in both; callers
-    // append per-run plugins (the image collection) the same way
-    plugins: [bundleEntryPlugin(root), malformedUrlPlugin(root), writtenPlugin(), ...plugins],
+    plugins: [writtenPlugin(), ...plugins],
   });
 }
 
@@ -89,6 +85,21 @@ export async function loadSitemap(
   }
   return sitemap;
 }
+
+/** Gives each page its address, for routeTo. The sitemap has to be loaded, because that's
+    where the routes are. */
+export const givePagesAddresses = (
+  host: ViteDevServer,
+  sitemap: Sitemap<unknown>,
+  prefix: string,
+  pageAddresses: PageAddresses,
+): void => {
+  const { root } = host.config;
+  const markdown = (src: string): string[] => markdownIn(host, src);
+  const pages = declaredPages(sitemap, root, markdown);
+  const notFound = declaredNotFound(sitemap, root, markdown);
+  pageAddresses.give(addressesOfPages({ root, pages, notFound }, prefix));
+};
 
 /** The `.md` files that a loaded module imports itself, from Vite's graph of modules.
     All of the paths start at the root. The graph has every module that was loaded,

@@ -22,7 +22,7 @@
 import http from 'node:http';
 import { existsSync, watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import type { Root } from 'hast';
 import { normalizePath, type ViteDevServer } from 'vite';
 import {
@@ -31,16 +31,17 @@ import {
   readAddress,
   withoutPrefix,
 } from '#hardkopy/internal/address.ts';
+import { browserExports, browserFilesOf, fileOf } from '#hardkopy/internal/browser-export.ts';
 import { linesFor, runChecks } from '#hardkopy/internal/check.ts';
 import { contentTypeOf } from '#hardkopy/internal/content-type.ts';
 import { escapeMarkup } from '#hardkopy/internal/document.ts';
-import { bundleEntry, bundleEntryUrl } from '#hardkopy/internal/entries.ts';
-import { createHost, loadPrerender, loadSitemap, markdownIn } from '#hardkopy/internal/host.ts';
+import { createHost, givePagesAddresses, loadPrerender, loadSitemap, markdownIn } from '#hardkopy/internal/host.ts';
 import type { Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/model.ts';
 import { nearestRoute } from '#hardkopy/internal/nearest.ts';
 import { elementsOf, pageText } from '#hardkopy/internal/page-tree.ts';
-import type { ResolveBundle } from '#hardkopy/internal/prerender.tsx';
-import { imageModulesPlugin, type ImageCollection } from '#hardkopy/internal/image-modules.ts';
+import type { ImageCollection } from '#hardkopy/internal/image-modules.ts';
+import { PageAddresses } from '#hardkopy/internal/page-address.ts';
+import { hardkopyPlugins } from '#hardkopy/internal/plugin.ts';
 import { assetDirOf, generateSidecars, isSidecarSource } from '#hardkopy/internal/sidecar.ts';
 import { makeSite } from '#hardkopy/internal/site.ts';
 import { sourceFilesOf } from '#hardkopy/internal/source-files.ts';
@@ -69,6 +70,7 @@ interface PageRenderer extends DevServerOptions {
   /** Every image imported in this session. One that has been edited since then has
       a new address, and is still at the old one too. */
   images: ImageCollection;
+  pageAddresses: PageAddresses;
   /** What the terminal already has about the site's transforms. */
   said: Set<string>;
 }
@@ -79,11 +81,12 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
 
   watchSidecars(root);
   const images: ImageCollection = new Map();
-  const host = await createHost(root, prefix, 'info', [imageModulesPlugin(root, images, prefix)]);
+  const pageAddresses = new PageAddresses();
+  const host = await createHost(root, prefix, 'info', hardkopyPlugins(root, prefix, images, pageAddresses));
   const render: RenderState = { broken: false };
   wireLiveReload(host, root, render);
 
-  const page: PageRenderer = { ...opts, host, images, said: new Set() };
+  const page: PageRenderer = { ...opts, host, images, pageAddresses, said: new Set() };
   const server = http.createServer((req, res) => {
     const requested = req.url ?? '/';
     const url = withoutPrefix(requested, prefix);
@@ -127,16 +130,21 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
    extra plumbing: the .md is in the host's module graph, so the full-reload
    wireLiveReload pushes re-transforms it. */
 function watchSidecars(root: string): void {
-  const regenerate = (file: string | null): void => {
-    if (file === null || !isSidecarSource(file)) return;
+  const regenerate = (): void => {
     generateSidecars(root)
       .then((changed) => { for (const f of changed) console.log(`content types regenerated: ${f}`); })
       .catch((err: unknown) => console.error('type generation failed:', err));
   };
-  watch(resolve(root, 'src'), { recursive: true }, (_event, file) => regenerate(file));
+  watch(resolve(root, 'src'), { recursive: true }, (_event, file) => {
+    if (file !== null && isSidecarSource(file)) regenerate();
+  });
   if (existsSync(assetDirOf(root))) {
-    watch(assetDirOf(root), { recursive: true }, (_event, file) => regenerate(file));
+    watch(assetDirOf(root), { recursive: true }, (_event, file) => {
+      if (file !== null && isSidecarSource(file)) regenerate();
+    });
   }
+  // Every file in there can be imported.
+  if (existsSync(resolve(root, 'public'))) watch(resolve(root, 'public'), { recursive: true }, regenerate);
 }
 
 /* Live reload. transformIndexHtml already puts Vite's WebSocket client in every
@@ -151,7 +159,11 @@ function watchSidecars(root: string): void {
    isn't. Nothing else does, and that's a decision, not an oversight: reload serves
    site authoring, not framework work — Hardkopy edits (the prerender module
    included) take effect on manual refresh. */
-function wireLiveReload(host: ViteDevServer, root: string, render: RenderState): void {
+function wireLiveReload(
+  host: ViteDevServer,
+  root: string,
+  render: RenderState,
+): void {
   const watched = ['src', 'public'].map((dir) => `${normalizePath(resolve(root, dir))}/`);
   host.watcher.on('all', (_event, file) => {
     const f = normalizePath(file);
@@ -252,8 +264,9 @@ async function servePage(
 
 /** The model that a build would make, but for the compiled files, which dev doesn't have. */
 async function loadSite(page: PageRenderer): Promise<Site> {
-  const { host, root, canonicalBase, robots } = page;
+  const { host, root, canonicalBase, robots, pageAddresses } = page;
   const sitemap = await loadSitemap(host, page.sitemap);
+  givePagesAddresses(host, sitemap, prefixOf(canonicalBase), pageAddresses);
   return makeSite({
     root,
     sitemap,
@@ -303,26 +316,28 @@ async function sendFile(res: http.ServerResponse, { file, content }: OutputFile)
   res.end(body);
 }
 
-/* Bundles resolve to their source paths: Vite serves and transforms them (and
-   the synthesized entries) on demand, so dev has nothing to compile. Styles
-   arrive through the modules (Vite injects them on css import), so dev pages
-   carry no <link> — a brief unstyled flash is the trade, and it is also why a
-   css-only bundle loads its own module here where the artifact would load
-   nothing. */
-const resolverFor =
-  ({ root }: PageRenderer, prefix: string): ResolveBundle =>
-  (bundle) => ({
-    script: `${prefix}${bundleEntryUrl(bundleEntry(root, bundle))}`,
-    stylesheets: [],
-  });
+/** Where Vite serves a file, which can be outside the root. Dev has nothing to compile,
+    because Vite does that for each file that a browser asks for. */
+function servedAt(root: string, prefix: string, file: string): string {
+  const path = normalizePath(relative(root, file));
+  // On Windows it's a full path if the file is on another drive.
+  return path.startsWith('..') || isAbsolute(path) ? `${prefix}/@fs/${file.replace(/^\//, '')}` : `${prefix}/${path}`;
+}
 
 async function renderPage(
   page: PageRenderer,
   site: Site,
   wanted: SitePage | SiteNotFoundPage,
 ): Promise<Root> {
-  const { prerenderPage } = await loadPrerender(page.host);
-  const rendered = await prerenderPage(site, wanted, resolverFor(page, site.prefix));
+  const { host, pageAddresses } = page;
+  const { prerenderPage } = await loadPrerender(host);
+  const addressOf = (file: string): string => servedAt(site.root, site.prefix, file);
+  const browserFiles = browserFilesOf(browserExports(host, pageAddresses), (module) => ({
+    address: addressOf(module),
+    // Vite puts the styles that a script imports on the page itself.
+    stylesheets: [],
+  }));
+  const rendered = await prerenderPage(site, wanted, browserFiles, (sheet) => addressOf(fileOf(sheet)));
   const unsaid = rendered.unchanged.filter(({ what }) => !page.said.has(what));
   for (const { what } of unsaid) page.said.add(what);
   for (const line of linesFor(unsaid)) console.log(`[dev]${line}`);

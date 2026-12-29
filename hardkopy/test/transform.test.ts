@@ -23,7 +23,8 @@ const contentsOf = (html: string, startTag: string, tag: string): string | undef
 async function siteWith(lists: { transforms?: string; checks?: string }, more = '', body = ''): Promise<string> {
   const root = await workingCopy('transform');
   const home = join(root, 'src', 'home.tsx');
-  await writeFile(home, (await readFile(home, 'utf8')).replace('<Prose />', `<Prose />${body}`), 'utf8');
+  const imports = "import { FunctionRenderedIsland } from '#hardkopy/build-library/function-rendered-island.tsx';\n";
+  await writeFile(home, imports + (await readFile(home, 'utf8')).replace('<Prose />', `<Prose />${body}`), 'utf8');
   const source = `
     import { useId } from 'react';
     import type { Root } from 'hast';
@@ -94,7 +95,7 @@ test.describe("the site's own transforms", () => {
       '<a title="Two" href="/two">a page</a> and ' +
         `<a href="https://commonmark.org" target="_blank" rel="noopener">a website${icon}</a>.`,
     );
-    expect(contentsOf(html, '<div class="island" data-island="Plain" data-props="{}">', 'div')).toContain(icon);
+    expect(contentsOf(html, '<div class="island" data-island="doNothing"[^>]*>', 'div')).toContain(icon);
   });
 
   /* A script can put what's in a <template> on the page. */
@@ -123,11 +124,11 @@ test.describe("the site's own transforms", () => {
 
   /* The author would look for the icon there in vain, so the build says it. */
   test("a build says what it couldn't change in an island that React rendered", async () => {
-    const island = contentsOf(html, '<div class="island" data-island="Counter"[^>]*>', 'div');
+    const island = contentsOf(html, '<div class="island" data-island="hydrateCounter"[^>]*>', 'div');
     expect(island).toBe('<button type="button">count: <!-- -->41</button><a href="https://github.com/shorn">in an island</a>');
     const lines = await printed(() => buildFixture('transform', { canonicalBase }));
     expect(lines.filter((line) => line.includes("can't change"))).toEqual([
-      `  /: transforms[0] (openInNewTab) can't change what's in the island "Counter", because its framework ` +
+      `  /: transforms[0] (openInNewTab) can't change what's in the island "hydrateCounter", because its framework ` +
         "expects to find that in the browser as it rendered it — make the change in the island's own code",
     ]);
   });
@@ -409,7 +410,7 @@ test.describe('an error in a transform', () => {
     ],
     [
       'on an island', `eachElement('div', (props) => 'data-island' in props ? fail() : undefined)`,
-      '<div class="island" data-island="Counter" data-props="{&#x22;start&#x22;:41}">: no such thing',
+      '<div class="island" data-island="hydrateCounter" data-on="pageScriptStart" data-starter="',
     ],
     ...['transforms', 'checks'].map((list) => [
       `because a function in ${list} isn't called`, "within('main', openInNewTab)",
@@ -453,8 +454,8 @@ test.describe('an error in a transform', () => {
    has to say so first. */
 test.describe("an island's contents stay as they were rendered", () => {
   const islands = `
-    <Island name="Plain" html={'<p style="color: red;" title="t"  id="p">x</p>'} />
-    <Island name="Plain" html="" />
+    <FunctionRenderedIsland startedBy={islandStarter} on={pageScriptStart} renderInBuild={() => '<p style="color: red;" title="t"  id="p">x</p>'} runInBrowser={doNothing} />
+    <FunctionRenderedIsland startedBy={islandStarter} on={pageScriptStart} renderInBuild={() => ''} runInBrowser={doNothing} />
   `;
   const more = `
     import type { Element, Text } from 'hast';
@@ -470,7 +471,7 @@ test.describe("an island's contents stay as they were rendered", () => {
     return { html: await pageOf(root), said };
   };
   const contents = (html: string): string[] =>
-    [...html.matchAll(/<div class="island" data-island="\w+" data-props="[^"]*"[^>]*>(.*?)<\/div>/gs)].map((m) => m[1]!);
+    [...html.matchAll(/<div class="island" [^>]*>(.*?)<\/div>/gs)].map((m) => m[1]!);
   let before: string;
 
   test.beforeAll(async () => {
@@ -482,7 +483,7 @@ test.describe("an island's contents stay as they were rendered", () => {
     const { html, said } = await pageWith(`eachElement('div', (props) => <div {...props} title="changed" />)`);
     expect(said).toEqual([]);
     expect(contents(html)).toEqual(contents(before));
-    expect(html).toContain('<div class="island" data-island="Plain" data-props="{}" title="changed"><p style="color: red;"');
+    expect(html).toMatch(/<div class="island" data-island="doNothing" [^>]* title="changed"><p style="color: red;"/);
   });
 
   for (const [what, transforms, said] of [
@@ -490,16 +491,16 @@ test.describe("an island's contents stay as they were rendered", () => {
     ['writes the same elements again', `eachElement('p', ({ id, ...props }) => <p id={id} {...props} />)`, []],
     [
       'changes the text', 'function shout(tree) { for (const text of textsIn(tree)) text.value = text.value.toUpperCase(); }',
-      ['transforms[0] (shout),"Plain"', 'transforms[0] (shout),"Counter"'],
+      ['transforms[0] (shout),"doNothing"', 'transforms[0] (shout),"hydrateCounter"'],
     ],
     [
       'puts something around them',
       `rehypePlugin(makesNodes), within('main', eachElement('div', ({ children, ...props }) => <div {...props}><hr />{children}</div>))`,
-      [`transforms[1] (within('main', eachElement('div'))),"Plain"`, `transforms[1] (within('main', eachElement('div'))),"Counter"`],
+      [`transforms[1] (within('main', eachElement('div'))),"doNothing"`, `transforms[1] (within('main', eachElement('div'))),"hydrateCounter"`],
     ],
     [
       'leaves them out', `eachElement('div', ({ children, ...props }) => <div {...props} />)`,
-      [`transforms[0] (eachElement('div')),"Plain"`, `transforms[0] (eachElement('div')),"Counter"`],
+      [`transforms[0] (eachElement('div')),"doNothing"`, `transforms[0] (eachElement('div')),"hydrateCounter"`],
     ],
   ] as const) {
     test(`by a transform that ${what}`, async () => {
@@ -608,7 +609,7 @@ for (const [name, start] of Object.entries({
         if (/hydrat/i.test(message.text())) mismatches.push(message.text());
       });
       await page.goto(server.url);
-      const button = page.locator('main.changed [data-island="Counter"] button');
+      const button = page.locator('main.changed [data-island="hydrateCounter"] button');
       await expect(async () => {
         await button.click();
         await expect(button).toHaveText(/count: 4[2-9]/, { timeout: 200 });
@@ -635,8 +636,10 @@ test.describe('in dev', () => {
     root = await workingCopy('transform');
     await buildSite(root, { canonicalBase });
     server = await startDev(root, canonicalBase);
-    expect(main(await get('/'))).toBe(main(await pageOf(root)));
-    expect(main(await get('/no-such-page'))).toBe(main(await pageOf(root, '404.html')));
+    // Only the addresses of scripts differ.
+    const page = (html: string) => main(html)?.replace(/ (?:src|data-script)="[^"]*\/(?:browser|island-starter)[^"]*"/g, '');
+    expect(page(await get('/'))).toBe(page(await pageOf(root)));
+    expect(page(await get('/no-such-page'))).toBe(page(await pageOf(root, '404.html')));
   });
 
   test('what a transform could not change is said once', async () => {

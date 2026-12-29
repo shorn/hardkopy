@@ -1,6 +1,8 @@
+import { browserFunction } from 'hardkopy/browser/browser-function';
+
 /** Makes the island's button list the files of this site that the browser has
     loaded for the page. */
-export function listLoadedFiles(island: HTMLElement): void {
+export const listLoadedFiles = browserFunction(import.meta, (island) => {
   const button = island.querySelector('button');
   const list = island.querySelector('ul');
   if (!button || !list) throw new Error('the island needs a <button> and a <ul>');
@@ -8,7 +10,7 @@ export function listLoadedFiles(island: HTMLElement): void {
   button.addEventListener('click', () => {
     list.replaceChildren(...loadedPaths().map(listItem));
   });
-}
+});
 
 /** A browser extension can load files into the page too, and those aren't the
     site's. */

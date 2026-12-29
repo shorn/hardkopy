@@ -3,15 +3,15 @@
 
    The site is published in a folder of its domain, and somewhere else at the root. */
 import type { ReactNode } from 'react';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import siteBundle from './bundle.ts';
+import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import siteCss from './chrome.css';
 import sectionBody, { src as sectionSrc } from './section/index.tsx';
 
 interface Metadata {
   head?: string;
 }
 
-const layout = (body: ReactNode, { head = '' }: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, { head = '' }: Metadata, assets: PageAssets): ReactNode => (
   <html lang="en">
     <head dangerouslySetInnerHTML={{ __html: head + stylesheets(assets) }} />
     <body>
@@ -21,7 +21,7 @@ const layout = (body: ReactNode, { head = '' }: Metadata, assets: BundleAssets):
   </html>
 );
 
-const stylesheets = (assets: BundleAssets): string =>
+const stylesheets = (assets: PageAssets): string =>
   assets.stylesheets.map((href) => `<link rel="stylesheet" href="${href}">`).join('');
 
 /* Everywhere that a page has addresses. */
@@ -107,7 +107,7 @@ export default {
     { route: '/section', src: sectionSrc, metadata: { head: '<base href="/docs/" target="_self">' }, body: sectionBody },
   ],
   layout,
-  bundle: siteBundle,
+  stylesheets: [siteCss],
   feeds: [
     {
       path: '/feed.atom',

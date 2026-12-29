@@ -80,7 +80,7 @@ attempt with the writing mode added.
 
 - Hardkopy checks how the parts of a site fit together, because only Hardkopy knows all of
   them. For example, that a link leads to a page, that an image is published, and that an
-  island has its code.
+  island is started.
 - It isn't an HTML validator, and it won't become one. Whether a `<div>` can be in a `<ul>`
   is a fact about HTML, and has nothing to do with Hardkopy. The same goes for
   accessibility, spelling, and how big a page is.

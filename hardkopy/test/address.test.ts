@@ -131,9 +131,9 @@ test('an address that leads nowhere is refused, wherever and however it is writt
     `/404: link section ${relative}`,
     // the compiled stylesheet, and the one from public/
     expect.stringMatching(
-      /^assets\/bundle-\S+\.css: url\(\.\/absent \(1\)\.png\) names no file, as a path from the stylesheet that it's written in — write the path of a file in src\/ /,
+      /^assets\/chrome-\S+\.css: url\(\.\/absent \(1\)\.png\) names no file, as a path from the stylesheet that it's written in — write the path of a file in src\/ /,
     ),
-    expect.stringMatching(/^assets\/bundle-\S+\.css: url\(\/docs\/absent\.png\) isn't on the site/),
+    expect.stringMatching(/^assets\/chrome-\S+\.css: url\(\/docs\/absent\.png\) isn't on the site/),
     `old.css: url(/logo.svg) is outside the site, which is at /docs/ — write /docs/logo.svg, ${elsewhere}`,
     `old.css: url(./logoo.svg) leads to /docs/logoo.svg, which ${nowhere} — did you mean /docs/logo.svg?`,
   ]);
@@ -157,13 +157,13 @@ test('a file that is imported and not published is refused, saying what to do', 
   const refusal = await refusalOf(buildSite(root));
   const inPublic = (file: string, address: string): string =>
     `is where src/${file} is in the project, and it isn't published there — ` +
-    `put it in public/, where public/${file} is ${address}. An import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url`;
+    `put it in public/ as ${file}, and import it from there. From anywhere else, an import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url`;
   expect(problemsIn(refusal).slice(1).map((line) => line.trim())).toEqual([
     `/: /src/photo.webp in the src of <img> ${inPublic('photo.webp', '/photo.webp')}`,
     `/: /src/dot.png in the src of <img> ${inPublic('dot.png', '/dot.png')}`,
     expect.stringMatching(/^\/: file:\/\/\/\S+\/src\/photo\.webp in the src of <img> is a file on this computer/),
     `/: link /src/my%20notes.pdf is where src/my notes.pdf is in the project, and it isn't published there — ` +
-      'put it in public/, where public/my-notes.pdf is /my-notes.pdf. An import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url',
+      'put it in public/ as my-notes.pdf, and import it from there. From anywhere else, an import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url',
   ]);
 });
 

@@ -17,14 +17,13 @@ Aspirations that inform the design without driving it. Commitments live in
 - Hardkopy builds the Kopi product site now (the website-nextjs port) —
   the "one merged website" fork resolved: the articles live as its blog
   section, and sections needed nothing beyond imported page tables
-  ([Decisions](../decisions/decisions.md) records the two-level call)
 - still open: some very high-level support for linked/related Hardkopy
   sites
 - hybrid authoring tech between pure TSX and pure prose — a writing-posture
   option beyond markdown
 - per-article md-vocabulary: an article declaring its own construct →
   component mappings — the consumer-project's md-vocabulary declaration gaining
-  a per-page counterpart, as bundles already have
+  a per-page counterpart, as stylesheets already have
 - an article about Hardkopy itself: why it exists in preference to Next.js,
   Astro and the rest
   - [Alternatives](../alternatives/alternatives.md) is its seed — content written

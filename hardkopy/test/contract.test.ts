@@ -19,11 +19,8 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
-import type { Bundle } from '#hardkopy/declaration/bundle.ts';
-import { compileBundles } from '#hardkopy/internal/compile-bundles.ts';
-import { bundleEntry, type BundleEntry } from '#hardkopy/internal/entries.ts';
+import { compile } from '#hardkopy/internal/compile.ts';
 import { writeSite } from '#hardkopy/internal/write-site.ts';
 import { preview } from '#hardkopy/tooling/preview.ts';
 import {
@@ -47,19 +44,13 @@ test('the minimal site builds clean', async () => {
 
 test('a dangling css url() fails the build', async () => {
   await expect(buildFixture('dangling-css-url')).rejects.toThrow(
-    /\[compose] the site has problems:\n {2}assets\/bundle-\S+\.css: url\(\.\/absent\.woff2\) names no file, as a path from the stylesheet/,
+    /\[compose] the site has problems:\n {2}assets\/chrome-\S+\.css: url\(\.\/absent\.woff2\) names no file, as a path from the stylesheet/,
   );
 });
 
-test('an island name that two bundles on a page declare fails the build', async () => {
-  await expect(buildFixture('duplicate-island-name')).rejects.toThrow(
-    /\[compose] the site has problems:\n {2}\/: island "Widget" is declared by two bundles that this page loads/,
-  );
-});
-
-test('an island container that no bundle on its page declares fails the build', async () => {
-  await expect(buildFixture('uncovered-island-container')).rejects.toThrow(
-    /\[compose] the site has problems:\n {2}\/: island container\(s\) that no bundle on this page declares: Ghost/,
+test('a page with an island and without the script that starts it fails the build', async () => {
+  await expect(buildFixture('island-without-starter')).rejects.toThrow(
+    /\[compose] the site has problems:\n {2}\/: the island haunt can't start: the script that starts it isn't on the page/,
   );
 });
 
@@ -197,30 +188,15 @@ test('a sitemap module without a Sitemap default export fails the build', async 
   );
 });
 
-test('a bundle identity that is not a file url fails the build', async () => {
-  await expect(buildFixture('bundle-not-a-file-url')).rejects.toThrow(
-    /\[compile] bundle identity is not a file URL: https:\/\/cdn\.example\.com\/bundle\.js/,
-  );
-});
-
-/* The one row with no fixture defect behind it. vite 8.0.16 writes a manifest
-   row for every input it is given, and an input it cannot resolve fails in
-   rolldown first — so no site can produce a declared bundle the manifest lacks.
-   What the guard actually catches is Hardkopy and Vite disagreeing
-   about how rows are keyed, which arrives here as a drifted key on an
-   otherwise real entry. The site is built clean first, so the drift is the
-   only difference between the two halves. */
-test('a bundle absent from the manifest fails the build', async () => {
-  const root = await buildFixture('bundle-not-in-manifest');
-  const outDir = join(root, 'out', 'compiled');
-
-  const siteBundle: Bundle = { url: pathToFileURL(join(root, 'src', 'bundle.ts')).href, islands: {} };
-  const entry = bundleEntry(root, siteBundle);
-  const drifted: BundleEntry = { ...entry, manifestKey: `${entry.manifestKey}?stale` };
-
-  await expect(compileBundles(root, outDir, [drifted], '', [])).rejects.toThrow(
-    "[compile] bundle not found in Vite's manifest: src/bundle.ts?stale",
-  );
+/* No site can do this, because vite 8.0.16 writes a manifest row for every input that it's
+   given, and stops at one that it can't resolve. What's caught is Hardkopy and Vite
+   disagreeing about what a row is called, and asking for another input is the same to it. */
+test("something that isn't in Vite's manifest is refused", async () => {
+  const root = await workingCopy('public-file');
+  const stylesheet = join(root, 'src', 'chrome.css');
+  const compiled = await compile(root, join(root, 'out', 'compiled'), [stylesheet], '', []);
+  expect(compiled.as(stylesheet).address).toMatch(/^\/assets\/chrome-[\w-]+\.css$/);
+  expect(() => compiled.as(`${stylesheet}?stale`)).toThrow("[compile] not found in Vite's manifest: src/chrome.css?stale");
 });
 
 /* Write mode (design/goal.md's second authoring mode), read off one build of
@@ -511,7 +487,7 @@ test.describe('page references', () => {
 
 test('routeTo on a module no page claims fails, naming the module', async () => {
   await expect(buildFixture('route-to-unknown')).rejects.toThrow(
-    /\[prerender] \/: routeTo: src\/helper\/thing\.tsx is not a page — no page claims it/,
+    /\[prerender] \/: routeTo: file:\S+\/src\/helper\/thing\.tsx isn't a page in the sitemap/,
   );
 });
 
@@ -741,12 +717,12 @@ test('a build prints where each thing is that the site declares', async () => {
     '/ -> out/site/index.html (js: 0, css: 1)',
     '/help -> out/site/help.html (js: 0, css: 1)',
     '/help/mail -> out/site/help/mail.html (js: 0, css: 1)',
-    '/widget -> out/site/widget.html (js: 1, css: 1)',
+    '/widget -> out/site/widget.html (js: 2, css: 1)',
     '/404 -> out/site/404.html (notFound) (js: 0, css: 1)',
     '/old-help -> out/site/old-help.html (redirect -> /help)',
     '/sitemap.xml -> out/site/sitemap.xml',
     '/feed.atom -> out/site/feed.atom',
-    'Built 4 pages. Bundles: /docs/assets/bundle-HASH.js',
+    'Built 4 pages. Scripts: /docs/assets/load-more-HASH.js, /docs/assets/island-starter-HASH.js',
   ]);
 });
 
@@ -803,13 +779,12 @@ test('a declared redirect emits its stub and stays out of sitemap.xml', async ()
 });
 
 /* The declared unknown-route page: emitted as 404.html, never a route — and
-   its own bundle is loaded in the same way as a page's, so the emitted
-   file carries the bundle's script and the islands check covered it. */
+   it can have an island like any other page. */
 test('a declared notFound page emits 404.html outside sitemap.xml', async () => {
   const root = await buildFixture('not-found', { canonicalBase: 'https://nf.example' });
   const html = await readFile(join(root, 'out', 'site', '404.html'), 'utf8');
   expect(html).toContain('404 fixture page');
-  expect(html).toContain('data-island="Missing"');
+  expect(html).toContain('data-island="findMissing"');
   expect(html).toMatch(/<script type="module" src="\/assets\/[^"]+\.js"><\/script>/);
   const xml = await readFile(join(root, 'out', 'site', 'sitemap.xml'), 'utf8');
   expect(xml).not.toContain('404');
@@ -817,7 +792,31 @@ test('a declared notFound page emits 404.html outside sitemap.xml', async () => 
 
 test('an md link naming an image is refused, pointing at the embed form', async () => {
   await expect(buildFixture('md-link-to-image')).rejects.toThrow(
-    /\/: md link \(\.\/photo\.png\) in src\/prose\.md: src\/photo\.png is an image — show it with !\[]\(\), or put it in public\/ and link its address there/,
+    /\/: md link \(\.\/photo\.png\) in src\/prose\.md: src\/photo\.png is an image — show it with !\[]\(\), or put it in public\/ and link to it there/,
+  );
+});
+
+/* Markdown names a file in public/ by its path, and gets its address. The file can be of any
+   kind, also for an image. */
+test('markdown shows and links to files in public/, and is refused if one is not there', async () => {
+  const root = await workingCopy('md-link-to-image');
+  const prose = join(root, 'src', 'prose.md');
+  await mkdir(join(root, 'public', 'old'), { recursive: true });
+  for (const file of ['cup.webp', 'old/data.json']) await writeFile(join(root, 'public', file), 'x', 'utf8');
+
+  await writeFile(prose, '![cup](../public/cup.webp) [data](../public/old/data.json#part)', 'utf8');
+  await buildSite(root);
+  const html = await readFile(join(root, 'out', 'site', 'index.html'), 'utf8');
+  expect(html).toContain('<img src="/cup.webp" alt="cup">');
+  expect(html).toContain('href="/old/data.json#part"');
+
+  await writeFile(prose, '[data](../public/old/dato.json)', 'utf8');
+  await expect(buildSite(root)).rejects.toThrow(
+    /md link \(\.\.\/public\/old\/dato\.json\) in src\/prose\.md: there's no file at public\/old\/dato\.json\n +at src\/prose\.md:1/,
+  );
+  await writeFile(prose, '![cup](../public/cop.webp)', 'utf8');
+  await expect(buildSite(root)).rejects.toThrow(
+    "src/prose.md imports ../public/cop.webp, and there's no file at public/cop.webp",
   );
 });
 

@@ -44,8 +44,8 @@ test.describe('the build', () => {
     expect(urls).toContain('/docs/');
     expect(urls).toContain('/docs/icon.svg');
     for (const shape of [
-      /^\/docs\/assets\/bundle-[^/]+\.js$/,
-      /^\/docs\/assets\/bundle-[^/]+\.css$/,
+      /^\/docs\/assets\/island-starter-[^/]+\.js$/,
+      /^\/docs\/assets\/chrome-[^/]+\.css$/,
       /^\/docs\/assets\/paper-[^/]+\.gif$/,
       /^\/docs\/assets\/image\/photo-[0-9a-f]{8}\.png$/,
     ]) {
@@ -197,14 +197,16 @@ for (const verb of ['preview', 'dev'] as const) {
     test('gives a browser every page, and everything on it', async ({ page }) => {
       const wrong = watchForWrongUrls(page, server);
       for (const path of pagePaths) {
-        await page.goto(`${server.url}${path}`);
+        // An island's script is only asked for once the page's own has run.
+        await page.goto(`${server.url}${path}`, { waitUntil: 'networkidle' });
         await expect(page.locator('h1')).toContainText('prefixed');
         await expect(page.locator('body')).toHaveCSS('background-image', /paper/);
       }
-      const button = page.locator('[data-island="Widget"] button');
+      const button = page.locator('[data-island="loadMore"] button');
       await button.click();
       await expect(button).toHaveText('loaded');
       await expect(button).toHaveCSS('color', 'rgb(0, 100, 0)');
+      await expect(page.locator('[data-help]')).toHaveAttribute('data-help', '/docs/help');
       expect(wrong).toEqual([]);
     });
 
@@ -217,7 +219,7 @@ for (const verb of ['preview', 'dev'] as const) {
        The list has a page, a public/ file, a source module that dev serves, and
        the prefix without its slash, which is not the home page's URL. */
     test('answers nothing outside the prefix', async () => {
-      for (const path of ['/help', '/icon.svg', '/src/bundle.ts', '/docs', '/docsier/help']) {
+      for (const path of ['/help', '/icon.svg', '/src/chrome.css', '/docs', '/docsier/help']) {
         expect((await fetch(`${server.url}${path}`)).status, path).toBe(404);
       }
     });

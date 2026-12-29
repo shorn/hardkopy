@@ -34,9 +34,9 @@ whatever its content. This list is not settled.
   - Anything beyond plain HTML, JavaScript included, is not the point of
     Hardkopy. It supports a small amount, because most websites need a
     little.
-  - A page ships no JavaScript unless the page or the site opts in: it loads only
-    its own bundle and the site's, and a site that declares none ships none.
-    [Model](../model/model.md) says what a bundle is.
+  - A page ships no JavaScript unless it has an island, which is a part of the page
+    that the browser does something with. [Model](../model/model.md) says how that
+    works.
   - The more of it a site adds, the further that site is from what
     Hardkopy is designed for.
 - It is self-contained: fonts, images and scripts ship with the site, and

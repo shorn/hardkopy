@@ -123,12 +123,12 @@ test.describe('dev refuses a site if the build does, and for the same reason', (
       (root) => editSitemap(root, 'src={logo}', 'src="/assets/image/logo-0badcafe.svg"'),
       "/assets/image/logo-0badcafe.svg in the src of",
     ],
-    ['an import that is not published', 'unpublished-import', {}, undefined, 'where public/photo.webp is /photo.webp'],
+    ['an import that is not published', 'unpublished-import', {}, undefined, 'put it in public/ as photo.webp, and import it from there'],
     ['a feed entry that links nowhere', 'feed-dangling-link', { canonicalBase: 'https://f.example' }, undefined, "link https://f.example/nowhere isn't on the site"],
     ['a link to an id on another page', 'linked', {}, linkTo('/two#details'), undefined],
     ['a feed, without a canonicalBase', 'feed', {}, undefined, 'feeds are declared but canonicalBase is not'],
     ['robots.txt with a mistake in it', 'linked', { canonicalBase, robots: 'Sitemap: /sitemap.xml' }, undefined, 'robots content carries a Sitemap: line'],
-    ['an island that no bundle declares', 'uncovered-island-container', {}, undefined, "island container(s) that no bundle on this page declares: Ghost"],
+    ['an island without its starter', 'island-without-starter', {}, undefined, "the island haunt can't start"],
     ['two things in one place', 'clash', {}, undefined, 'is the file help.html, and public/help.html is the file help.html'],
   ] as [string, string, SiteFacts, ((root: string) => Promise<void>) | undefined, string | undefined][]) {
     test(what, async () => {

@@ -2,8 +2,8 @@
 
    The crux it closes: pages execute in the host (ssrLoadModule), where an
    asset import would resolve to a dev URL and emit nothing, while emission
-   and hashing live in the build that compiles the bundles, whose inputs are only
-   those. Neither instance alone can promise "an imported image reaches
+   and hashing live in the build that compiles what a browser gets, whose inputs are only
+   that. Neither instance alone can promise "an imported image reaches
    out/site/", so this plugin makes the promise instead: enforce 'pre' + load
    claims image ids before Vite's own asset handling in either instance
    (verified against vite 8.0.16), answers with a module exporting the

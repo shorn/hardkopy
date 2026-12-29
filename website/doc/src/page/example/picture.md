@@ -6,15 +6,23 @@ to show how you'd add them to a page of your own. Its code is
 
 The cup of [kopi](https://en.wikipedia.org/wiki/Kopi_(drink)) at the top is the file
 `public/kopi.svg`. Everything in the `public/` folder is published as it is, under
-its own name, and you use it by its address:
+its own name. You import the file, and get its address:
 
 ```tsx
-<img src="/hardkopy/kopi.svg" alt="A cup of kopi" width="160" height="140" />
+import kopi from '#public/kopi.svg';
+
+<img src={kopi} alt="A cup of kopi" width="160" height="140" />
 ```
 
-The `/hardkopy` is there because this site is in a folder of its domain,
-`https://shorn.github.io/hardkopy`. If your site has a domain to itself, you just
-write `/kopi.svg`.
+The address is `/hardkopy/kopi.svg`, because this site is in a folder of its domain,
+`https://shorn.github.io/hardkopy`. You never have to type that, and it's right in a
+script as well.
 
-You can link to the file too: [here's the cup by itself](/hardkopy/kopi.svg). If you
-misspell that link, or delete the cup, the build stops and tells you.
+In markdown, you give the path to the file from the markdown file. This is a link, and
+a picture works the same: [here's the cup by itself](../../../public/kopi.svg).
+
+```
+[here's the cup by itself](../../../public/kopi.svg)
+```
+
+If you misspell either one, or delete the cup, the build stops and tells you.

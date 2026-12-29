@@ -26,7 +26,7 @@ export interface SiteParts {
   /** The `.md` files that a page's module imports itself (internal/host.ts). */
   markdownIn: (src: string) => readonly string[];
   source: SourceFiles;
-  /** What Vite compiled the site's bundles into. Dev has none, because Vite serves it
+  /** What Vite compiled for browsers. Dev has none, because Vite serves it
       each module as it is. */
   compiled: readonly SiteFile[] | undefined;
 }

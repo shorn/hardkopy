@@ -35,7 +35,7 @@ larger than six pages.
 Later, and few: the interesting behaviour is integration, and the pure
 functions are small. The shape that earns one is a pure function whose input is
 a plain value — a hand-written manifest is data, not a mock. `collectCss`
-(`internal/compile-bundles.ts`) is the strongest candidate: a recursive walk with dedup
+(`internal/compile.ts`) is the strongest candidate: a recursive walk with dedup
 and a cycle guard that silently drops stylesheets when wrong. Others: `dedent`,
 `splitOnSentinels`, `routeFor`, `routeToOutFile`, `urlsInCss`.
 
@@ -80,14 +80,22 @@ Build it when a real feed wants full content.
   says when). npm's own record, `node_modules/.package-lock.json`, is no better:
   in that case it names the one asked for too.
 
-# islands are not type-checked
+# a site can't preload a script that Hardkopy builds
 
-- An island is a part of a page that does something in the reader's browser, such
-  as a button that counts clicks. A page can pass an island the wrong data, and
-  neither the editor nor the build notices: the island is just broken for the
-  reader.
-- [Islands are not type-checked](./island-type-checking.md) shows an example and a
-  possible fix. Decide whether it is worth doing.
+- Preload is a `<link>` in a page's head that has the browser download a file early. A site
+  can write one for a file in `public/`, because importing the file gives its address.
+- It can't for the script of an island, or for the one that starts the islands, because
+  nothing gives a site their addresses. Hardkopy never preloads anything by itself, and
+  shouldn't: whether it's worth it is up to the site.
+
+# a file that the build makes for the browser
+
+- An index for searching the full text of a site has to be made from the finished pages, and
+  downloaded by a script. A site can't declare such a file yet.
+- A design was settled at the end of 2026, and tried in a prototype. A site would write
+  `builtFile(import.meta, 'full-search-index.json', (pages) => …)` in a file of its own. The
+  build would call the function once every page is rendered, and browser code that imports the
+  file would only get its address, as it does for a page.
 
 # a redirect can't start from an address that ends in `/`
 

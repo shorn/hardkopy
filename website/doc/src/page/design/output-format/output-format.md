@@ -57,8 +57,8 @@ prefix does.
 
 ## Other files
 
-- Every other file sits at its own URL: the file `assets/bundle-DrEuqxuv.js`
-  is the URL `/assets/bundle-DrEuqxuv.js`.
+- Every other file sits at its own URL: the file `assets/set-up-search-DrEuqxuv.js`
+  is the URL `/assets/set-up-search-DrEuqxuv.js`.
 - Styles, scripts, fonts and images are under `assets/`, and each has a
   hash in its name that changes when its content changes.
   - An asset's URL keeps its extension. This is a choice and not a

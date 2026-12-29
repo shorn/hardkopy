@@ -3,9 +3,8 @@
    checks refuse this page if they take that text for an island container or for
    a link. */
 import type { ReactNode } from 'react';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { ExactIsland } from './island/ExactIsland';
-import exactBundle from './island/bundle.ts';
 
 interface Metadata {
   title: string;
@@ -13,7 +12,7 @@ interface Metadata {
 
 /* The description comes after the noscript. A parser that takes scripts to be off
    ends the head at the <img>, and puts the description in the body. */
-const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -27,9 +26,6 @@ const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): Reac
     </head>
     <body>
       <main>{body}</main>
-      {assets.scripts.map((src) => (
-        <script key={src} type="module" src={src} />
-      ))}
     </body>
   </html>
 );
@@ -61,7 +57,7 @@ const Home = () => (
 
 export default {
   pages: [
-    { route: '/', src: import.meta, metadata: { title: 'Exact' }, body: Home, bundle: exactBundle },
+    { route: '/', src: import.meta, metadata: { title: 'Exact' }, body: Home },
   ],
   layout,
   siteUrls: ['https://example.com/docs'],

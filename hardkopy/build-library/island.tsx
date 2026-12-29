@@ -1,59 +1,42 @@
-/* Emits an island's container: the name and props that browser/activate.ts
-   reads, wrapped around the island's prerendered markup. Where that markup
-   comes from is what differs between the emitters — children are ordinary page
-   markup the activation attaches to afterwards, `html` is another framework's
-   server-rendered output injected verbatim for its adapter to hydrate, and
-   `reactIsland` renders the component here. Hardkopy writes the last two exactly
-   as the framework rendered them, and treats children like the rest of the page
-   (internal/page-tree.ts).
+/* A part of a page that a reader's browser does something with:
 
-   reactIsland uses renderToString, not renderToStaticMarkup, because react.dev
-   states static-markup output cannot be hydrated (react 19.2.7). The rest of
-   the page stays renderToStaticMarkup, so content ships no JS.
+     <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={setUpMenu}>
+       <ul>…</ul>
+     </Island>
+     <PageScript src={islandStarter} />
 
-   The name must match a key of the bundle that activates this island. Nothing
-   here can check that; the use site pins it with
-   `'X' satisfies keyof typeof someBundle.islands`.
+   What's inside the tags is on the page for everybody, also without JavaScript. It's
+   rendered along with the rest of the page, and treated like the rest of the page. If the
+   browser needs HTML that a function made, such as a framework's own, that's a
+   <FunctionRenderedIsland> (function-rendered-island.tsx). */
+import type { ReactNode } from 'react';
+import type { BrowserFunction, NoProps } from '#hardkopy/browser/browser-function.ts';
+import type { IslandStarter } from '#hardkopy/browser/create-island-starter.ts';
+import { islandAttributes } from '#hardkopy/internal/island-attribute.ts';
 
-   Props are not hand-escaped, deliberately: React escapes attribute values
-   already, and U+2028/U+2029 are inert inside an attribute. A
-   `<script type="application/json">` carrier would need manual escaping of
-   `<`, `>`, `&` and the line separators — the reason this uses an attribute. */
-import { createElement, type ComponentType, type ReactNode } from 'react';
-import { renderToString } from 'react-dom/server';
-import { SEALED_ATTRIBUTE } from '#hardkopy/internal/page-tree.ts';
+export type IslandProps<Event extends string, Props> = IslandStart<Event> & {
+  /** What the browser does with the island. */
+  runInBrowser: BrowserFunction<Props>;
+  children?: ReactNode;
+} & PropsFor<Props>;
 
-export function Island({ name, props, children, html }: {
-  name: string;
-  /** JSON-serialisable; arrives as the activation's second argument. */
-  props?: unknown;
-} & (
-  // children and html are mutually exclusive — the union makes passing both a
-  // compile error instead of silently dropping the children.
-  | { children?: ReactNode; html?: never }
-  | { html: string; children?: never }
-)) {
-  if (html !== undefined) {
-    return (
-      <div
-        className="island"
-        data-island={name}
-        data-props={JSON.stringify(props ?? {})}
-        {...{ [SEALED_ATTRIBUTE]: html }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    );
-  }
-  return (
-    <div className="island" data-island={name} data-props={JSON.stringify(props ?? {})}>
-      {children}
-    </div>
-  );
+/** What says who starts an island, and when. */
+export interface IslandStart<Event extends string> {
+  /** The script that starts the island. The page has to have it, in a <PageScript>. */
+  startedBy: IslandStarter<Event>;
+  /** When the function runs: one of the events that the starter in `startedBy` has. */
+  on: Event;
 }
 
-export function reactIsland<P extends object>(name: string, Component: ComponentType<P>) {
-  return function ReactIsland(props: P) {
-    const inner = renderToString(createElement(Component as never, props as never));
-    return <Island name={name} props={props} html={inner} />;
-  };
-}
+/** What the function gets as its second argument. It goes to the browser as JSON. */
+export type PropsFor<Props> = keyof Props extends never
+  ? { props?: never }
+  : NoProps extends Props
+    ? { props?: NoInfer<Props> }
+    : { props: NoInfer<Props> };
+
+/** A part of a page that the browser does something with. You write its HTML between the
+    tags, and say which function runs in the browser, and when. */
+export const Island = <Event extends string, Props>(given: IslandProps<Event, Props>) => (
+  <div {...islandAttributes(given, '<Island>')}>{given.children}</div>
+);

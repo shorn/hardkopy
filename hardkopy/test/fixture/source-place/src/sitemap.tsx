@@ -4,8 +4,8 @@
 
    The mistakes go in at each `put here` comment. */
 import type { ReactNode } from 'react';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import siteBundle from './bundle.ts';
+import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import siteCss from './site.css';
 import { Home, src as homeSrc } from './home.tsx';
 import { Other, src as otherSrc } from './other.tsx';
 
@@ -13,7 +13,7 @@ interface Metadata {
   title: string;
 }
 
-const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata, assets: PageAssets): ReactNode => (
   <html lang="en">
     <head>
       <title>{metadata.title}</title>
@@ -34,6 +34,6 @@ export default {
     { route: '/other', src: otherSrc, metadata: { title: 'Other' }, body: Other },
   ],
   layout,
-  bundle: siteBundle,
+  stylesheets: [siteCss],
   siteUrls: ['https://site.example'],
 } satisfies Sitemap<Metadata>;

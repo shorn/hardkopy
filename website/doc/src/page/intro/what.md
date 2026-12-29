@@ -133,6 +133,7 @@ There's no JavaScript in these pages, because you didn't put any there. If a pag
 needs some, you can give it a bit of simple vanilla JavaScript, or opt in to an
 entire framework. Each page loads only what you gave it, so you can have React on
 one page, Vue on another, and nothing at all on the rest.
+[JavaScript in the browser](./javascript.md) shows how.
 
 The build runs `tsc` first, so it also stops at a type error, such as a missing
 title.

@@ -123,7 +123,7 @@ Built, and run by `npm test`.
 - every defect is a runtime or build-time fault
   - which is both why the check exists and why the fixtures still typecheck
 - one claim has no fixture, because nothing a consumer-project writes produces a
-  bundle that Vite's manifest lacks
+  script that Vite's manifest lacks
   - what that guard catches is Hardkopy and Vite disagreeing about how
     manifest rows are keyed
 
@@ -138,8 +138,8 @@ Built, and run by `npm test`.
   - `internal/dev-server.ts` claims it "runs the same prerender the static
     build runs"; `internal/host.ts` claims a page "renders identically in
     both". Two headers assert it and nothing else does
-  - three differences are intended — bundles resolve to source paths, stylesheets
-    are empty, `transformIndexHtml` injects vite's client and the refresh
+  - two differences are intended — scripts and stylesheets have the paths of their
+    source files, and `transformIndexHtml` injects vite's client and the refresh
     preamble — and whatever survives normalising those must match
   - both sides are computed in the same run from the same source, so neither
     ratifies the other

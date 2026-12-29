@@ -3,14 +3,13 @@
    without children, a drawing, a table, and two islands. The transforms are in
    transform.tsx, and most tests write their own there. */
 import type { ReactNode } from 'react';
-import type { BundleAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import * as home from './home.tsx';
 import type { Metadata } from './metadata.ts';
-import bundle from './island/bundle.ts';
 import * as two from './two.tsx';
 import { checks, transforms } from './transform.tsx';
 
-const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -22,16 +21,13 @@ const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): Reac
         <a href="/two">Two</a>
       </nav>
       <main>{body}</main>
-      {assets.scripts.map((src) => (
-        <script key={src} type="module" src={src} />
-      ))}
     </body>
   </html>
 );
 
 export default {
   pages: [
-    { route: '/', ...home, bundle },
+    { route: '/', ...home },
     { route: '/two', ...two },
   ],
   layout,

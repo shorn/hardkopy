@@ -1,6 +1,6 @@
 # Designing Hardkopy's interface
 
-Binds what crosses the boundary: the four regions a consumer-project imports —
+Binds what crosses the boundary: the regions a consumer-project imports —
 `declaration/`, `build-library/`, `tooling/`, `browser/`. `internal/` is out of
 scope; nothing outside Hardkopy names it ([../../readme.md](../../readme.md)).
 
@@ -105,8 +105,8 @@ Applied without brakes, this guide produces the god-abstraction
 - do not wrap a TypeScript mechanism in a Hardkopy helper; that is the root
   principle inverted
   - this governs sugar over what TypeScript already expresses. A helper doing
-    something no idiom does is not a wrapper — `bundle(import.meta, islands)`
-    records a module's own identity, and nothing in the language does that
+    something no idiom does is not a wrapper — `browserFunction(import.meta, …)`
+    records which file a function is in, and nothing in the language does that
   - for sugar, the line is the delete test: remove the helper and callers get
     wordier, never broken
   - because: a convenience becomes the API by accretion, with nobody deciding

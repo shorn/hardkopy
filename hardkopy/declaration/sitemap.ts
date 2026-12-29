@@ -7,8 +7,8 @@
    are no separate API docs; go-to-definition is how you read them. */
 import type { Root } from 'hast';
 import type { FC, ReactNode } from 'react';
-import type { Bundle } from '#hardkopy/declaration/bundle.ts';
 import type { Feed } from '#hardkopy/declaration/feed.ts';
+import type { Stylesheet } from '#hardkopy/declaration/stylesheet.ts';
 
 /** One route the site serves: the row the prerender phase renders. The body is
     the full page content (article chrome included), and prerender puts the site's
@@ -17,7 +17,7 @@ import type { Feed } from '#hardkopy/declaration/feed.ts';
 export interface Page<Metadata> {
   /** The page module's own identity — the same line in every page module:
       `export const src = import.meta;` (the platform's module-identity
-      object, as bundle() takes; never a path string). It says which file the page
+      object, as browserFunction() takes; never a path string). It says which file the page
       is, and that's how a link that names a file, in markdown or with routeTo,
       finds the page. The file can be in any folder, with any name. */
   src: ImportMeta;
@@ -29,9 +29,9 @@ export interface Page<Metadata> {
   route: string;
   metadata: Metadata;
   body: FC;
-  /** This page's own bundle — a typed import of its bundle module. Absent = the
-      page ships nothing of its own; it still loads the site's bundle. */
-  bundle?: Bundle;
+  /** The page's own stylesheets, after the site's: `[exampleCss]`, with
+      `import exampleCss from './example.css'`. */
+  stylesheets?: readonly Stylesheet[];
 }
 
 /** One retired URL, answered with a meta-refresh stub: an ordinary page, so
@@ -58,8 +58,8 @@ export interface NotFoundPage<Metadata> {
   route?: undefined;
   metadata: Metadata;
   body: FC;
-  /** Its own bundle, as on a Page. */
-  bundle?: Bundle;
+  /** Its own stylesheets, as on a Page. */
+  stylesheets?: readonly Stylesheet[];
 }
 
 /** What a transform or a check is told about the page that it's on. The not-found page has
@@ -81,18 +81,14 @@ export type Check<Metadata = unknown> = (
 /** One thing that's wrong, or a list of them, or nothing. */
 export type Problems = string | readonly string[] | undefined;
 
-/** What a page's layout must emit for the bundles that the page loads: their
-    scripts, and the stylesheets that they import. stylesheets is empty in dev,
-    where styles arrive through the scripts. */
-export interface BundleAssets {
-  scripts: readonly string[];
+/** What a page's layout has to put in the <head>. */
+export interface PageAssets {
+  /** The address of each stylesheet, the site's first and then the page's. */
   stylesheets: readonly string[];
 }
 
-/** The site's own function that writes the HTML around every page.
-    Both asset lists empty means the page ships no JavaScript and no
-    stylesheets. */
-export type Layout<Metadata> = (body: ReactNode, metadata: Metadata, assets: BundleAssets) => ReactNode;
+/** The site's own function that writes the HTML around every page. */
+export type Layout<Metadata> = (body: ReactNode, metadata: Metadata, assets: PageAssets) => ReactNode;
 
 /** The root declaration: everything Hardkopy needs to compile the site. The
     default export of the module the bootstrap names (`sitemap:` in the tooling
@@ -102,8 +98,8 @@ export interface Sitemap<Metadata> {
       and index derive from it in the consumer-project's code, never here. */
   pages: readonly Page<Metadata>[];
   layout: Layout<Metadata>;
-  /** The site bundle, loaded by every page. Absent = the chrome ships nothing. */
-  bundle?: Bundle;
+  /** The stylesheets that every page has. */
+  stylesheets?: readonly Stylesheet[];
   /** Every full address that the site is published at, with the folder that it's in,
       if it's in one: `['https://kopi.cloud', 'https://test.kopi.cloud']`. An
       address on a page that starts with one of these is checked like any other

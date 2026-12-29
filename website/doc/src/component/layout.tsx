@@ -1,39 +1,14 @@
 import type { ReactNode } from 'react';
-import { routeTo } from 'hardkopy/build-library/route';
-import type { BundleAssets } from 'hardkopy/declaration/sitemap';
+import type { PageAssets } from 'hardkopy/declaration/sitemap';
 import { feed } from '#src/feed.ts';
+import { Menu } from '#src/menu/Menu.tsx';
 import type { Metadata } from '#src/metadata.ts';
-import { pageGroups } from '#src/page-table.ts';
-import { canonicalBase, repoUrl, siteTitle } from '#src/site.ts';
-
-function Menu({ current }: { current: Metadata }) {
-  return (
-    <nav aria-label="Pages">
-      <div className="menu">
-        {pageGroups.map(({ title, pages }) => (
-          <section key={title}>
-            <h2>{title}</h2>
-            <ul>
-              {pages.map(({ src, metadata }) => (
-                <li key={src.url}>
-                  <a href={routeTo(src)} aria-current={metadata === current ? 'page' : undefined}>
-                    {metadata.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <a href={repoUrl}>Source on GitHub</a>
-      </div>
-    </nav>
-  );
-}
+import { canonicalBase, siteTitle } from '#src/site.ts';
 
 const tabTitle = (title: string): string =>
   title === siteTitle ? siteTitle : `${title} - ${siteTitle}`;
 
-export const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets): ReactNode => (
+export const layout = (body: ReactNode, metadata: Metadata, { stylesheets }: PageAssets): ReactNode => (
   <html lang="en">
     <head>
       <meta charSet="utf-8" />
@@ -46,16 +21,13 @@ export const layout = (body: ReactNode, metadata: Metadata, assets: BundleAssets
         title={feed.title}
         href={canonicalBase + feed.path}
       />
-      {assets.stylesheets.map((href) => (
+      {stylesheets.map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}
     </head>
     <body>
       <Menu current={metadata} />
       <main>{body}</main>
-      {assets.scripts.map((src) => (
-        <script key={src} type="module" src={src} />
-      ))}
     </body>
   </html>
 );

@@ -91,7 +91,7 @@ function whyMalformed(address: string): string | undefined {
   }
   // new URL('./clip.mp4', import.meta.url) is one of these while a page is rendered.
   if (/^file:/i.test(address)) {
-    return 'is a file on this computer, and no reader has it — put it in public/ and write its address there';
+    return 'is a file on this computer, and no reader has it — put it in public/ and import it from there';
   }
   return undefined;
 }
@@ -176,8 +176,8 @@ function nothingAt(site: Site, path: string, written: string): Found {
     const name = cleanName(basename(address));
     return {
       problem:
-        `is where ${address.slice(1)} is in the project, and it isn't published there — put it in public/, ` +
-        `where public/${name} is ${prefix}/${name}. An import only publishes an image ` +
+        `is where ${address.slice(1)} is in the project, and it isn't published there — put it in public/ ` +
+        `as ${name}, and import it from there. From anywhere else, an import only publishes an image ` +
         `(${imageExtensions.join(', ')}), and not one with a query such as ?url`,
     };
   }
