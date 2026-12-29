@@ -113,6 +113,32 @@ export const wrong = (
 // @ts-expect-error a component without hydrateWithReact
 export const wrongFunction = browserFunction(import.meta, Counter);
 
+interface Sale {
+  on: Date;
+  total: number;
+}
+interface Sent {
+  months: readonly string[];
+  range: [from: number, to?: number];
+  shown?: { kind: 'bar' | 'line' } | null;
+  totals: Record<string, number>;
+  inside: Sent[];
+}
+
+/** An interface is fine, as long as JSON can hold what's in it. */
+export const sent = browserFunction<Sent>(import.meta, (island, { inside, range }) => island.append(inside[0]?.shown?.kind ?? range[0].toFixed()));
+
+// @ts-expect-error a Date, which arrives as text
+export const wrongProps = browserFunction<Sale>(import.meta, () => {});
+// @ts-expect-error a Date further in
+export const wrongInside = browserFunction<{ sales: Sale[] }>(import.meta, () => {});
+// @ts-expect-error a Set, which arrives as an empty object
+export const wrongSet = browserFunction(import.meta, (island: HTMLElement, props: { tags: Set<string> }) => island.append(...props.tags));
+// @ts-expect-error a component that needs a Date
+export const wrongComponent = browserFunction(import.meta, hydrateWithReact(({ on }: Sale) => <b>{on.getDate()}</b>));
+// @ts-expect-error a component that needs a function
+export const wrongCallback = browserFunction(import.meta, replaceWithReact(({ done }: { done: () => void }) => <b onClick={done}>x</b>));
+
 export const alsoWrong = browserFunction<{ start: number }>(import.meta, (island, props) => {
   // @ts-expect-error a function of the site's own that hydrates, and doesn't say that it needs a FunctionRenderedIsland
   void hydrateWithReact(Counter)(island, props);

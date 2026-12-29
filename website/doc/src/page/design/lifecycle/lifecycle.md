@@ -173,6 +173,8 @@ adds, and a component from an npm package, have no line of the site's to show.
 - island with an event that its starter doesn't have, or with props that its functions don't take — while
   writing: `on`, `props` and the function are typed together, and a plain function in the
   place of a `browserFunction` is a tsc error too
+- browser function that asks for something that JSON can't hold, such as a `Date` — while
+  writing: tsc refuses the function
 - island that can't start — fatal at `[compose]`, naming the island and its line, if the
   page has no `<PageScript>` for its starter
 - hydrating function in an ordinary `<Island>` — while writing: tsc says that it needs the

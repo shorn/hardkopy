@@ -48,6 +48,11 @@ highlighting policy type.
     TypeScript's own service could follow it from a TSX attribute at the end of 2026
   - a function, so that a click leads to the code that waits. All events would have the same
     type then, and tsc couldn't tell that a starter doesn't have one
+- an island's props are JSON, and a site that needs more sends text that it makes itself. Rejected:
+  - a format that also holds dates, for every island. The code that reads it would be larger than
+    the rest of a small island
+  - a way to tell Hardkopy how to turn a kind of value into text and back. A site can do that in
+    two functions of its own, and then a reader of the site sees it
 - there are two kinds of island. In an `<Island>`, the HTML is written between the tags, and in
   a `<FunctionRenderedIsland>` a function makes it. Rejected:
   - one kind, for which Hardkopy works out from the browser's function whether the HTML has to

@@ -43,13 +43,20 @@ each one.
    - The message was fixed on 2026-12-29. It names the island, and in dev also the component. On a built site the
      component's name is shortened.
 
+5. **Data that can't be sent as JSON.** Seen twice. A `Date`, a `Set` or a function in `props` passed tsc and the build,
+   and was something else in the browser. `main` has this too.
+   - The cause was that the design treated props as the arguments of a call. They're data that the build writes and the
+     browser reads later, and the types didn't say so.
+   - Fixed on 2026-12-29. A browser function can only ask for what JSON can hold (`JsonProps`). For anything else, the
+     docs show how a site sends text of its own, and recommend devalue. The author didn't want that in Hardkopy.
+   - `NaN` and `Infinity` still arrive as `null`, because their type is `number`.
+   - A data file that the browser loads, for the full search, crosses the same line. Its type should have the same limit.
+
 17. **A hydrated component is written twice, with the same props.** Fixed along with number 3. The props are written
     once now, and both functions get them.
 
 ## Open: something breaks, and nobody is told why
 
-5. **Data that can't be sent as JSON.** Seen twice. A `Date`, a `Set` or a function in `props` passes tsc and the build,
-   and is something else in the browser. The type of `props` could refuse it. `main` has this too.
 6. **A stylesheet that's imported and not listed.** Seen twice. Nothing happens, and nothing says so. A misspelt
    `export const styleSheets` does the same. `main` has this too.
 7. **`await import()` of a page in browser code.** Seen twice. It passes the build, and gives `undefined` in the browser.

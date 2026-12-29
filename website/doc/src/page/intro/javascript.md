@@ -115,10 +115,10 @@ The page passes the data in `props`:
   stays blank until your JavaScript fills it in.
 - TypeScript checks the props. If you leave out `totals`, your editor shows an error on the
   page.
-- The props are written into the page as JSON. Text, numbers, lists and plain objects come
-  through as they are. A `Date` arrives as text, although TypeScript still says that it's a
-  `Date`, and a function doesn't arrive at all. Anybody can read the props in the page's
-  source.
+- The props are written into the page as JSON, and read from there in the browser. So your
+  function can only ask for what JSON can hold: text, numbers, `true` and `false`, lists and
+  plain objects. If it asks for a `Date`, your editor shows an error.
+- Anybody can read the props in the page's source.
 - Only pages with this island download Chart.js.
 
 Some libraries use `window` as soon as they're imported. The build loads your file too, to
@@ -144,6 +144,53 @@ file such as `src/leaflet.d.ts`, with this line in it:
 ```ts
 declare module 'leaflet/dist/leaflet.css';
 ```
+
+### Dates, and other data that JSON can't hold
+
+Send it as text. If you only have a date or two, you can write the text yourself, such as
+`day: '2026-12-29'`.
+
+For more than that, a library can turn your data into text and back.
+[devalue](https://github.com/sveltejs/devalue) is a small one that knows dates, maps, sets and a
+few others. Keep both directions in one file, `src/page/sales/sales-text.ts`:
+
+```ts
+import { parse, stringify } from 'devalue';
+
+export interface Sale {
+  at: Date;
+  total: number;
+}
+
+export const salesToText = (sales: Sale[]): string => stringify(sales);
+export const textToSales = (text: string): Sale[] => parse(text) as Sale[];
+```
+
+The page sends the text:
+
+```tsx
+<Island
+  startedBy={islandStarter}
+  on={visible}
+  runInBrowser={showLastSale}
+  props={{ sales: salesToText(sales) }}
+/>
+```
+
+And your function turns it back into data:
+
+```ts
+import { browserFunction } from 'hardkopy/browser/browser-function';
+import { textToSales } from './sales-text.ts';
+
+export const showLastSale = browserFunction<{ sales: string }>(import.meta, (island, props) => {
+  const last = textToSales(props.sales).at(-1);
+  if (last) island.textContent = `Last sale: ${last.at.toLocaleString()}`;
+});
+```
+
+A `Date` is a moment, and not a day. A reader in another time zone can see another day than you
+do. If you mean a day, send it as text.
 
 ## React
 

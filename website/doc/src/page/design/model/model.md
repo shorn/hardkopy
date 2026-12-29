@@ -197,7 +197,12 @@ export const copyOnClick = browserFunction(import.meta, (island) => { … });
   of its function. The starter looks for the islands that have its own name, waits for each
   one's event, downloads the function's file from that address, and calls the function by
   its name.
-- `props` go to the browser as JSON, so a `Date` or a function in them doesn't arrive.
+- `props` are written into the page as JSON when the site is built, and the browser reads them
+  from there. So a browser function can only ask for what JSON can hold, and tsc refuses one
+  that asks for a `Date` or a function. The mistake is in the function, because no page could
+  give it one.
+- A site that wants to send something else turns it into text, and back in the function.
+  [JavaScript in the browser](../../intro/javascript.md) has an example.
 - `browserFunction` takes any function that gets the island's element and its props, so it
   works with any framework, or none.
 - Browser code can import a stylesheet of its own. It arrives with the script, before the
