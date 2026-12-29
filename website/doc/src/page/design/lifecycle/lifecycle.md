@@ -60,8 +60,8 @@ generate:
      [hast](https://github.com/syntax-tree/hast) format. Checks look at the tree
      and not at the text, so a code sample that shows a link isn't mistaken for
      one. The text of every page is written from its tree, in a build and in dev
-   - what's inside an island that React or another framework rendered is written
-     as it was rendered, because the framework expects it unchanged in the browser
+   - the HTML that an island's `renderInBuild` returns is written as it is, because a
+     framework expects it unchanged in the browser
    - run the site's own [transforms](../transform/transform.md) on the tree, one after
      another, and then its own checks. A transform can wait for something, such as a
      file, and the page waits with it
@@ -170,12 +170,17 @@ adds, and a component from an npm package, have no line of the site's to show.
 - broken css `url()` — fatal at `[compose]`, naming the stylesheet and the line in `src/`:
   the bundler alone only warns. A stylesheet in `public/` is checked too. A `%` that
   isn't part of an escape is fatal when the stylesheet is loaded
-- island with an event that its starter doesn't have, or with props that its function doesn't take — while
+- island with an event that its starter doesn't have, or with props that its functions don't take — while
   writing: `on`, `props` and the function are typed together, and a plain function in the
   place of a `browserFunction` is a tsc error too
 - island that can't start — fatal at `[compose]`, naming the island and its line, if the
-  page has no `<PageScript>` for its starter, or if React would find other HTML in it than
-  its component renders with the island's props
+  page has no `<PageScript>` for its starter
+- hydrating function in an ordinary `<Island>` — while writing: tsc says that it needs the
+  element of a `<FunctionRenderedIsland>`. Dev doesn't run tsc, and there the browser's
+  console says it
+- island whose two functions use different components — only in the reader's browser, if the
+  two take the same props. React says in the console that it found other HTML, and renders
+  it again
 - island's function that throws an error — only in the reader's browser. The console names
   the island, and the others start
 - mistake in what browser code imports — fatal at `[compile]`, naming the file and the

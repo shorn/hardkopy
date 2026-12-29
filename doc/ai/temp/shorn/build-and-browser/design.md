@@ -95,12 +95,24 @@ export const hydratePictureViewer = browserFunction(import.meta, hydrateWithReac
 - Both are helpers. What `browserFunction` takes is an ordinary function that gets the island's element and its
   props, so a site can use plain JavaScript, another framework, or React's own functions there.
 - `replaceWithReact` is only a shortcut for `createRoot(island).render(…)`.
-- `hydrateWithReact` does more than call `hydrateRoot`, because it also tells the build about the component:
-  - The build renders what's inside the island in the form that React can take over. On the rest of the page it
-    leaves out the marks that React needs for that.
-  - The build stops if that HTML isn't what the component renders with the island's props.
-- To hydrate without the helper, a site renders the HTML itself, and passes it as `<Island … html={…}>`. The build
-  can't check then that the two match.
+- Changed on 2026-12-29: `hydrateWithReact` is only a shortcut for `hydrateRoot` now. Before, it also told the build
+  about the component, and the page didn't show that. An island that hydrates is written like this now, and `html` is
+  gone:
+
+  ```tsx
+  <FunctionRenderedIsland
+    startedBy={islandStarter}
+    on={visible}
+    props={{ startAt: 0 }}
+    renderInBuild={renderWithReact(PictureViewer)}
+    runInBrowser={hydratePictureViewer}
+  />
+  ```
+
+  - `renderInBuild` makes the HTML when the site is built. The author chose the names, and wanted a separate kind of
+    island, so that the ordinary one stays simple.
+  - It isn't about hydration. A library can draw a chart in the build, and a script can add to that in the browser.
+  - The types refuse a hydrating function in an ordinary `<Island>`.
 
 The site's `package.json` gets one more import, for `#public/*`.
 
@@ -129,7 +141,9 @@ The site's `package.json` gets one more import, for `#public/*`.
 | a plain function or React component given to an island | underlined, but the message doesn't say to write `browserFunction` | tsc |
 | `import.meta` left out | underlined, "Expected 2 arguments, but got 1" | tsc |
 | an island without its starter | nothing | names the page and line |
-| a hydrated island whose HTML or props differ from the function's | nothing | names the page and component, and shows both |
+| a hydrating function in an ordinary `<Island>` | underlined | tsc |
+| an island whose two functions take different props | underlined | tsc |
+| an island whose two functions use different components with the same props | nothing | nothing. React says it in the browser's console |
 | browser code imports `node:fs` or `hardkopy/build-library` | nothing | names the file and the import |
 | browser code uses something else from a page's file, such as its `metadata` | nothing | names the file and line, but wrongly says that the page doesn't export it. Hardkopy needs a message of its own here |
 | browser code links to a file that isn't in the sitemap | nothing | names the file |
@@ -216,8 +230,8 @@ browser code too. That's only so without project references.
   - In the prototype, one page ran React 18 and another React 19. An island also came from a package outside
     the site's folder, with a dependency of its own.
 - What pages still share is the build: one `vite.config.ts`, and one React that renders all of them. An
-  island for React 18 can replace its HTML, but the build can't render it with React 18 through
-  `<Island>`'s children. It has to be given as finished HTML, as Preact's is.
+  island for React 18 can replace its HTML, but `renderWithReact` renders with the site's React. To hydrate, it
+  needs a `renderInBuild` of its own, as Preact does.
 
 ## What happens to today's islands
 
@@ -234,8 +248,7 @@ and `activate`. Keeping both would leave two answers to "what runs in the browse
   two `satisfies` that `hardkopy/doc/island-type-checking.md`, which is gone now, complained about.
   - It pins an older Hardkopy, so nothing breaks until it's upgraded. It then also meets every other change
     since, such as pack to bundle and shell to layout.
-- Another framework, such as Preact, still gives `<Island>` its finished HTML in `html`, and its function
-  hydrates it.
+- Another framework, such as Preact, makes its HTML in `renderInBuild`, and its function hydrates it.
 
 ## What was tried
 

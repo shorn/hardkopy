@@ -12,16 +12,12 @@ export const checkIslands = (site: Site, pages: readonly RenderedPage[]): Proble
     // A transform can take an island off the page, and then nothing is wrong with it.
     const onPage = new Set(elements.map(({ properties }) => properties['dataIsland']));
     return page.islands
-      .filter(({ name }) => onPage.has(name))
-      .flatMap((island) =>
-        [island.problem, scripts.has(island.starter) ? undefined : noStarter]
-          .filter((problem) => problem !== undefined)
-          .map((problem) => ({
-            where: pageLabel(page),
-            what: `the island ${island.name} can't start: ${problem}`,
-            place: { known: placesOf(site, whereMade(site, page, island)) },
-          })),
-      );
+      .filter(({ name, starter }) => onPage.has(name) && !scripts.has(starter))
+      .map((island) => ({
+        where: pageLabel(page),
+        what: `the island ${island.name} can't start: ${noStarter}`,
+        place: { known: placesOf(site, whereMade(site, page, island)) },
+      }));
   });
 
 const noStarter =

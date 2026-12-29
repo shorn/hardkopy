@@ -87,7 +87,7 @@ imports the last, `internal/`:
 - `declaration/` — types your sitemap satisfies, and functions that make
   such values; their doc comments are the reference
 - `build-library/` — what your components import while pages prerender
-  (the md-vocabulary factory `markdown()`, `Island`, `PageScript`)
+  (the md-vocabulary factory `markdown()`, `Island`, `FunctionRenderedIsland`, `PageScript`)
 - `tooling/` — what your scripts and vite.config call (`build`, `dev`,
   `preview`, `prepare`, the markdown plugin)
 - `browser/` — what your islands' functions import (`browserFunction`,

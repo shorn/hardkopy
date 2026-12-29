@@ -6,7 +6,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Element } from 'hast';
 import type { BrowserFile, BrowserFiles, BrowserValue } from '#hardkopy/internal/browser-export.ts';
-import { Written, writtenOutsidePages } from '#hardkopy/internal/written.ts';
+import { type Written, writtenOutsidePages } from '#hardkopy/internal/written.ts';
 import type { MadeIsland, MarkdownLink, Problem, Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/model.ts';
 
 /** What a page has while it's made. */
@@ -64,11 +64,3 @@ export function browserFileOf(value: BrowserValue, usedBy: string): BrowserFile 
   if ('problem' in file) throw new Error(`${usedBy}: ${file.problem}`);
   return file;
 }
-
-export const noteIsland = (island: MadeIsland): void => {
-  currentRender('<Island>').islands.push(island);
-};
-
-/** Runs something that renders, without noting any of it as part of the page. */
-export const besidePage = <T>(run: () => T): T =>
-  slot.run({ ...currentRender('this'), written: new Written(), markdownLinks: [], problems: [], islands: [] }, run);

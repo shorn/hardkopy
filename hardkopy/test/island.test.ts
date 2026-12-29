@@ -31,6 +31,18 @@ const refusalWith = async (edits: readonly Edit[]): Promise<string> =>
     (err: Error) => err.message,
   );
 
+/** Gives the counter to a function of the site's own, which calls the one that hydrates. */
+const hydrateInOwnFunction: readonly Edit[] = [
+  ['src/counter-browser.ts', 'import { browserFunction }', 'import { browserFunction, type FunctionRenderedElement }'],
+  [
+    'src/counter-browser.ts', 'browserFunction(import.meta, hydrateWithReact(Counter))',
+    `browserFunction(import.meta, (island: FunctionRenderedElement, props: { start: number }) => {
+  void hydrateWithReact(Counter)(island, props);
+  island.title = 'from a function of its own';
+})`,
+  ],
+];
+
 const inLoad = (code: string): Edit => ['src/load.ts', "import './load.css';", `import './load.css';\n${code}`];
 const makeFunction = "import { browserFunction } from '#hardkopy/browser/browser-function.ts';\n";
 
@@ -90,12 +102,6 @@ const mistakes: Record<string, { edits: readonly Edit[]; refusal: string }> = {
     ],
     refusal: "[prerender] /: <Island>: here is in a page's own file, and that never goes to the browser",
   },
-  "a hydrated island whose HTML isn't what its component renders": {
-    edits: [['src/home.tsx', '<Counter start={3} />', '<Counter start={4} />']],
-    refusal:
-      "/: the island hydrateCounter can't start: React can't take over the HTML inside it, because Counter renders something " +
-      'else with the props {"start":3}. Inside the island is ',
-  },
   'browser code that uses document outside its function': {
     edits: [inLoad('export const title = document.title;')],
     refusal: 'document is not defined',
@@ -113,9 +119,9 @@ for (const [mistake, { edits, refusal }] of Object.entries(mistakes)) {
 }
 
 test('a mistake in an island is known to be where the island is written', async () => {
-  const refusal = await refusalWith([['src/home.tsx', '<Counter start={3} />', '<Counter start={4} />']]);
+  const refusal = await refusalWith([['src/home.tsx', '    <PageScript src={siteStarter} />\n', '']]);
   const lines = (await readFile(join(await workingCopy('browser-code'), 'src', 'home.tsx'), 'utf8')).split('\n');
-  const line = lines.findIndex((it) => it.includes('runInBrowser={hydrateCounter}')) + 1;
+  const line = lines.findIndex((it) => it.includes('<FunctionRenderedIsland')) + 1;
   expect(refusal).toMatch(new RegExp(`\\n +at src/home\\.tsx:${line}$`));
 });
 
@@ -138,6 +144,44 @@ test("Hardkopy uses the site's copy of React, if there are two", async ({ page }
     await replaced.scrollIntoViewIfNeeded();
     await replaced.getByRole('button').click();
     await expect(replaced.getByRole('button')).toHaveText('count: 8');
+  } finally {
+    await server.stop();
+  }
+});
+
+test('React takes over the HTML in a function of the site\'s own too', async ({ page }) => {
+  const root = await siteWith(hydrateInOwnFunction);
+  await buildSite(root, { canonicalBase });
+  const server = await startPreview(root, canonicalBase);
+  try {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    await page.goto(`${server.url}/docs/`, { waitUntil: 'networkidle' });
+    const island = page.locator('[title="from a function of its own"]');
+    await page.locator('[data-island="hydrateCounter"] button').click();
+    await island.getByRole('button').click();
+    await expect(island.getByRole('button')).toHaveText('count: 4');
+    expect(errors.filter((it) => it.includes('React found'))).toEqual([]);
+  } finally {
+    await server.stop();
+  }
+});
+
+/* tsc refuses this, but dev doesn't run tsc. */
+test("a component that hydrates in an <Island> says in the console what to use", async ({ page }) => {
+  const root = await siteWith([
+    [
+      'src/home.tsx', '      renderInBuild={renderWithReact(Counter)}\n      runInBrowser={hydrateCounter}\n    />',
+      '      runInBrowser={hydrateCounter}\n    >\n      <Counter start={3} />\n    </Island>',
+    ],
+    ['src/home.tsx', '    <FunctionRenderedIsland\n', '    <Island\n'],
+  ]);
+  const server = await startDev(root);
+  try {
+    const said = page.waitForEvent('console', { predicate: (it) => it.text().includes('React found') });
+    await page.goto(`${server.url}/`, { waitUntil: 'networkidle' });
+    await page.locator('[data-island="hydrateCounter"] button').click();
+    expect((await said).text()).toContain('<FunctionRenderedIsland renderInBuild={renderWithReact(Counter)} … />');
   } finally {
     await server.stop();
   }

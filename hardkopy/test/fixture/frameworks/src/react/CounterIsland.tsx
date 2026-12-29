@@ -1,11 +1,16 @@
 import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
-import { Island } from '#hardkopy/build-library/island.tsx';
+import { FunctionRenderedIsland } from '#hardkopy/build-library/function-rendered-island.tsx';
+import { renderWithReact } from '#hardkopy/build-library/render-with-react.ts';
 import Counter from './Counter';
 import { hydrateReactCounter } from './hydrate-counter.ts';
 
 /* The layout has the script that starts it. */
 export const ReactCounterIsland = ({ start }: { start: number }) => (
-  <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={hydrateReactCounter} props={{ start }}>
-    <Counter start={start} />
-  </Island>
+  <FunctionRenderedIsland
+    startedBy={islandStarter}
+    on={pageScriptStart}
+    props={{ start }}
+    renderInBuild={renderWithReact(Counter)}
+    runInBrowser={hydrateReactCounter}
+  />
 );

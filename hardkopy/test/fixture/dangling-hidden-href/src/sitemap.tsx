@@ -2,7 +2,7 @@
    internal/check-address.ts refuses at compose, and lists both. */
 import type { ReactNode } from 'react';
 import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
-import { Island } from '#hardkopy/build-library/island.tsx';
+import { FunctionRenderedIsland } from '#hardkopy/build-library/function-rendered-island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { seal } from './seal.ts';
@@ -25,11 +25,11 @@ const Home = () => (
     <noscript>
       <a href="/in-noscript">noscript</a>
     </noscript>
-    <Island
+    <FunctionRenderedIsland
       startedBy={islandStarter}
       on={pageScriptStart}
+      renderInBuild={() => '<a href="/in-island">island</a>'}
       runInBrowser={seal}
-      html={'<a href="/in-island">island</a>'}
     />
     <PageScript src={islandStarter} />
   </>

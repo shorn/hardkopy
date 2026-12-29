@@ -48,6 +48,15 @@ highlighting policy type.
     TypeScript's own service could follow it from a TSX attribute at the end of 2026
   - a function, so that a click leads to the code that waits. All events would have the same
     type then, and tsc couldn't tell that a starter doesn't have one
+- there are two kinds of island. In an `<Island>`, the HTML is written between the tags, and in
+  a `<FunctionRenderedIsland>` a function makes it. Rejected:
+  - one kind, for which Hardkopy works out from the browser's function whether the HTML has to
+    be hydrated. That's how it was at first. Nothing on the page said so, and it went wrong as
+    soon as a site called `hydrateWithReact` in a function of its own
+  - one component that takes either children or a function. Its type has two shapes, so tsc's
+    messages are about the whole island, and not about the prop that's wrong
+  - a component that's about hydration, such as `HydratedIsland`. Whether the browser hydrates
+    the HTML is between the two functions, and there are other reasons to make HTML with one
 - Hardkopy never puts a script on a page by itself, although it could work out which pages
   need the starter. A build that adds JavaScript that nobody wrote is a surprise. It
   refuses the page, and the message has the line to add

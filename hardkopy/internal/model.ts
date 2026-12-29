@@ -120,16 +120,14 @@ export interface Loads {
   stylesheets: readonly string[];
 }
 
-/** An <Island> that was rendered for a page (build-library/island.tsx). */
+/** An island that was rendered for a page (internal/island-attribute.ts). */
 export interface MadeIsland {
   /** The name of its function. */
   name: string;
   /** The address of its starter. */
   starter: string;
-  /** What the <Island> was given, which is how to find where it's written. */
+  /** What the island was given, which is how to find where it's written. */
   given: object;
-  /** What's wrong with it. It's the rest of a sentence about the island. */
-  problem: string | undefined;
 }
 
 /** A link in markdown, so that a message about its address can say where to look for it. */

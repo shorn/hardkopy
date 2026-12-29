@@ -95,6 +95,8 @@ Each entry closes with the v1 names it replaces:
 - **island** (`Island`) — a part of a page that a reader's browser does something with:
   ordinary HTML, a function that the browser calls with it, and the event that it waits
   for. It's the only way a page runs JavaScript (v1: kept)
+- **function-rendered island** (`FunctionRenderedIsland`) — an island whose HTML is made by a
+  function when the site is built, `renderInBuild`, and not written between the tags
 - **browser function** (`browserFunction()`) — a function that only runs in a browser.
   `import.meta` says which file it's in, so that Hardkopy can publish that file
   (v1: IslandActivate)
@@ -175,14 +177,14 @@ Each entry closes with the v1 names it replaces:
 ## Islands
 
 ```tsx
-<Island startedBy={islandStarter} on={visible} runInBrowser={hydrateCounter} props={{ start: 5 }}>
-  <Counter start={5} />
+<Island startedBy={islandStarter} on={visible} runInBrowser={copyOnClick}>
+  <code>npm install acme</code> <button type="button">Copy</button>
 </Island>
 <PageScript src={islandStarter} />
 ```
 
 ```ts
-export const hydrateCounter = browserFunction(import.meta, hydrateWithReact(Counter));
+export const copyOnClick = browserFunction(import.meta, (island) => { … });
 ```
 
 - The page says all of it in one place: which function runs, when, and with what. Its
@@ -196,20 +198,50 @@ export const hydrateCounter = browserFunction(import.meta, hydrateWithReact(Coun
   one's event, downloads the function's file from that address, and calls the function by
   its name.
 - `props` go to the browser as JSON, so a `Date` or a function in them doesn't arrive.
-- `browserFunction` takes any function that gets the island's element and its props. The
-  helpers for React in `browser/react.ts` make such functions:
-  - `replaceWithReact` throws the HTML in the island away, and renders the component there.
-  - `hydrateWithReact` has React take over the HTML that's there. It also tells the build
-    which component that is. The build then writes the HTML as React expects it, and stops
-    if the component would render something else.
-- For any other framework, the site renders the HTML itself, passes it as
-  `<Island … html={…}>`, and has its function hydrate that. Nothing checks that the two
-  match ([Site anatomy](../site-anatomy/site-anatomy.md) has an example).
+- `browserFunction` takes any function that gets the island's element and its props, so it
+  works with any framework, or none.
 - Browser code can import a stylesheet of its own. It arrives with the script, before the
   function runs, so it's for what only the script puts on the page. A stylesheet for the
   island's HTML has to be listed by the page, or the page shows without it at first.
 - Browser code can import a page and call `routeTo`, and gets the page's address. Nothing
   else of the page is sent.
+
+### A function-rendered island
+
+What's between the tags of an `<Island>` is rendered along with the rest of the page. In the
+other kind of island, a function makes the HTML:
+
+```tsx
+<FunctionRenderedIsland
+  startedBy={islandStarter}
+  on={visible}
+  props={{ start: 5 }}
+  renderInBuild={renderWithReact(Counter)}
+  runInBrowser={hydrateCounter}
+/>
+```
+
+```ts
+export const hydrateCounter = browserFunction(import.meta, hydrateWithReact(Counter));
+```
+
+- `renderInBuild` runs when the site is built, and returns the HTML as text. `runInBrowser`
+  runs in the reader's browser. Both get the same props, as JSON leaves them.
+- The HTML goes on the page exactly as the function made it, and a transform can't change it.
+- It's for a framework that takes over its own HTML in the browser, and for anything else that
+  makes HTML with a function, such as a library that draws a chart in the build.
+- `renderWithReact` and `hydrateWithReact` are such a pair for React, and nothing in the island
+  is about React. For another framework, a site writes the two functions itself
+  ([Site anatomy](../site-anatomy/site-anatomy.md) has an example).
+- tsc refuses two functions that take different props. It can't tell whether they use the same
+  component. If they don't, React says so in the browser's console, and renders it again.
+- `hydrateWithReact` needs HTML that `renderInBuild` made, and its type says so, with
+  `FunctionRenderedElement`. So tsc refuses it in an `<Island>`, and also if a function of the
+  site's own calls it there.
+- `replaceWithReact` needs nothing from the build. It throws the HTML in the island away, and
+  renders the component there, so it works in both kinds.
+
+### An event of the site's own
 
 A site that wants an island to wait for something else makes a starter of its own:
 

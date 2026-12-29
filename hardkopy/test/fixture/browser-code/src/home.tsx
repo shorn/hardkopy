@@ -1,6 +1,8 @@
 import { islandStarter, pageScriptStart, visible } from '#hardkopy/browser/island-starter.ts';
+import { FunctionRenderedIsland } from '#hardkopy/build-library/function-rendered-island.tsx';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
+import { renderWithReact } from '#hardkopy/build-library/render-with-react.ts';
 import { fail, failLater, load } from './load.ts';
 import { clicked, siteStarter } from './site-starter.ts';
 import { hydrateCounter, replaceCounter } from './counter-browser.ts';
@@ -16,9 +18,13 @@ export const body = () => (
     <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={load} props={{ quoted: `<"'&>` }}>
       <p>without JavaScript</p>
     </Island>
-    <Island startedBy={siteStarter} on={clicked} runInBrowser={hydrateCounter} props={{ start: 3 }}>
-      <Counter start={3} />
-    </Island>
+    <FunctionRenderedIsland
+      startedBy={siteStarter}
+      on={clicked}
+      props={{ start: 3 }}
+      renderInBuild={renderWithReact(Counter)}
+      runInBrowser={hydrateCounter}
+    />
     <div style={{ height: '300vh' }} />
     <Island startedBy={islandStarter} on={visible} runInBrowser={replaceCounter} props={{ start: 7 }}>
       <p>seven</p>

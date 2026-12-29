@@ -237,7 +237,7 @@ src/page/blog/2026/tea-notes/
 
 ```
 src/page/blog/2026/version-explorer/
-  index.tsx                      the page: the .md imports, and the <Island>
+  index.tsx                      the page: the .md imports, and the island
   intro.md …                     prose, untouched by any of this
   VersionExplorer.tsx            the component. The build renders it, and the browser
                                  takes it over
@@ -253,14 +253,13 @@ export const stylesheets = [versionExplorerCss];
 export const body = () => (
   <>
     <Intro />
-    <Island
+    <FunctionRenderedIsland
       startedBy={islandStarter}
       on={visible}
-      runInBrowser={hydrateVersionExplorer}
       props={{ latest: '26' }}
-    >
-      <VersionExplorer latest="26" />
-    </Island>
+      renderInBuild={renderWithReact(VersionExplorer)}
+      runInBrowser={hydrateVersionExplorer}
+    />
     <PageScript src={islandStarter} />
   </>
 );
@@ -378,8 +377,8 @@ UI framework is the extreme case, and even that touches no Hardkopy code. For So
 - `Counter.tsx` — the Solid component
 - `hydrate-counter.ts` — a `browserFunction` that calls Solid's own `hydrate` with the
   island's element
-- the page — `<Island … html={…} />`, with the HTML from Solid's own render-to-string. The
-  frameworks test fixture does the same for Preact
+- the page — a `<FunctionRenderedIsland>`, with Solid's own render-to-string in
+  `renderInBuild`. The frameworks test fixture does the same for Preact
 - vite.config.ts — the bootstrap edit: scope the Solid plugin to this
   article's dir and exclude the dir from the React plugin. Framework
   compilers are bundler wiring; this is the one step that lives in the

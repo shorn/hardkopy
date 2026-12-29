@@ -23,7 +23,8 @@ const contentsOf = (html: string, startTag: string, tag: string): string | undef
 async function siteWith(lists: { transforms?: string; checks?: string }, more = '', body = ''): Promise<string> {
   const root = await workingCopy('transform');
   const home = join(root, 'src', 'home.tsx');
-  await writeFile(home, (await readFile(home, 'utf8')).replace('<Prose />', `<Prose />${body}`), 'utf8');
+  const imports = "import { FunctionRenderedIsland } from '#hardkopy/build-library/function-rendered-island.tsx';\n";
+  await writeFile(home, imports + (await readFile(home, 'utf8')).replace('<Prose />', `<Prose />${body}`), 'utf8');
   const source = `
     import { useId } from 'react';
     import type { Root } from 'hast';
@@ -453,8 +454,8 @@ test.describe('an error in a transform', () => {
    has to say so first. */
 test.describe("an island's contents stay as they were rendered", () => {
   const islands = `
-    <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={doNothing} html={'<p style="color: red;" title="t"  id="p">x</p>'} />
-    <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={doNothing} html="" />
+    <FunctionRenderedIsland startedBy={islandStarter} on={pageScriptStart} renderInBuild={() => '<p style="color: red;" title="t"  id="p">x</p>'} runInBrowser={doNothing} />
+    <FunctionRenderedIsland startedBy={islandStarter} on={pageScriptStart} renderInBuild={() => ''} runInBrowser={doNothing} />
   `;
   const more = `
     import type { Element, Text } from 'hast';

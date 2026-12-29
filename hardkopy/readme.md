@@ -34,6 +34,9 @@ policies, presets — is
     and the `compileMd` the `.md` importer uses
   - `island.tsx` — `Island`: a part of a page that the browser does something with, and
     which function does it, when
+  - `function-rendered-island.tsx` — `FunctionRenderedIsland`: an island whose HTML a function
+    makes in the build, such as one that a framework hydrates
+  - `render-with-react.ts` — `renderWithReact`, which is that function for a React component
   - `page-script.tsx` — `PageScript`, which puts the script on the page that starts its
     islands
 - `tooling/` — what a consumer-project's scripts and its vite.config call
@@ -89,7 +92,8 @@ Named for the phase they implement:
   element into TSX and back for them), `write-site` (the only thing that writes
   `out/site/`), `account` (what the build prints), `stage`
 - what a browser gets — `browser-export` (which files the pages name, and by what name each
-  function is exported), `browser-entry` (the script that a `<PageScript>` loads),
+  function is exported), `island-attribute` (what the element around an island says),
+  `browser-entry` (the script that a `<PageScript>` loads),
   `start-islands` (what that script does), `browser-code` (what browser code can import, and
   what it gets in place of a page), `page-address` (puts each page's address on its `src`),
   `public-file` and `stylesheet-module` (what an import of such a file gives)
@@ -97,7 +101,7 @@ Named for the phase they implement:
   everything that they find), `check-address` (every address on a page leads
   somewhere), `check-feed` (so does every link in a feed), `check-stylesheet` (so does
   every address in a stylesheet), `check-id` (a link's fragment is an id on the page,
-  and no page has an id twice), `check-island` (every island can start)
+  and no page has an id twice), `check-island` (every island has its starter on the page)
 - where a mistake is — `written` (what TSX and markdown make, with the file and line),
   `jsx` (the JSX runtime that notes it), `source-files` (which files a page is made
   from), `source-place` (looks up where something wrong comes from), `explained` (an

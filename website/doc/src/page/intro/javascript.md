@@ -174,29 +174,33 @@ import { SeatPrice } from './SeatPrice.tsx';
 export const hydrateSeatPrice = browserFunction(import.meta, hydrateWithReact(SeatPrice));
 ```
 
-And the page has the component inside an island:
+And this goes in the page, along with the `<PageScript>`:
 
 ```tsx
-<Island
+import { FunctionRenderedIsland } from 'hardkopy/build-library/function-rendered-island';
+import { renderWithReact } from 'hardkopy/build-library/render-with-react';
+
+<FunctionRenderedIsland
   startedBy={islandStarter}
   on={visible}
-  runInBrowser={hydrateSeatPrice}
   props={{ perSeat: 4 }}
->
-  <SeatPrice perSeat={4} />
-</Island>
+  renderInBuild={renderWithReact(SeatPrice)}
+  runInBrowser={hydrateSeatPrice}
+/>
 ```
 
-The component is used twice. The build runs it to make the HTML, so the price for 5 seats is
-in the page from the start. In the browser, React takes over that HTML, which is called
-*hydrating* it, and from then on the price changes as you type.
+It's another kind of island, because you don't write what's in it. A function makes the HTML:
 
-That's why the price per seat is there twice: once for the build, and once for the browser. If
-the two don't match, the build stops and shows you the difference.
+- `renderInBuild` runs when you build the site. Here it makes the component's HTML, so the price
+  for 5 seats is in the page from the start.
+- `runInBrowser` runs in the reader's browser. Here React takes over that HTML, which is called
+  *hydrating* it, and from then on the price changes as you type.
+
+Both get the same `props`.
 
 You can also have React start from nothing, with `replaceWithReact` in place of
-`hydrateWithReact`. React then removes whatever is in the island, and renders the component
-there. You can put any HTML in the island, or none. Use it for a component that can't run in the
+`hydrateWithReact`, and an ordinary `<Island>`. React then removes whatever is in the island, and
+renders the component there. You can put any HTML in the island, or none. Use it for a component that can't run in the
 build, for example because it uses `window` while it renders.
 
 Only pages with a React island download React. The copy button and Hardkopy's starter are
@@ -219,8 +223,9 @@ export const showPoll = browserFunction<{ question: string }>(import.meta, (isla
 
 - A framework with files of its own kind, such as `.vue` or `.svelte`, also needs its Vite plugin
   in your `vite.config.ts`.
-- If you want the framework to hydrate HTML, you make that HTML with the framework's own function
-  for it, and pass the text to the island as `html`: `<Island … html={pollHtml} />`.
+- If you want the framework to hydrate HTML, use a `<FunctionRenderedIsland>`, and make the HTML
+  with the framework's own function for it. For Preact that's `render` from
+  `preact-render-to-string`: `renderInBuild={(props) => render(h(Poll, props))}`.
 
 Each page only downloads what its own islands use. So you can have React on one page and Vue
 on another.

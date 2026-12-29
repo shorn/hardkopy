@@ -50,7 +50,7 @@ re-derived one by one, not grandfathered.
   - serves: the boundary; the multi-site vision
   - enforcement: none (judgment)
 
-- code and styles reach a browser only because a page says so: with an `<Island>`, a
+- code and styles reach a browser only because a page says so: with an island, a
   `<PageScript>` or a list of stylesheets
   - because: whoever reads the page then knows what runs in the browser, and when. The
     build never adds a script by itself, so a page without an island has none

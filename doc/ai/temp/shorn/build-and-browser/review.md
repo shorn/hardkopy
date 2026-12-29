@@ -5,7 +5,7 @@ of the repo. It said to keep the design and change parts of it. This is the list
 each one.
 
 - "Seen twice" means that the session that built the design made it happen as well.
-- Nothing here changes how a site is written, except for number 1.
+- Nothing here changes how a site is written, except for numbers 1 and 3.
 - Numbers don't change, so that other notes can use them.
 
 ## Done
@@ -26,13 +26,21 @@ each one.
    - Fixed on 2026-12-29. An island has a name for its starter now, and the script has the same name in it. Its
      address is only for downloading it.
 
+3. **Calling `hydrateWithReact(…)` from a function of the site's own.** Seen twice. The build then made HTML that React
+   couldn't take over, and React rendered it again in the browser.
+   - The cause was that the page didn't say that its HTML gets hydrated. Hardkopy looked for a hidden property on the
+     browser's function, and the site's own function didn't have it.
+   - Fixed on 2026-12-29. A `<FunctionRenderedIsland>` says how its HTML is made, in `renderInBuild`, and the hidden
+     property is gone. The types refuse a hydrating function in an ordinary `<Island>`, also inside a function of the
+     site's own.
+   - The build used to compare the HTML with what the component renders, and doesn't any more. If the two functions use
+     different components that take the same props, only the browser's console says so.
+
+17. **A hydrated component is written twice, with the same props.** Fixed along with number 3. The props are written
+    once now, and both functions get them.
+
 ## Open: something breaks, and nobody is told why
 
-3. **Calling `hydrateWithReact(…)` from a function of the site's own.** Seen twice. The build then doesn't check that the
-   HTML matches the component, and React renders it again in the browser.
-   - The build knows the component from a property that `hydrateWithReact` puts on the function, and the site's own
-     function doesn't have it.
-   - The types could make this impossible, if what `hydrateWithReact` returns couldn't be called.
 4. **A React component that throws an error leaves its part of the page blank.** Seen twice. The HTML that was there
    is gone, and the message doesn't name the island.
 5. **Data that can't be sent as JSON.** Seen twice. A `Date`, a `Set` or a function in `props` passes tsc and the build,
@@ -62,8 +70,6 @@ each one.
 15. **The data for the search is on every page of the doc site.** It's small now, and grows with the number of pages.
     It goes away with the full search, which has a file of its own.
 16. **`visible` never happens for an island with `display: contents`.**
-17. **A hydrated component is written twice, with the same props.** The build checks that they match. If they were only
-    written once, it wouldn't have to.
 
 ## Open: types that nobody has checked for discoverability
 
