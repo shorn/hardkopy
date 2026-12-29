@@ -39,6 +39,8 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   what an error still can't say, or doesn't notice.
 - [Bugs found while building islands](./ai/temp/shorn/build-and-browser/bug.md): one, about
   working on Hardkopy itself.
+- [What a review of islands found](./ai/temp/shorn/build-and-browser/review.md): what still
+  breaks without a message, and smaller things. It says which are done or rejected.
 
 ## Work to do
 
@@ -47,6 +49,9 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 - [Notes from reviewing the doc site](./ai/temp/shorn/doc-site-review/notes.md): some
   are done, and say so. Note 3 is about making the first "Hardkopy" on a page look
   special. A site can do that with a transform now, and the doc site doesn't yet.
+- [Principles for islands](./ai/temp/shorn/build-and-browser/principles.md): some are about all
+  of Hardkopy, and should move to a permanent doc once the branch is merged and the author
+  is happy with it.
 - [Consuming Hardkopy](/hardkopy/doc/consuming-hardkopy.md) hasn't been written. Note
   6 of the doc site review says what should go in it.
 

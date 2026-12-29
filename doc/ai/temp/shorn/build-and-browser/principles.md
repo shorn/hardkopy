@@ -61,6 +61,15 @@ author and an LLM on 2026-12-28.
      doesn't work the other way round: nobody can get back what a shortcut hides.
    - Hardkopy can supply shortcuts too. A shortcut only uses the explicit pieces, which a site can
      use as well. If it needs something private, the explicit pieces lack something.
+9. Everything in a site's code is discoverable. A reader who sees a word that they don't know can click
+   on it, and lands on something that explains it.
+   - The value comes first, because that's the word that they don't know: `visible`, and not `on`.
+   - What they land on has to be easy to read as well. A type that takes a TypeScript expert to read is a
+     dead end too, even if it's correct.
+   - It's tested in an editor, by clicking. What sounds as if it should work often doesn't: IDEA
+     follows a string that's passed to a function, and not one in a TSX attribute.
+   - This was added on 2026-12-29, after the design was built, because `on="visible"` failed it. Other parts
+     may fail it too, and nobody has gone through them. [review.md](./review.md) has the one that's known.
 
 ## What's out of scope
 
@@ -89,6 +98,7 @@ calls.
 - The author sees this as a core principle for all of Hardkopy, and maybe for other code too.
   This design is where it gets applied on purpose for the first time. If it works out here, it
   belongs in the permanent docs.
+  - That happens once the branch is merged and the author is happy with the code, and not before.
   - [interface-design-guide.md](/hardkopy/doc/code/interface-design-guide.md) is the likely
     place. It has a narrow case of this already: a reader of an option should be able to answer
     "why did it do that?" from its value alone.
