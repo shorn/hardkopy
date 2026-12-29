@@ -21,6 +21,9 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   the parts in [Hardkopy's todo](/hardkopy/doc/todo.md). Nobody has tried in IDEA how an
   import from `public/` behaves: the branch `try-imports-in-idea` is for that.
 
+- [How a component brings its styles along](./ai/temp/shorn/component-style/problem.md): a page has to
+  list the stylesheets of every component on it. Nobody has designed an answer yet.
+
 ## Bugs
 
 - [Problems that the prototype found](./ai/temp/shorn/doc-for-people/problem.md):

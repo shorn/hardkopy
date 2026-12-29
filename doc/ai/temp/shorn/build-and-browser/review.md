@@ -59,6 +59,8 @@ each one.
 
 6. **A stylesheet that's imported and not listed.** Seen twice. Nothing happens, and nothing says so. A misspelt
    `export const styleSheets` does the same. `main` has this too.
+   - It's part of a larger design problem, [how a component brings its styles along](../component-style/problem.md).
+     Nothing is fixed yet, and the build could already refuse `import './pricing.css'` in a page, where it does nothing.
 7. **`await import()` of a page in browser code.** Seen twice. It passes the build, and gives `undefined` in the browser.
    An ordinary import of the same thing is refused.
    - Browser code that uses the `url` of a page's `src` has the same problem, because the browser's `src` has none.
