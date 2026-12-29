@@ -4,7 +4,7 @@
    it. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import { findMissing } from './island/find-missing.ts';
@@ -32,7 +32,7 @@ export default {
     body: () => (
       <>
         <h1>404 fixture page</h1>
-        <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={findMissing}>
+        <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={findMissing}>
           <button type="button">go home</button>
         </Island>
         <PageScript src={islandStarter} />

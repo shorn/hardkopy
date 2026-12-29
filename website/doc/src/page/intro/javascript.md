@@ -30,7 +30,7 @@ export const copyOnClick = browserFunction(import.meta, (island) => {
 The page, `src/page/install/index.tsx`, says where to use it:
 
 ```tsx
-import { islandStarter } from 'hardkopy/browser/island-starter';
+import { islandStarter, pageScriptStart } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { PageScript } from 'hardkopy/build-library/page-script';
 import { copyOnClick } from './copy-on-click.ts';
@@ -41,7 +41,7 @@ export const metadata = { title: 'Install' };
 export const body = () => (
   <>
     <h1>Install</h1>
-    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={copyOnClick}>
+    <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={copyOnClick}>
       <code>npm install acme</code>
       <button type="button">Copy</button>
     </Island>
@@ -66,7 +66,8 @@ and the button before any JavaScript has run.
 
 ## When it runs
 
-`on` says when your function runs. Its file isn't downloaded before that.
+`on` says when your function runs. Its file isn't downloaded before that. You import the
+event along with `islandStarter`:
 
 - `pageScriptStart` is as soon as the browser has read the page.
 - `visible` is when the island first comes onto the screen. If nobody scrolls that far,
@@ -101,7 +102,7 @@ The page passes the data in `props`:
 ```tsx
 <Island
   startedBy={islandStarter}
-  on="visible"
+  on={visible}
   runInBrowser={drawSales}
   props={{ months: ['Jan', 'Feb', 'Mar'], totals: [12, 19, 8] }}
 >
@@ -178,7 +179,7 @@ And the page has the component inside an island:
 ```tsx
 <Island
   startedBy={islandStarter}
-  on="visible"
+  on={visible}
   runInBrowser={hydrateSeatPrice}
   props={{ perSeat: 4 }}
 >
@@ -295,7 +296,7 @@ of this. Put the tag on the page, or in the layout if every page should have it:
 
 ## When something's wrong
 
-Your editor shows a misspelt event, and props that are missing or wrong. The build stops for those
+Your editor shows an event that doesn't exist, and props that are missing or wrong. The build stops for those
 too, and for the other mistakes on this page that it can see.
 
 What it can't see is what your function does. If it throws an error, the rest of the page still
@@ -306,7 +307,8 @@ works, and so do the other islands. The browser's console says which one it was:
 ```
 
 That's for an error while your function runs. One in a click handler shows up in the console like
-any other error.
+any other error. If a React component throws one while it renders, the message is React's own, and
+that component's part of the page goes blank.
 
 ## More
 

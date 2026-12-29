@@ -4,7 +4,7 @@
    It does nothing without JavaScript, so global.css hides it then. The menu is below it
    anyway. */
 import { routeTo } from 'hardkopy/anywhere/route';
-import { islandStarter } from 'hardkopy/browser/island-starter';
+import { islandStarter, pageScriptStart } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { PageScript } from 'hardkopy/build-library/page-script';
 import { pages } from '#src/sitemap.tsx';
@@ -14,7 +14,7 @@ export const SearchBox = () => (
   <div className="search">
     <Island
       startedBy={islandStarter}
-      on="pageScriptStart"
+      on={pageScriptStart}
       runInBrowser={setUpSearch}
       props={{ pages: searchablePages() }}
     >

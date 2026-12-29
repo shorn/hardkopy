@@ -453,8 +453,8 @@ test.describe('an error in a transform', () => {
    has to say so first. */
 test.describe("an island's contents stay as they were rendered", () => {
   const islands = `
-    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={doNothing} html={'<p style="color: red;" title="t"  id="p">x</p>'} />
-    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={doNothing} html="" />
+    <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={doNothing} html={'<p style="color: red;" title="t"  id="p">x</p>'} />
+    <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={doNothing} html="" />
   `;
   const more = `
     import type { Element, Text } from 'hast';

@@ -1,5 +1,5 @@
 /* The same picture viewer as on the page enhancement/, done with React. */
-import { islandStarter } from 'hardkopy/browser/island-starter';
+import { islandStarter, visible } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { PageScript } from 'hardkopy/build-library/page-script';
 import type { Metadata } from '#src/metadata.ts';
@@ -19,7 +19,7 @@ export const body = () => (
     <p>The first picture is in the page. The button works once React has taken over.</p>
     <Island
       startedBy={islandStarter}
-      on="visible"
+      on={visible}
       runInBrowser={hydratePictureViewer}
       props={{ startAt: 0 }}
     >

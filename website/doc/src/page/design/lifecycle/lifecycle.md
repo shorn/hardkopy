@@ -170,7 +170,7 @@ adds, and a component from an npm package, have no line of the site's to show.
 - broken css `url()` — fatal at `[compose]`, naming the stylesheet and the line in `src/`:
   the bundler alone only warns. A stylesheet in `public/` is checked too. A `%` that
   isn't part of an escape is fatal when the stylesheet is loaded
-- island with a misspelt event, or with props that its function doesn't take — while
+- island with an event that its starter doesn't have, or with props that its function doesn't take — while
   writing: `on`, `props` and the function are typed together, and a plain function in the
   place of a `browserFunction` is a tsc error too
 - island that can't start — fatal at `[compose]`, naming the island and its line, if the

@@ -7,7 +7,7 @@ Hardkopy calls a part of a page that has a script an *island*. This is the whole
 in the page's TSX:
 
 ```tsx
-<Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={listLoadedFiles}>
+<Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={listLoadedFiles}>
   <div className="loaded-files">
     <button type="button">List the files</button>
     <ul aria-live="polite" />
@@ -18,7 +18,7 @@ in the page's TSX:
 
 - What's inside `<Island>` is in the page's HTML, like everything else on the page.
 - `runInBrowser` says what your browser does with it, and `on` says when. With
-  `on="visible"`, it would wait until you scroll there.
+  `on={visible}`, it would wait until you scroll there.
 - `<PageScript>` puts Hardkopy's starter on the page. It's a small script that waits, and
   then downloads the island's own script. A page has no JavaScript without it, and the
   build stops if you forget it.

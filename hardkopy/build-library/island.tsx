@@ -1,6 +1,6 @@
 /* A part of a page that a reader's browser does something with:
 
-     <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={setUpMenu}>
+     <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={setUpMenu}>
        <ul>…</ul>
      </Island>
      <PageScript src={islandStarter} />
@@ -27,8 +27,8 @@ import { besidePage, browserFileOf, noteIsland } from '#hardkopy/internal/render
 export type IslandProps<Event extends string, Props> = {
   /** The script that starts the island. The page has to have it, in a <PageScript>. */
   startedBy: IslandStarter<Event>;
-  /** When the function runs. The starter says which events there are. */
-  on: NoInfer<Event>;
+  /** When the function runs: one of the events that the starter in `startedBy` has. */
+  on: Event;
   /** What the browser does with the island. */
   runInBrowser: BrowserFunction<Props>;
 } & PropsFor<Props> &
@@ -57,8 +57,7 @@ export function Island<Event extends string, Props>(given: IslandProps<Event, Pr
     starter,
     given,
     problem:
-      whyNoEvent(startedBy, on) ??
-      (hydrates === undefined || html !== undefined ? undefined : whyNotHydrated(sealed ?? '', hydrates as ComponentType, props)),
+      hydrates === undefined || html !== undefined ? undefined : whyNotHydrated(sealed ?? '', hydrates as ComponentType, props),
   });
   const attributes = {
     className: 'island',
@@ -71,12 +70,6 @@ export function Island<Event extends string, Props>(given: IslandProps<Event, Pr
   };
   if (sealed === undefined) return <div {...attributes}>{children}</div>;
   return <div {...attributes} {...{ [SEALED_ATTRIBUTE]: sealed }} dangerouslySetInnerHTML={{ __html: sealed }} />;
-}
-
-/** In a build tsc finds this first, but dev doesn't run tsc. */
-function whyNoEvent({ events }: IslandStarter<string>, on: string): string | undefined {
-  if (Object.hasOwn(events, on)) return undefined;
-  return `its starter has no event called ${on}. It has ${Object.keys(events).join(', ')}`;
 }
 
 /** React expects to find in the browser what the component renders there, and the props get

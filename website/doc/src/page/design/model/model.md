@@ -175,7 +175,7 @@ Each entry closes with the v1 names it replaces:
 ## Islands
 
 ```tsx
-<Island startedBy={islandStarter} on="visible" runInBrowser={hydrateCounter} props={{ start: 5 }}>
+<Island startedBy={islandStarter} on={visible} runInBrowser={hydrateCounter} props={{ start: 5 }}>
   <Counter start={5} />
 </Island>
 <PageScript src={islandStarter} />
@@ -188,7 +188,7 @@ export const hydrateCounter = browserFunction(import.meta, hydrateWithReact(Coun
 - The page says all of it in one place: which function runs, when, and with what. Its
   imports lead to the code, and tsc checks the event and the props.
 - What's inside the island is on the page for everybody, also without JavaScript.
-- `on` is an event of the starter's: `pageScriptStart` is when the page's script runs, and
+- `on` is an event that the starter has: `pageScriptStart` is when the page's script runs, and
   `visible` is when the island comes on the screen. The function's file is only
   downloaded then.
 - `props` go to the browser as JSON, so a `Date` or a function in them doesn't arrive.
@@ -212,15 +212,20 @@ A site that wants an island to wait for something else makes a starter of its ow
 ```ts
 import { createIslandStarter, islandEvents } from 'hardkopy/browser/create-island-starter';
 
+/** The reader clicked in the island. */
+export const clicked = 'clicked';
+
 export const siteStarter = createIslandStarter(import.meta, {
   ...islandEvents,
-  /** The reader clicked in the island. */
-  clicked: (island, start) => island.addEventListener('click', start, { once: true }),
+  [clicked]: (island, start) => island.addEventListener('click', start, { once: true }),
 });
 ```
 
-- `startedBy={siteStarter}` then allows `on="clicked"`, and the page has a
-  `<PageScript src={siteStarter} />`.
+- An island then has `startedBy={siteStarter} on={clicked}`, and the page has a
+  `<PageScript src={siteStarter} />`. tsc refuses `clicked` with a starter that doesn't have
+  it.
+- An event is a const, so that somebody who reads the page can click on it and find out what
+  it means. `on="clicked"` is as safe, but editors can't follow it.
 
 ## Bootstrap
 

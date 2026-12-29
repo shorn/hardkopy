@@ -5,7 +5,7 @@
    other parts, the API, is built by something else. */
 import type { ReactNode } from 'react';
 import clip from '/clip.mp4';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -109,7 +109,7 @@ const Home = () => (
     <a href={clip}>clip</a>
     <Island
       startedBy={islandStarter}
-      on="pageScriptStart"
+      on={pageScriptStart}
       runInBrowser={play}
       props={{ path: '/nowhere', files: ['/src/play.ts'], clip }}
     />

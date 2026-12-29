@@ -255,7 +255,7 @@ export const body = () => (
     <Intro />
     <Island
       startedBy={islandStarter}
-      on="visible"
+      on={visible}
       runInBrowser={hydrateVersionExplorer}
       props={{ latest: '26' }}
     >

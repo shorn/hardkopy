@@ -1,7 +1,7 @@
 import { doNothing } from './island/browser.ts';
 import CounterIsland from './island/CounterIsland.tsx';
 import Prose from './prose.md';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import type { Metadata } from './metadata.ts';
@@ -43,7 +43,7 @@ export const body = () => (
     </template>
     <div dangerouslySetInnerHTML={{ __html: '<a id="bookmarklet" href="javascript:void(0)" onclick="go()">go</a>' }} />
     <CounterIsland start={41} />
-    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={doNothing}>
+    <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={doNothing}>
       <a href="https://github.com/shorn">in a plain island</a>
     </Island>
     <PageScript src={islandStarter} />

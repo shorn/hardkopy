@@ -6,7 +6,10 @@ import {
   type IslandStarter,
 } from '#hardkopy/browser/create-island-starter.ts';
 
-/** When an island can start. create-island-starter.ts says exactly when each one is. */
+// So that a page can import them along with the starter.
+export { pageScriptStart, visible } from '#hardkopy/browser/create-island-starter.ts';
+
+/** When an island can start. */
 export type IslandEvent = keyof typeof islandEvents;
 
 /** The script that starts a page's islands. Each island on a page names it, and the page

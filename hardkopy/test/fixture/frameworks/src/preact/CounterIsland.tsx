@@ -2,7 +2,7 @@
    React cannot render a Preact tree. This file itself is ordinary page JSX. */
 import { h } from 'preact';
 import { render } from 'preact-render-to-string';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import Counter from './Counter';
 import { hydratePreactCounter } from './hydrate-counter.ts';
@@ -11,7 +11,7 @@ import { hydratePreactCounter } from './hydrate-counter.ts';
 export const PreactCounterIsland = ({ start }: { start: number }) => (
   <Island
     startedBy={islandStarter}
-    on="pageScriptStart"
+    on={pageScriptStart}
     runInBrowser={hydratePreactCounter}
     props={{ start }}
     html={render(h(Counter, { start }))}

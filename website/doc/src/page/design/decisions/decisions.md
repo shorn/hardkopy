@@ -42,6 +42,12 @@ highlighting policy type.
 - when an island starts is on the island, as `on`, and `startedBy` names the script that
   makes it happen. It's a second thing to write, but without it nothing could say which
   events there are, and a site couldn't add its own
+- an event is a const with a string in it, as in `on={visible}`, so that a reader who doesn't
+  know the word can click on it. Rejected:
+  - only the string, `on="visible"`. It's as safe, and still works, but neither IDEA nor
+    TypeScript's own service could follow it from a TSX attribute at the end of 2026
+  - a function, so that a click leads to the code that waits. All events would have the same
+    type then, and tsc couldn't tell that a starter doesn't have one
 - Hardkopy never puts a script on a page by itself, although it could work out which pages
   need the starter. A build that adds JavaScript that nobody wrote is a surprise. It
   refuses the page, and the message has the line to add

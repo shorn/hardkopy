@@ -3,7 +3,7 @@
    8.0.16), so it's a file, and dot.svg is under it. other/big.svg has the same
    contents as big.svg, so both are one file on the site. */
 import type { ReactNode } from 'react';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -33,7 +33,7 @@ const Home = () => (
     <img alt="dot" src={dot} />
     <img alt="dot url" src={dotUrl} />
     <Prose />
-    <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={addImages} />
+    <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={addImages} />
     <PageScript src={islandStarter} />
   </>
 );

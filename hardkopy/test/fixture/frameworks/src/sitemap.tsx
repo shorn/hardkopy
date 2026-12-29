@@ -3,7 +3,7 @@
    and /preact each have a counter in a different framework. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import { toggleChrome } from './island/toggle-chrome.ts';
@@ -22,7 +22,7 @@ const layout = (body: ReactNode, metadata: Metadata): ReactNode => (
     </head>
     <body>
       <header>
-        <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={toggleChrome}>
+        <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={toggleChrome}>
           <button type="button">chrome</button>
         </Island>
       </header>

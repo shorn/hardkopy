@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { haunt } from './haunt.ts';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 
 interface Metadata {
@@ -26,7 +26,7 @@ export default {
       route: '/', src: import.meta,
       metadata: { title: 'Island without a starter' },
       body: () => (
-        <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={haunt}>
+        <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={haunt}>
           nothing starts this
         </Island>
       ),

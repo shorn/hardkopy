@@ -90,10 +90,6 @@ const mistakes: Record<string, { edits: readonly Edit[]; refusal: string }> = {
     ],
     refusal: "[prerender] /: <Island>: here is in a page's own file, and that never goes to the browser",
   },
-  "an event that the starter doesn't have": {
-    edits: [['src/home.tsx', 'on="visible"', 'on="visable"']],
-    refusal: "/: the island replaceCounter can't start: its starter has no event called visable. It has pageScriptStart, visible",
-  },
   "a hydrated island whose HTML isn't what its component renders": {
     edits: [['src/home.tsx', '<Counter start={3} />', '<Counter start={4} />']],
     refusal:

@@ -1,7 +1,7 @@
 /* One deliberate defect, in two places: a link to a page that doesn't exist.
    internal/check-address.ts refuses at compose, and lists both. */
 import type { ReactNode } from 'react';
-import { islandStarter } from '#hardkopy/browser/island-starter.ts';
+import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { Island } from '#hardkopy/build-library/island.tsx';
 import { PageScript } from '#hardkopy/build-library/page-script.tsx';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
@@ -27,7 +27,7 @@ const Home = () => (
     </noscript>
     <Island
       startedBy={islandStarter}
-      on="pageScriptStart"
+      on={pageScriptStart}
       runInBrowser={seal}
       html={'<a href="/in-island">island</a>'}
     />

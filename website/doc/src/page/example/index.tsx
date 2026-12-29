@@ -1,4 +1,4 @@
-import { islandStarter } from 'hardkopy/browser/island-starter';
+import { islandStarter, pageScriptStart } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { PageScript } from 'hardkopy/build-library/page-script';
 import kopi from '#public/kopi.svg';
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 export const stylesheets = [exampleCss];
 
 const LoadedFiles = () => (
-  <Island startedBy={islandStarter} on="pageScriptStart" runInBrowser={listLoadedFiles}>
+  <Island startedBy={islandStarter} on={pageScriptStart} runInBrowser={listLoadedFiles}>
     <div className="loaded-files">
       <button type="button">List the files</button>
       <ul aria-live="polite" />
