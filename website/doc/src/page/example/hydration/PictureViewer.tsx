@@ -2,11 +2,15 @@
    from it, and hydrate-picture-viewer.ts has React take over that HTML in the browser. The
    button only works after that. */
 import { useState } from 'react';
-import { routeTo } from 'hardkopy/anywhere/route';
 import { pictures } from '#src/page/example/pictures.ts';
-import { src as limitations } from '#src/page/intro/limitations.tsx';
 
-export function PictureViewer({ startAt }: { startAt: number }) {
+interface PictureViewerProps {
+  startAt: number;
+  /** The address of the page that says which pictures work. */
+  limitationsPage: string;
+}
+
+export function PictureViewer({ startAt, limitationsPage }: PictureViewerProps) {
   const [shown, setShown] = useState(startAt);
   const picture = pictures[shown % pictures.length] ?? pictures[0];
   return (
@@ -16,7 +20,7 @@ export function PictureViewer({ startAt }: { startAt: number }) {
         <button type="button" onClick={() => setShown(shown + 1)}>
           Next picture
         </button>
-        <a href={routeTo(limitations)}>Which kinds of picture can I use?</a>
+        <a href={limitationsPage}>Which kinds of picture can I use?</a>
       </figcaption>
     </figure>
   );

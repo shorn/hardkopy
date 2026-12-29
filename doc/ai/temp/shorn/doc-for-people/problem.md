@@ -10,7 +10,7 @@ The abandoned branch `doc-for-people` found these.
   `build-structure`: 2, 6, 10, 11, 25, 26, 32, 34, 37, 38, 41, 44 and 45. A file that isn't
   published (1 and 27) stops the build now, with what to do.
 - There are no packs or bundles any more since 2026-12-28, which fixes 4, 5 and 28. Browser code
-  can use `routeTo`, and the build refuses the parts of Hardkopy that only work in a build.
+  gets a page's address as a prop, and the build refuses the parts of Hardkopy that only work in a build.
 - `preview` is Vite's own server now, which fixes 12 and 53. Nobody has gone through the
   others since.
 - They were found and tested on the branch. Most haven't been tested again on

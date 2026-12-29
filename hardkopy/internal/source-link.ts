@@ -1,5 +1,5 @@
 /* The links that name a page by its file: a relative one in markdown, and routeTo
-   (anywhere/route.ts). */
+   (build-library/route.ts). */
 import { existsSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

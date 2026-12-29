@@ -65,11 +65,13 @@ highlighting policy type.
 - Hardkopy never puts a script on a page by itself, although it could work out which pages
   need the starter. A build that adds JavaScript that nobody wrote is a surprise. It
   refuses the page, and the message has the line to add
-- `routeTo` is one function for the build and the browser. Hardkopy puts the page's address
-  on the `src` that the page exports, and `routeTo` returns that. Rejected: another version
-  for the browser under the same name, because nothing in the code would say which one
-  runs; and a function for each place, because a component that runs in both needs one that
-  works in both, and that one then works everywhere
+- `routeTo` only works in the build, and browser code gets an address as a prop. The address is
+  something that the build knows and the browser needs, so it's data like any other. Rejected:
+  - `routeTo` in the browser too. That was built, and taken out before anyone used it. Browser
+    code would import the page, and Hardkopy had to put a file with only the address in its
+    place. Nothing in the code said that the import gave something else
+  - another version of `routeTo` for the browser under the same name, because nothing in the
+    code would say which one runs
 - a file in `public/` is named by its relative path in markdown. Rejected: an alias, such as
   `/public/kopi.svg`. Only Hardkopy would understand it, and GitHub reads a path like that
   from the top of the repo
@@ -87,8 +89,7 @@ highlighting policy type.
 - region names — declaration/ (not model/: abstract; not manifest/: freed
   word), build-library/, tooling/ (not command/: the markdown plugin is not
   a verb; not build/: four-way axis collision killed it in two attacks),
-  browser/ (not runtime/: pages import from it too), anywhere/ (not shared/ or common/:
-  they don't say what the two sides are)
+  browser/ (not runtime/: pages import from it too)
 - build-library/ over library/ — the compound-word rule adopted: bare
   "library" means any dependency in the ecosystem, and the design wants
   that sense free for what a site's pages import; the ecosystem keeps the bare word,

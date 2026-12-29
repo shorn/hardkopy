@@ -1,16 +1,15 @@
 import { browserFunction } from '#hardkopy/browser/browser-function.ts';
-import { routeTo } from '#hardkopy/anywhere/route.ts';
 import word from './word.ts';
-import { src as other } from './other.tsx';
 import './load.css';
 
-/** Shows its prop, code and data that it downloads later, and the address of a page. */
-export const load = browserFunction<{ quoted: string }>(import.meta, async (island, { quoted }) => {
+/** Shows its props, one of which is a page's address, and code and data that it downloads
+    later. */
+export const load = browserFunction<{ quoted: string; otherPage: string }>(import.meta, async (island, { quoted, otherPage }) => {
   const { later } = await import('./later.ts');
   const { said } = (await (await fetch(word)).json()) as { said: string };
   const shown = document.createElement('p');
   shown.className = 'loaded';
-  shown.textContent = [quoted, later, said, routeTo(other)].join(' | ');
+  shown.textContent = [quoted, later, said, otherPage].join(' | ');
   island.replaceChildren(shown);
 });
 

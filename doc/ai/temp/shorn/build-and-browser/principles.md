@@ -29,6 +29,8 @@ author and an LLM on 2026-12-28.
    - [dx-principle.md](../build-structure/dx-principle.md) says the same about errors.
 2. Make a mistake impossible before reporting it well. For example, `routeTo` could work in
    an island, and then nobody needs an error that says it doesn't.
+   - That example didn't hold. It was built, and hid that Hardkopy replaced an import. Since 2026-12-29 an island gets
+     addresses as props.
 3. Refer to a thing by importing it, and not by typing its name. An import is what gives
    autocomplete, an underlined mistake and Ctrl+click.
    - Today an island's name, its props and the address of a file in `public/` are typed as

@@ -1,4 +1,4 @@
-/* The address of a page, for code that runs in the build, in a browser or in both:
+/* The address of a page, for a link to it:
 
      import { src as limitations } from '#src/page/intro/limitations.tsx';
      <a href={routeTo(limitations)}>what Hardkopy doesn't do</a>
@@ -6,8 +6,8 @@
    The import is the reference. tsc checks it, go-to-definition leads to the page, and
    deleting the page is an error. Changing a page's route never breaks a link.
 
-   A browser doesn't get the page that's imported, but only its address
-   (internal/page-address.ts). */
+   This only works while the site is built. Code that runs in the browser gets an address as
+   a prop of its island, `props={{ limitationsPage: routeTo(limitations) }}`. */
 import type { PageSrc } from '#hardkopy/internal/page-address.ts';
 
 /** The address of the page whose `export const src = import.meta;` this is: the page's

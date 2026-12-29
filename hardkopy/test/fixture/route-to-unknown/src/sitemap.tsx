@@ -3,7 +3,7 @@
    list. internal/routes.ts refuses at prerender, naming the module. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { routeTo } from '#hardkopy/anywhere/route.ts';
+import { routeTo } from '#hardkopy/build-library/route.ts';
 import { src as helper } from './helper/thing.tsx';
 
 interface Metadata {

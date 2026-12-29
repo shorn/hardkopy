@@ -2,7 +2,7 @@
 
    The links are a popover, so the browser opens and closes them, and the menu needs no script.
    On a big screen global.css always shows them, and hides the buttons. */
-import { routeTo } from 'hardkopy/anywhere/route';
+import { routeTo } from 'hardkopy/build-library/route';
 import type { Metadata } from '#src/metadata.ts';
 import { SearchBox } from '#src/search/SearchBox.tsx';
 import { repoUrl } from '#src/site.ts';

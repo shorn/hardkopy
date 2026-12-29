@@ -36,7 +36,7 @@ const hydrateInOwnFunction: readonly Edit[] = [
   ['src/counter-browser.ts', 'import { browserFunction }', 'import { browserFunction, type FunctionRenderedElement }'],
   [
     'src/counter-browser.ts', 'browserFunction(import.meta, hydrateWithReact(Counter))',
-    `browserFunction(import.meta, (island: FunctionRenderedElement, props: { start: number }) => {
+    `browserFunction(import.meta, (island: FunctionRenderedElement, props: { start: number; otherPage: string }) => {
   void hydrateWithReact(Counter)(island, props);
   island.title = 'from a function of its own';
 })`,
@@ -59,29 +59,24 @@ const mistakes: Record<string, { edits: readonly Edit[]; refusal: string }> = {
     edits: [inLoad("import { Island } from '#hardkopy/build-library/island.tsx';\nexport const it = () => Island;")],
     refusal: 'src/load.ts runs in the browser, and it imports #hardkopy/build-library/island.tsx, which only works in the build',
   },
-  "browser code that imports more than the address from a page's file": {
-    edits: [inLoad("import { metadata } from './other.tsx';\nexport const it = () => metadata;")],
-    refusal: "src/load.ts runs in the browser, and it imports metadata from src/other.tsx. That's a page's own file",
+  'browser code that imports routeTo': {
+    edits: [inLoad("import { routeTo } from '#hardkopy/build-library/route.ts';\nexport const it = () => routeTo;")],
+    refusal: 'which only works in the build — use it while the page is built, and give the island what it needs as props',
   },
-  'browser code that imports a whole page': {
-    edits: [inLoad("import * as page from './other.tsx';\nexport const it = () => page.metadata;")],
-    refusal: "src/load.ts runs in the browser, and it imports * from src/other.tsx. That's a page's own file",
+  'browser code that imports a page': {
+    edits: [inLoad("import { src as other } from './other.tsx';\nexport const it = () => other;")],
+    refusal: "src/load.ts runs in the browser, and it imports src/other.tsx, which is a page. A page's own file never goes to",
   },
-  'browser code that imports a file which is two pages': {
+  'browser code that imports a page later': {
+    edits: [inLoad("export const it = async () => (await import('./other.tsx')).metadata;")],
+    refusal: 'src/load.ts runs in the browser, and it imports src/other.tsx, which is a page',
+  },
+  'a component of an island that imports a page': {
     edits: [
-      inLoad("import { src as twice } from './twice.tsx';\nexport const it = () => routeTo(twice);"),
-      ['src/twice.tsx', '', "export const src = import.meta;\nexport const metadata = { title: 'Twice' };\nexport const body = () => <h1>Twice</h1>;\n"],
-      ['src/sitemap.tsx', "import * as other", "import * as twice from './twice.tsx';\nimport * as other"],
-      ['src/sitemap.tsx', "    { route: '/other'", "    { route: '/one', ...twice },\n    { route: '/two', ...twice },\n    { route: '/other'"],
+      ['src/Counter.tsx', "from 'react';\n", "from 'react';\nimport { metadata } from './other.tsx';\n"],
+      ['src/Counter.tsx', '>other</a>', '>{metadata.title}</a>'],
     ],
-    refusal: 'code that runs in the browser imports src/twice.tsx, which has no address: src/twice.tsx could mean',
-  },
-  "browser code that imports a page which isn't in the sitemap": {
-    edits: [
-      inLoad("import { src as lost } from './lost.ts';\nexport const it = () => routeTo(lost);"),
-      ['src/lost.ts', '', 'export const src = import.meta;\n'],
-    ],
-    refusal: "src/lost.ts says that it's a page, with src = import.meta, and code that runs in the browser imports it",
+    refusal: 'src/Counter.tsx runs in the browser, and it imports src/other.tsx, which is a page',
   },
   "an import of a file that isn't in public/": {
     edits: [['src/word.ts', 'word.json', 'wrod.json']],
@@ -107,7 +102,7 @@ const mistakes: Record<string, { edits: readonly Edit[]; refusal: string }> = {
     refusal: 'document is not defined',
   },
   'routeTo outside a function': {
-    edits: [inLoad('export const early = routeTo(other);')],
+    edits: [['src/home.tsx', 'export const src', 'export const early = routeTo(other);\nexport const src']],
     refusal: "routeTo can't be called at the top of a file",
   },
 };
@@ -199,7 +194,7 @@ test("a component that hydrates in an <Island> says in the console what to use",
   const root = await siteWith([
     [
       'src/home.tsx', '      renderInBuild={renderWithReact(Counter)}\n      runInBrowser={hydrateCounter}\n    />',
-      '      runInBrowser={hydrateCounter}\n    >\n      <Counter start={3} />\n    </Island>',
+      '      runInBrowser={hydrateCounter}\n    >\n      <Counter start={3} otherPage="" />\n    </Island>',
     ],
     ['src/home.tsx', '    <FunctionRenderedIsland\n', '    <Island\n'],
   ]);
@@ -226,10 +221,9 @@ test.describe('the build', () => {
   const scripts = async (): Promise<string[]> =>
     (await readdir(join(site, 'assets'))).filter((name) => name.endsWith('.js'));
 
-  /* A page that's linked to has a lot in it that no reader of this one needs. */
-  test('no script has a page in it, and one that links to a page has its address', async () => {
+  /* A page's file has everything that the build needs. */
+  test('no script has a page in it', async () => {
     const all = await Promise.all((await scripts()).map((name) => readFile(join(site, 'assets', name), 'utf8')));
-    expect(all.filter((script) => script.includes('/docs/other'))).not.toEqual([]);
     expect(all.filter((script) => script.includes('a text that only the other page has'))).toEqual([]);
   });
 
@@ -377,28 +371,12 @@ test.describe('an edit in dev', () => {
     await writeFile(join(root, file), source.replace(from, () => to), 'utf8');
   };
 
-  test('of a route reaches a script that links to the page', async ({ page }) => {
+  test('of a route reaches an island that links to the page', async ({ page }) => {
     await startWith([]);
     await page.goto(`${server.url}/docs/`);
     await expect(page.locator('.loaded')).toContainText('/docs/other');
     await edit('src/sitemap.tsx', "route: '/other'", "route: '/another'");
     await expect(page.locator('.loaded')).toContainText('/docs/another');
-  });
-
-  /* A browser that has been on the home page has asked Vite for this page's file. What imports
-     it is a React component, which Vite swaps without a reload, and only on a page that has
-     it. load.ts can't have the import here, because Vite reloads every page for that one. */
-  test('of a page that a component links to shows on that page', async ({ page }) => {
-    await startWith([
-      ['src/load.ts', "import { src as other } from './other.tsx';\n", ''],
-      ['src/load.ts', ', routeTo(other)]', ']'],
-    ]);
-    await page.goto(`${server.url}/docs/`);
-    await page.locator('[data-island="replaceCounter"]').scrollIntoViewIfNeeded();
-    await expect(page.locator('[data-island="replaceCounter"] button')).toBeVisible();
-    await page.goto(`${server.url}/docs/other`);
-    await edit('src/other.tsx', 'a text that only', 'an edited text that only');
-    await expect(page.locator('h1')).toContainText('an edited text');
   });
 
   /* Vite then adds a query to the address of the starter's script. It only does that on a site

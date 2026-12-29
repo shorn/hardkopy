@@ -11,7 +11,6 @@
   },
   "files": [
     "dist",
-    "hardkopy/anywhere",
     "hardkopy/browser",
     "hardkopy/build-library",
     "hardkopy/declaration",
@@ -24,7 +23,6 @@
     "#hardkopy/*.tsx": "./dist/*.js"
   },
   "exports": {
-    "./anywhere/*": "./dist/anywhere/*.js",
     "./browser/*": "./dist/browser/*.js",
     "./build-library/*": "./dist/build-library/*.js",
     "./declaration/*": "./dist/declaration/*.js",

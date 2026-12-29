@@ -365,8 +365,6 @@ for build code, and refers to the others:
 - The endings and folders here are only an example. Hardkopy doesn't look at them.
 - `build()` checks all of them, because `tsconfig.json` has `references`. In an npm script,
   `tsc --noEmit` doesn't, and `tsc -b` does.
-- Browser code can't import a page on such a site, because the page already imports the
-  browser code. The page calls `routeTo` and passes the address as a prop.
 - This only changes what's checked. The site is built in the same way.
 
 ## A framework Hardkopy has never seen

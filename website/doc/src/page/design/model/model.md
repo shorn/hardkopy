@@ -51,8 +51,6 @@ The interface is a few regions plus a fence:
 - `hardkopy/browser/` — the page runtime. Test: does the code execute in a
   visitor's browser, and nowhere else? A page also imports from here, to say what the
   browser does
-- `hardkopy/anywhere/` — what gives the same answer in the build and in the browser.
-  Test: does code that runs in both, such as a React component that hydrates, call it?
 - `hardkopy/internal/` — everything else. A consumer-project cannot import
   it, because Hardkopy's `/package.json` exports only the others; internal
   files are named for the phase or mechanism they implement and are judged by
@@ -208,8 +206,8 @@ export const copyOnClick = browserFunction(import.meta, (island) => { … });
 - Browser code can import a stylesheet of its own. It arrives with the script, before the
   function runs, so it's for what only the script puts on the page. A stylesheet for the
   island's HTML has to be listed by the page, or the page shows without it at first.
-- Browser code can import a page and call `routeTo`, and gets the page's address. Nothing
-  else of the page is sent.
+- Browser code can't import a page. If it links to one, the page with the island gives it the
+  address as a prop, `props={{ pricingPage: routeTo(pricing) }}`.
 
 ### A function-rendered island
 

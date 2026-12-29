@@ -1,7 +1,7 @@
 # Designing Hardkopy's interface
 
 Binds what crosses the boundary: the regions a consumer-project imports —
-`declaration/`, `build-library/`, `tooling/`, `browser/`, `anywhere/`. `internal/` is out of
+`declaration/`, `build-library/`, `tooling/`, `browser/`. `internal/` is out of
 scope; nothing outside Hardkopy names it ([../../readme.md](../../readme.md)).
 
 Read this while solving, not after. That is the one place it differs from

@@ -37,6 +37,8 @@ policies, presets — is
   - `function-rendered-island.tsx` — `FunctionRenderedIsland`: an island whose HTML a function
     makes in the build, such as one that a framework hydrates
   - `render-with-react.ts` — `renderWithReact`, which is that function for a React component
+  - `route.ts` — `routeTo(src)`: the typed page link — import the target
+    page's identity, get its URL
   - `page-script.tsx` — `PageScript`, which puts the script on the page that starts its
     islands
 - `tooling/` — what a consumer-project's scripts and its vite.config call
@@ -54,9 +56,6 @@ policies, presets — is
   - `create-island-starter.ts` — `createIslandStarter(import.meta, events)`, for a site that
     wants an event of its own
   - `react.ts` — `hydrateWithReact` and `replaceWithReact`, for a component as an island
-- `anywhere/` — what gives the same answer in the build and in the browser
-  - `route.ts` — `routeTo(src)`: the typed page link — import the target
-    page's identity, get its URL
 - `internal/` — everything else, named for the phase or mechanism it
   implements. A consumer-project cannot import it, because the `package.json` at
   the top of the repo exports only the others
@@ -94,8 +93,7 @@ Named for the phase they implement:
 - what a browser gets — `browser-export` (which files the pages name, and by what name each
   function is exported), `island-attribute` (what the element around an island says),
   `browser-entry` (the script that a `<PageScript>` loads),
-  `start-islands` (what that script does), `browser-code` (what browser code can import, and
-  what it gets in place of a page), `page-address` (puts each page's address on its `src`),
+  `start-islands` (what that script does), `browser-code` (what browser code can't import), `page-address` (puts each page's address on its `src`),
   `public-file` and `stylesheet-module` (what an import of such a file gives)
 - checks the ecosystem does not do — `check` (the list of them, and one error for
   everything that they find), `check-address` (every address on a page leads

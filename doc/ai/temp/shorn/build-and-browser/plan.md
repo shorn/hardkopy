@@ -8,7 +8,7 @@ to act on a plan. An LLM wrote this on 2026-12-28, and the author hasn't accepte
 - **A site's code says what runs in the browser, and when.** The menu, the search box and both picture viewers
   work on the doc site, written the way the design describes.
 - **A site imports a file from `public/`, and never has to type its address.** Markdown gives the path to the file.
-- **`routeTo` gives the same address wherever it's called.**
+- **`routeTo` gives the same address wherever it's called.** (Changed on 2026-12-29: it only works in the build.)
 - **A mistake stops the build**, and the message leads to the fix. The design lists the mistakes, and what gets
   through.
 - **A site can have its build code, its browser code and what both use checked separately**, and a simple site

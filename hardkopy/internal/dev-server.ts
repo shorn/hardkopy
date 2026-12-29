@@ -84,7 +84,7 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
   const pageAddresses = new PageAddresses();
   const host = await createHost(root, prefix, 'info', hardkopyPlugins(root, prefix, images, pageAddresses));
   const render: RenderState = { broken: false };
-  wireLiveReload(host, root, render, pageAddresses);
+  wireLiveReload(host, root, render);
 
   const page: PageRenderer = { ...opts, host, images, pageAddresses, said: new Set() };
   const server = http.createServer((req, res) => {
@@ -163,7 +163,6 @@ function wireLiveReload(
   host: ViteDevServer,
   root: string,
   render: RenderState,
-  pageAddresses: PageAddresses,
 ): void {
   const watched = ['src', 'public'].map((dir) => `${normalizePath(resolve(root, dir))}/`);
   host.watcher.on('all', (_event, file) => {
@@ -177,9 +176,7 @@ function wireLiveReload(
       host.environments.ssr.moduleGraph.invalidateAll();
       render.broken = false;
     }
-    // The browser only has the address of a page's file, so nothing that Vite could swap.
-    const isPage = pageAddresses.of(f) !== undefined;
-    if (!isPage && host.environments.client.moduleGraph.getModulesByFile(f)?.size) return;
+    if (host.environments.client.moduleGraph.getModulesByFile(f)?.size) return;
     host.environments.client.hot.send({ type: 'full-reload' });
   });
 }
@@ -269,10 +266,7 @@ async function servePage(
 async function loadSite(page: PageRenderer): Promise<Site> {
   const { host, root, canonicalBase, robots, pageAddresses } = page;
   const sitemap = await loadSitemap(host, page.sitemap);
-  // What a browser gets in place of a page's file has the page's address in it.
-  if (givePagesAddresses(host, sitemap, prefixOf(canonicalBase), pageAddresses)) {
-    host.environments.client.moduleGraph.invalidateAll();
-  }
+  givePagesAddresses(host, sitemap, prefixOf(canonicalBase), pageAddresses);
   return makeSite({
     root,
     sitemap,

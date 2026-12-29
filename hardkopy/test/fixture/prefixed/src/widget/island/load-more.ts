@@ -4,16 +4,13 @@
      of a data: URI
    - a public/ file, whose URL the script puts together itself
 
-   It ends with a link to a page, whose file must not end up in the script. The import starts
-   at the root because a fixture has no `#src/` of its own. */
+   It ends with the address of a page, which the page with the island gives it. */
 import { browserFunction } from '#hardkopy/browser/browser-function.ts';
-import { routeTo } from '#hardkopy/anywhere/route.ts';
-import { src as help } from '/src/help/index.tsx';
 import markUrl from './mark.svg?no-inline';
 
 const imageUrls = [markUrl, `${import.meta.env.BASE_URL}icon.svg`];
 
-export const loadMore = browserFunction(import.meta, (island) => {
+export const loadMore = browserFunction<{ helpPage: string }>(import.meta, (island, { helpPage }) => {
   const button = island.querySelector('button');
   button?.addEventListener('click', async () => {
     for (const url of imageUrls) {
@@ -23,6 +20,6 @@ export const loadMore = browserFunction(import.meta, (island) => {
     }
     const { text } = await import('./late.ts');
     button.textContent = text;
-    island.dataset['help'] = routeTo(help);
+    island.dataset['help'] = helpPage;
   });
 });

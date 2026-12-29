@@ -27,8 +27,7 @@ ran without a changed line, in a build and in dev.
   its starter.
 - An import of a file in `public/` gives the file's address on the finished site. That's the same text on a
   page, in props, in a React component and in browser code.
-- A page's file never goes to the browser. If browser code imports one, it gets the page's address and
-  nothing else, and `routeTo` reads that.
+- A page's file never goes to the browser, and browser code can't import one. It gets a page's address as a prop.
 - `bundle()` goes. An island doesn't need it any more, and a stylesheet is imported and listed.
 
 ## Where the site's code differs from the sketches
@@ -165,6 +164,10 @@ These get through both:
   as well.
 
 ## routeTo
+
+**Changed on 2026-12-29, and the author agreed.** `routeTo` only works in the build, and it's in
+`hardkopy/build-library/route` again. A page passes an address to its island as a prop. An address is data that the
+build makes and the browser needs, and a prop is how such data gets there. What follows is how it was before.
 
 - It's imported from `hardkopy/anywhere/route` everywhere, and gives the same address in all three kinds of code.
 - It's one function with one body, and the author has decided that. Hardkopy puts the page's address on the `src`

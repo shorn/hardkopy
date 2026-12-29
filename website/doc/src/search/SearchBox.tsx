@@ -3,7 +3,7 @@
 
    It does nothing without JavaScript, so global.css hides it then. The menu is below it
    anyway. */
-import { routeTo } from 'hardkopy/anywhere/route';
+import { routeTo } from 'hardkopy/build-library/route';
 import { islandStarter, pageScriptStart } from 'hardkopy/browser/island-starter';
 import { Island } from 'hardkopy/build-library/island';
 import { PageScript } from 'hardkopy/build-library/page-script';

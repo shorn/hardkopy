@@ -38,7 +38,7 @@ check. You link to `pricingFile`, the constant that the pricing page exports.
 Your editor can auto-complete the name, and write the import for you:
 
 ```tsx
-import { routeTo } from 'hardkopy/anywhere/route';
+import { routeTo } from 'hardkopy/build-library/route';
 import { pricingFile } from './pricing/index.tsx';
 
 export const homeFile = import.meta;

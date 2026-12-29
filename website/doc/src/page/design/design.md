@@ -87,12 +87,12 @@ imports the last, `internal/`:
 - `declaration/` — types your sitemap satisfies, and functions that make
   such values; their doc comments are the reference
 - `build-library/` — what your components import while pages prerender
-  (the md-vocabulary factory `markdown()`, `Island`, `FunctionRenderedIsland`, `PageScript`)
+  (the md-vocabulary factory `markdown()`, `Island`, `FunctionRenderedIsland`, `PageScript`,
+  `routeTo`)
 - `tooling/` — what your scripts and vite.config call (`build`, `dev`,
   `preview`, `prepare`, the markdown plugin)
 - `browser/` — what your islands' functions import (`browserFunction`,
   `hydrateWithReact`), and the starter that calls them
-- `anywhere/` — what works in the build and in the browser (`routeTo`)
 - `internal/` — everything else; a consumer-project cannot import it, because
   Hardkopy's `/package.json` exports only the others
 

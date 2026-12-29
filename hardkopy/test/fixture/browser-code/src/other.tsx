@@ -1,6 +1,6 @@
 /* A page without an island, that lists stylesheets of its own. The code of an island on
    the home page imports one of them. */
-import { routeTo } from '#hardkopy/anywhere/route.ts';
+import { routeTo } from '#hardkopy/build-library/route.ts';
 import { src as home } from './home.tsx';
 import loadCss from './load.css';
 import otherCss from './other.css';

@@ -5,7 +5,7 @@ of the repo. It said to keep the design and change parts of it. This is the list
 each one.
 
 - "Seen twice" means that the session that built the design made it happen as well.
-- Nothing here changes how a site is written, except for numbers 1 and 3.
+- Nothing here changes how a site is written, except for numbers 1, 3 and 7.
 - Numbers don't change, so that other notes can use them.
 
 ## Done
@@ -52,6 +52,12 @@ each one.
    - `NaN` and `Infinity` still arrive as `null`, because their type is `number`.
    - A data file that the browser loads, for the full search, crosses the same line. Its type should have the same limit.
 
+7. **`await import()` of a page in browser code.** Seen twice. It passed the build, and gave `undefined` in the browser.
+   - The cause was that Hardkopy replaced a page that browser code imports with a file that only had the address in it.
+     The code didn't say so, and TypeScript didn't know.
+   - Fixed on 2026-12-29. Browser code can't import a page at all, and gets an address as a prop. That's number 20,
+     which was rejected at first.
+
 17. **A hydrated component is written twice, with the same props.** Fixed along with number 3. The props are written
     once now, and both functions get them.
 
@@ -61,12 +67,6 @@ each one.
    `export const styleSheets` does the same. `main` has this too.
    - It's part of a larger design problem, [how a component brings its styles along](../component-style/problem.md).
      Nothing is fixed yet, and the build could already refuse `import './pricing.css'` in a page, where it does nothing.
-7. **`await import()` of a page in browser code.** Seen twice. It passes the build, and gives `undefined` in the browser.
-   An ordinary import of the same thing is refused.
-   - Browser code that uses the `url` of a page's `src` has the same problem, because the browser's `src` has none.
-   - `const src = import.meta; export { src }` works in the build, and browser code that imports it is refused with a
-     message that misleads.
-
 ## Open: smaller
 
 8. **A browser function that no page uses is published.** Seen twice. Nobody downloads it.
@@ -95,8 +95,8 @@ each one.
 19. **Leave `import.meta` out of `browserFunction`.** The build could find the file without it. It stays, because it
     shows in the code how Hardkopy knows which file to send, and lets an error name the file. The session that built the
     design decided that, and the author hasn't.
-20. **Browser code never imports a page, and gets addresses as props.** It would take out most of `browser-code.ts`. The
-    author had already decided that `routeTo` works in browser code.
+20. **Browser code never imports a page, and gets addresses as props.** It was rejected at first, because the author had
+    decided that `routeTo` works in browser code. It's done now, along with number 7.
 
 ## What held up
 

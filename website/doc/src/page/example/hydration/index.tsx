@@ -3,7 +3,9 @@ import { islandStarter, visible } from 'hardkopy/browser/island-starter';
 import { FunctionRenderedIsland } from 'hardkopy/build-library/function-rendered-island';
 import { PageScript } from 'hardkopy/build-library/page-script';
 import { renderWithReact } from 'hardkopy/build-library/render-with-react';
+import { routeTo } from 'hardkopy/build-library/route';
 import type { Metadata } from '#src/metadata.ts';
+import { src as limitations } from '#src/page/intro/limitations.tsx';
 import { hydratePictureViewer } from './hydrate-picture-viewer.ts';
 import { PictureViewer } from './PictureViewer.tsx';
 
@@ -21,7 +23,7 @@ export const body = () => (
     <FunctionRenderedIsland
       startedBy={islandStarter}
       on={visible}
-      props={{ startAt: 0 }}
+      props={{ startAt: 0, limitationsPage: routeTo(limitations) }}
       renderInBuild={renderWithReact(PictureViewer)}
       runInBrowser={hydratePictureViewer}
     />

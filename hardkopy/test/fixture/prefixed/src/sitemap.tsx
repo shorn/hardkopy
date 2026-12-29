@@ -12,7 +12,7 @@
 import type { ReactNode } from 'react';
 import icon from '/icon.svg';
 import type { PageAssets, Sitemap } from '#hardkopy/declaration/sitemap.ts';
-import { routeTo } from '#hardkopy/anywhere/route.ts';
+import { routeTo } from '#hardkopy/build-library/route.ts';
 import dot from './dot.jpg';
 import helpBody, { src as helpSrc } from './help/index.tsx';
 import mailBody, { src as mailSrc } from './help/mail/index.tsx';

@@ -294,19 +294,35 @@ export const showStock = browserFunction(import.meta, async (island) => {
 
 ## Linking to a page, or using a file
 
-Links work in the browser as they do on a page. Import the page, and ask for its address:
+The address of a page is worked out when you build the site. So look it up on the page that has the
+island, and pass it to your function like any other prop:
 
-```ts
-import { routeTo } from 'hardkopy/anywhere/route';
+```tsx
+import { routeTo } from 'hardkopy/build-library/route';
 import { src as pricing } from '#src/page/pricing/index.tsx';
 
-link.href = routeTo(pricing);
+<Island
+  startedBy={islandStarter}
+  on={visible}
+  runInBrowser={linkToPrices}
+  props={{ pricingPage: routeTo(pricing) }}
+/>
 ```
 
-The browser only gets the address, and not the rest of that page.
+```ts
+export const linkToPrices = browserFunction<{ pricingPage: string }>(import.meta, (island, props) => {
+  const link = document.createElement('a');
+  link.href = props.pricingPage;
+  link.textContent = 'See the prices';
+  island.replaceChildren(link);
+});
+```
 
-You can import a file from your `public/` folder too, and you get its address. For
-example, to load `public/stock.json`:
+Your browser code can't import a page itself. The page would go to the reader with everything that
+it uses, so the build stops.
+
+A file from your `public/` folder is different. Your browser code can import that, and gets its
+address. For example, to load `public/stock.json`:
 
 ```ts
 import stock from '#public/stock.json';
@@ -318,8 +334,6 @@ const response = await fetch(stock);
   [Site anatomy](../design/site-anatomy/site-anatomy.md) shows the lines.
 - You can type an address by hand as well, but nobody checks it. On a page the build does, and
   in your browser code it can't.
-- Call `routeTo` inside your function, and not at the top of the file. Pages don't have an
-  address yet while the files are being loaded.
 
 ## Somebody else's script
 

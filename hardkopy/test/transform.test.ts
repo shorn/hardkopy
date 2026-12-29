@@ -28,7 +28,7 @@ async function siteWith(lists: { transforms?: string; checks?: string }, more = 
   const source = `
     import { useId } from 'react';
     import type { Root } from 'hast';
-    import { routeTo } from '#hardkopy/anywhere/route.ts';
+    import { routeTo } from '#hardkopy/build-library/route.ts';
     import { eachElement, eachLink, openInNewTab, rehypePlugin, within } from '#hardkopy/declaration/transform.tsx';
     import { md } from './md-vocabulary.tsx';
     import { src as two } from './two.tsx';
@@ -343,7 +343,7 @@ test('a transform can come from a package', async () => {
   await writeFile(
     join(folder, 'index.js'),
     `
-      import { routeTo } from '../../../../../anywhere/route.ts';
+      import { routeTo } from '../../../../../build-library/route.ts';
       export const linkTo = (src) => (tree) => {
         tree.children.push({ type: 'comment', value: routeTo(src) });
       };

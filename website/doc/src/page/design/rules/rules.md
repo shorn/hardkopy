@@ -71,11 +71,11 @@ re-derived one by one, not grandfathered.
 - a `browserFunction` is exported, and in another file than the page
   - because: the browser finds the function by the name that its file exports it by
   - because: a page's file has everything that the build needs, and all of it would go to
-    the reader. So browser code that imports a page only gets the page's address
+    the reader. So browser code can't import a page either
   - serves: a page ships only its islands' code
   - enforcement: internal/browser-export.ts refuses a function that isn't exported, or that's
-    in a page's file. internal/browser-code.ts refuses browser code that imports anything
-    but the address from a page's file
+    in a page's file. internal/browser-code.ts refuses browser code that imports
+    a page's file
 
 - a browser recognises a thing by its name, and uses its address only to download it
   - because: a name says what something is, and an address says where it is. The same script

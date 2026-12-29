@@ -87,18 +87,18 @@ export async function loadSitemap(
 }
 
 /** Gives each page its address, for routeTo. The sitemap has to be loaded, because that's
-    where the routes are. Returns whether an address has changed since the last time. */
+    where the routes are. */
 export const givePagesAddresses = (
   host: ViteDevServer,
   sitemap: Sitemap<unknown>,
   prefix: string,
   pageAddresses: PageAddresses,
-): boolean => {
+): void => {
   const { root } = host.config;
   const markdown = (src: string): string[] => markdownIn(host, src);
   const pages = declaredPages(sitemap, root, markdown);
   const notFound = declaredNotFound(sitemap, root, markdown);
-  return pageAddresses.give(addressesOfPages({ root, pages, notFound }, prefix));
+  pageAddresses.give(addressesOfPages({ root, pages, notFound }, prefix));
 };
 
 /** The `.md` files that a loaded module imports itself, from Vite's graph of modules.

@@ -1,9 +1,5 @@
 /* The address of each page, on the `src` that the page exports. Hardkopy puts it there once
-   the sitemap is loaded, and routeTo (anywhere/route.ts) reads it. A browser gets a stand-in
-   for a page's file with nothing but that in it (internal/browser-code.ts), so routeTo is
-   the same function in both places.
-
-   This doesn't import anything that a browser can't have. */
+   the sitemap is loaded, and routeTo (build-library/route.ts) reads it. */
 
 export type PageAddress =
   | { address: string; problem?: undefined }
@@ -26,14 +22,11 @@ export class PageAddresses {
   }
 
   /** Gives every page its address. Dev does this again after each edit, and a page that's
-      no longer in the sitemap loses the one that it had. Returns whether anything is
-      different from the last time. */
-  give(pages: readonly { file: string; src: ImportMeta; page: PageAddress }[]): boolean {
+      no longer in the sitemap loses the one that it had. */
+  give(pages: readonly { file: string; src: ImportMeta; page: PageAddress }[]): void {
     for (const src of this.#given) delete src.hardkopyPage;
     for (const { src, page } of pages) (src as PageSrc).hardkopyPage = page;
     this.#given = pages.map(({ src }) => src);
-    const before = JSON.stringify([...this.#byFile]);
     this.#byFile = new Map(pages.map(({ file, page }) => [file, page]));
-    return JSON.stringify([...this.#byFile]) !== before;
   }
 }
