@@ -304,16 +304,21 @@ of this. Put the tag on the page, or in the layout if every page should have it:
 Your editor shows an event that doesn't exist, and props that are missing or wrong. The build stops for those
 too, and for the other mistakes on this page that it can see.
 
-What it can't see is what your function does. If it throws an error, the rest of the page still
-works, and so do the other islands. The browser's console says which one it was:
+What it can't see is what your function does. Hardkopy doesn't handle errors for you, so whatever a
+reader should see after one is up to your own code. The rest of the page still works, and so do
+the other islands. The browser's console says which one it was:
 
 ```
 [hardkopy] The island showStock didn't start, because its function threw an error: …
 ```
 
-That's for an error while your function runs. One in a click handler shows up in the console like
-any other error. If a React component throws one while it renders, the message is React's own, and
-that component's part of the page goes blank.
+- **If your function throws an error**, the island's HTML stays as it was at that moment.
+- **If a click handler throws one**, it shows up in the console like any other error, without the
+  name of the island.
+- **If a React component throws one while it renders**, React removes everything in that island. The
+  console names the island, and in dev also the component. To show something else in its place, put an
+  [error boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)
+  in your component.
 
 ## More
 

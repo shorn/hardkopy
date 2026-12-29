@@ -36,13 +36,18 @@ each one.
    - The build used to compare the HTML with what the component renders, and doesn't any more. If the two functions use
      different components that take the same props, only the browser's console says so.
 
+4. **A React component that throws an error leaves its part of the page blank.** Seen twice. The HTML that was there
+   was gone, and the message didn't name the island.
+   - The author decided that an island handles its own errors, whatever it's made with. For React that's an error boundary.
+     If there's none, the island is still blank, because the old HTML would look as if it worked.
+   - The message was fixed on 2026-12-29. It names the island, and in dev also the component. On a built site the
+     component's name is shortened.
+
 17. **A hydrated component is written twice, with the same props.** Fixed along with number 3. The props are written
     once now, and both functions get them.
 
 ## Open: something breaks, and nobody is told why
 
-4. **A React component that throws an error leaves its part of the page blank.** Seen twice. The HTML that was there
-   is gone, and the message doesn't name the island.
 5. **Data that can't be sent as JSON.** Seen twice. A `Date`, a `Set` or a function in `props` passes tsc and the build,
    and is something else in the browser. The type of `props` could refuse it. `main` has this too.
 6. **A stylesheet that's imported and not listed.** Seen twice. Nothing happens, and nothing says so. A misspelt

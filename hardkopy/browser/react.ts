@@ -17,6 +17,7 @@ export const hydrateWithReact =
   <Props extends object>(component: ComponentType<Props>): RunInBrowser<Props, FunctionRenderedElement> =>
   (island, props) => {
     hydrateRoot(island, createElement(component, props), {
+      onUncaughtError: sayWhichIsland(island),
       onRecoverableError: (error) => {
         const name = component.displayName ?? (component.name || 'the component');
         console.error(
@@ -35,4 +36,19 @@ export const hydrateWithReact =
 export const replaceWithReact =
   <Props extends object>(component: ComponentType<Props>): RunInBrowser<Props> =>
   (island, props) =>
-    createRoot(island).render(createElement(component, props));
+    createRoot(island, { onUncaughtError: sayWhichIsland(island) }).render(createElement(component, props));
+
+/** React removes everything in the island if a component throws an error that no error
+    boundary catches. That can be long after the island started, so the starter can't
+    report it. */
+const sayWhichIsland =
+  (element: HTMLElement) =>
+  (error: unknown, { componentStack }: { componentStack?: string | undefined }): void => {
+    const name = element.closest<HTMLElement>('[data-island]')?.dataset['island'] ?? '';
+    console.error(
+      `[hardkopy] The island ${name} is gone from the page, because a component in it threw an error, and no error ` +
+        `boundary caught that. The error comes after this message. The component is the first one here:${componentStack ?? ''}`,
+    );
+    // What React does without this function, so whatever a site has that collects errors still gets it.
+    reportError(error);
+  };

@@ -167,6 +167,33 @@ test('React takes over the HTML in a function of the site\'s own too', async ({ 
   }
 });
 
+test('an error in a React component names the island, and the site can still collect it', async ({ page }) => {
+  const root = await siteWith([
+    ['src/Counter.tsx', '  return (', "  if (count === start + 1) throw new Error('too many');\n  return ("],
+  ]);
+  await buildSite(root, { canonicalBase });
+  const server = await startPreview(root, canonicalBase);
+  try {
+    const said: string[] = [];
+    const collected: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && said.push(message.text()));
+    page.on('pageerror', (error) => collected.push(error.message));
+    await page.goto(`${server.url}/docs/`, { waitUntil: 'networkidle' });
+    for (const name of ['hydrateCounter', 'replaceCounter']) {
+      const island = page.locator(`[data-island="${name}"]`);
+      await island.scrollIntoViewIfNeeded();
+      await expect(async () => {
+        await island.getByRole('button').click({ timeout: 200 }).catch(() => {});
+        await expect(island).toBeEmpty({ timeout: 200 });
+      }).toPass();
+      expect(said.filter((it) => it.startsWith(`[hardkopy] The island ${name} is gone from the page`))).toHaveLength(1);
+    }
+    expect(collected).toEqual(['too many', 'too many']);
+  } finally {
+    await server.stop();
+  }
+});
+
 /* tsc refuses this, but dev doesn't run tsc. */
 test("a component that hydrates in an <Island> says in the console what to use", async ({ page }) => {
   const root = await siteWith([

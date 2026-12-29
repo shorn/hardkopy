@@ -183,6 +183,9 @@ adds, and a component from an npm package, have no line of the site's to show.
   it again
 - island's function that throws an error — only in the reader's browser. The console names
   the island, and the others start
+- React component in an island that throws an error while it renders — only in the reader's
+  browser, unless the build renders it too. React removes everything in the island, if the
+  site has no error boundary there, and the console names the island
 - mistake in what browser code imports — fatal at `[compile]`, naming the file and the
   import: a module of node's, a part of Hardkopy that only works in the build, something
   else than the address from a page's file, or a page that isn't in the sitemap
