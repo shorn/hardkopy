@@ -18,13 +18,16 @@ each one.
      island, when, and what runs.
    - `on="visible"` still works. The author is fine with that, and the docs only show the const.
 
+2. **Editing a site's own starter in dev stops its islands.** Seen twice. Nothing is in the console, and loading the page
+   again doesn't help. It only happened on a site that isn't in a folder of its domain, and the tests all used one that is.
+   - The cause was in `hardkopy/internal/start-islands.ts`. It compared the script's address with the one on the island,
+     and Vite adds `?t=…` to the first after an edit.
+   - The same happened on a published site if something between the server and the reader adds a query to the script's address.
+   - Fixed on 2026-12-29. An island has a name for its starter now, and the script has the same name in it. Its
+     address is only for downloading it.
+
 ## Open: something breaks, and nobody is told why
 
-2. **Editing a site's own starter in dev stops its islands.** Seen twice. Nothing is in the console, and loading the page
-   again doesn't help. It only happens on a site that isn't in a folder of its domain, and the tests all use one that is.
-   - The cause is in `hardkopy/internal/start-islands.ts`. It compares the script's address with the one on the island,
-     and Vite adds `?t=…` to the first after an edit.
-   - The same happens on a published site if something between the server and the reader adds a query to the script's address.
 3. **Calling `hydrateWithReact(…)` from a function of the site's own.** Seen twice. The build then doesn't check that the
    HTML matches the component, and React renders it again in the browser.
    - The build knows the component from a property that `hydrateWithReact` puts on the function, and the site's own

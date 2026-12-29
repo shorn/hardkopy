@@ -191,6 +191,10 @@ export const hydrateCounter = browserFunction(import.meta, hydrateWithReact(Coun
 - `on` is an event that the starter has: `pageScriptStart` is when the page's script runs, and
   `visible` is when the island comes on the screen. The function's file is only
   downloaded then.
+- On the finished page, the island has the name of its starter, and the address and the name
+  of its function. The starter looks for the islands that have its own name, waits for each
+  one's event, downloads the function's file from that address, and calls the function by
+  its name.
 - `props` go to the browser as JSON, so a `Date` or a function in them doesn't arrive.
 - `browserFunction` takes any function that gets the island's element and its props. The
   helpers for React in `browser/react.ts` make such functions:

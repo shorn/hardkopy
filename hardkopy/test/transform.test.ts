@@ -636,7 +636,7 @@ test.describe('in dev', () => {
     await buildSite(root, { canonicalBase });
     server = await startDev(root, canonicalBase);
     // Only the addresses of scripts differ.
-    const page = (html: string) => main(html)?.replace(/ (?:src|data-starter|data-script)="[^"]*\/(?:browser|island-starter)[^"]*"/g, '');
+    const page = (html: string) => main(html)?.replace(/ (?:src|data-script)="[^"]*\/(?:browser|island-starter)[^"]*"/g, '');
     expect(page(await get('/'))).toBe(page(await pageOf(root)));
     expect(page(await get('/no-such-page'))).toBe(page(await pageOf(root, '404.html')));
   });

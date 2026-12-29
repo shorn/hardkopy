@@ -177,13 +177,18 @@ test.describe('the build', () => {
   });
 });
 
-for (const [name, start] of Object.entries({
-  'a built page': async (root: string) => {
-    await buildSite(root, { canonicalBase });
-    return startPreview(root, canonicalBase);
-  },
-  'a page in dev': (root: string) => startDev(root, canonicalBase),
-})) {
+/* On both kinds of site, because Vite doesn't treat a page's scripts in the same way on one
+   that's in a folder of its domain. */
+const built = async (root: string, base?: string): Promise<FixtureServer> => {
+  await buildSite(root, base === undefined ? {} : { canonicalBase: base });
+  return startPreview(root, base);
+};
+for (const [name, prefix, start] of [
+  ['a built page', '', (root: string) => built(root)],
+  ['a built page of a site with a prefix', '/docs', (root: string) => built(root, canonicalBase)],
+  ['a page in dev', '', (root: string) => startDev(root)],
+  ['a page in dev of a site with a prefix', '/docs', (root: string) => startDev(root, canonicalBase)],
+] as const) {
   test.describe(name, () => {
     let server: FixtureServer;
 
@@ -201,14 +206,14 @@ for (const [name, start] of Object.entries({
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text());
       });
-      await page.goto(`${server.url}/docs/`, { waitUntil: 'networkidle' });
+      await page.goto(`${server.url}${prefix}/`, { waitUntil: 'networkidle' });
       return errors;
     };
 
     test('has an island that loads code, a stylesheet and data, and links to a page', async ({ page }) => {
       await open(page);
       const shown = page.locator('.loaded');
-      await expect(shown).toHaveText(`<"'&> | late | from public/ | /docs/other`);
+      await expect(shown).toHaveText(`<"'&> | late | from public/ | ${prefix}/other`);
       await expect(shown).toHaveCSS('color', 'rgb(0, 0, 3)');
       await expect(shown).toHaveCSS('font-size', '33px');
     });
@@ -249,7 +254,7 @@ for (const [name, start] of Object.entries({
       const context = await browser.newContext({ javaScriptEnabled: false });
       const page = await context.newPage();
       try {
-        await page.goto(`${server.url}/docs/`);
+        await page.goto(`${server.url}${prefix}/`);
         await expect(page.getByText('without JavaScript')).toBeVisible();
         await expect(page.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 1)');
         await expect(page.getByRole('button')).toHaveText('count: 3');
@@ -261,6 +266,25 @@ for (const [name, start] of Object.entries({
     });
   });
 }
+
+/* A proxy or a host can do this to a published site. What a script is and where it comes from
+   are two things (design/rules.md). */
+test('an island starts wherever the script of its starter comes from', async ({ page }) => {
+  const root = await siteWith([]);
+  const server = await built(root);
+  try {
+    await page.route(`${server.url}/`, async (route) => {
+      const response = await route.fetch();
+      const html = (await response.text()).replace(/(<script [^>]*src="[^"]+\.js)"/g, '$1?v=1"');
+      expect(html).toContain('.js?v=1"');
+      await route.fulfill({ response, body: html });
+    });
+    await page.goto(`${server.url}/`);
+    await expect(page.locator('.loaded')).toContainText('late');
+  } finally {
+    await server.stop();
+  }
+});
 
 /* What dev has for a browser goes out of date in ways that a build can't. */
 test.describe('an edit in dev', () => {
@@ -304,6 +328,24 @@ test.describe('an edit in dev', () => {
     await page.goto(`${server.url}/docs/other`);
     await edit('src/other.tsx', 'a text that only', 'an edited text that only');
     await expect(page.locator('h1')).toContainText('an edited text');
+  });
+
+  /* Vite then adds a query to the address of the starter's script. It only does that on a site
+     without a prefix, so this one has none. */
+  test("of a site's own starter leaves its islands working", async ({ page }) => {
+    root = await siteWith([]);
+    server = await startDev(root);
+    await page.goto(`${server.url}/`, { waitUntil: 'networkidle' });
+    await edit('src/site-starter.ts', '{ once: true }', '{ once: true, passive: true }');
+    const button = page.locator('[data-island="hydrateCounter"] button');
+    await expect(async () => {
+      await page.goto(`${server.url}/`, { waitUntil: 'networkidle' });
+      expect(await page.content()).toMatch(/site-starter\.ts\?t=\d+/);
+    }).toPass();
+    await expect(async () => {
+      await button.click();
+      await expect(button).toHaveText(/count: [4-9]/, { timeout: 200 });
+    }).toPass({ timeout: 5000 });
   });
 
   test('of a stylesheet or a function shows without asking for the page again', async ({ page }) => {

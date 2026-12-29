@@ -77,6 +77,15 @@ re-derived one by one, not grandfathered.
     in a page's file. internal/browser-code.ts refuses browser code that imports anything
     but the address from a page's file
 
+- a browser recognises a thing by its name, and uses its address only to download it
+  - because: a name says what something is, and an address says where it is. The same script
+    can come from another address: dev adds a query to it after an edit, and so can a host
+  - so an island names the starter that it belongs to, and the starter's script has the same
+    name in it. The name is made from the file that the starter is in and the name that the
+    file exports it by, which is how an island's function is found too
+  - serves: dev and the published site behave the same
+  - enforcement: a test that changes the addresses of a page's scripts
+
 - browser code doesn't import node's modules, or a region of Hardkopy that only works in
   the build
   - because: Vite would put an empty module in the place of a module of node's, and the

@@ -6,12 +6,12 @@
 import type { BrowserFunction } from '#hardkopy/browser/browser-function.ts';
 import type { IslandStarter } from '#hardkopy/browser/create-island-starter.ts';
 
-/** `address` is that of the script itself. An island says which script starts it, because a
-    page can have more than one. */
-export function startIslands({ events }: IslandStarter<string>, address: string): void {
+/** An island says which starter it belongs to, because a page can have more than one. `id`
+    is what it calls this one (starterId in internal/browser-entry.ts). */
+export function startIslands({ events }: IslandStarter<string>, id: string): void {
   for (const island of document.querySelectorAll<HTMLElement>('[data-starter]')) {
     const { starter = '', on = '', island: name = '' } = island.dataset;
-    if (new URL(starter, document.baseURI).href !== address) continue;
+    if (starter !== id) continue;
     const listen = events[on];
     if (listen === undefined) {
       console.error(`${didNotStart(name)}, because its starter has no event called ${on}.`);

@@ -5,8 +5,9 @@
    Its id is the path of the starter's file plus a query, and not a name that starts with
    `\0`: Vite's manifest then has it under a name that can be worked out, dev serves it at
    that address, and a stack trace names a real file. */
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizePath, type Plugin } from 'vite';
 
@@ -16,6 +17,15 @@ const OUTSIDE_ROOT = '/@fs/';
 
 /** The module that runs the starter which a file exports by this name. */
 export const starterEntry = (file: string, exportName: string): string => `${file}${QUERY}${exportName}`;
+
+/** What an island calls the starter that it belongs to. The starter's script has the same
+    in it, and that's how it finds its islands. The script's address wouldn't do, because it
+    can change on the way to the browser: dev adds a query to it after an edit. The hash is
+    for two starters that two files export by one name. */
+export function starterId(root: string, file: string, exportName: string): string {
+  const path = normalizePath(relative(root, file));
+  return `${exportName}-${createHash('sha256').update(path).digest('hex').slice(0, 8)}`;
+}
 
 /** Makes those modules, for the build and for dev. */
 export function browserEntryPlugin(root: string): Plugin {
@@ -28,7 +38,7 @@ export function browserEntryPlugin(root: string): Plugin {
     load(id) {
       // Vite can add a query of its own.
       const [file = '', exportName] = id.split(/&|\?hardkopy-starter=/);
-      return id.includes(QUERY) && exportName !== undefined ? entrySource(file, exportName) : null;
+      return id.includes(QUERY) && exportName !== undefined ? entrySource(root, file, exportName) : null;
     },
   };
 }
@@ -45,12 +55,12 @@ function fileAt(root: string, path: string): string {
 
 /** Hardkopy's own file is imported by its path, because this counts as a module of the
     site, where `#hardkopy/` names don't resolve. */
-function entrySource(file: string, exportName: string): string {
+function entrySource(root: string, file: string, exportName: string): string {
   const startIslands = normalizePath(fileURLToPath(import.meta.resolve('#hardkopy/internal/start-islands.ts')));
   const imported = exportName === 'default' ? 'default as starter' : `${exportName} as starter`;
   return (
     `import { ${imported} } from ${JSON.stringify(file)};\n` +
     `import { startIslands } from ${JSON.stringify(startIslands)};\n` +
-    'startIslands(starter, import.meta.url);\n'
+    `startIslands(starter, ${JSON.stringify(starterId(root, file, exportName))});\n`
   );
 }

@@ -41,7 +41,7 @@ const normalise = (html: string): string =>
     .replace(/<script type="module" src="\/@(?!fs\/)[^"]*"><\/script>/g, '')
     // a script or a stylesheet has its hashed path in the artifact, and the path of
     // the source file that vite serves in dev
-    .replace(/( (?:src|data-script|data-starter)="|<link rel="stylesheet" href=")[^"]*\.(?:css|js|ts)\b[^"]*/g, '$1COMPILED')
+    .replace(/( (?:src|data-script)="|<link rel="stylesheet" href=")[^"]*\.(?:css|js|ts)\b[^"]*/g, '$1COMPILED')
     // the injection above leaves the head indented differently
     .replace(/>\s+</g, '><');
 

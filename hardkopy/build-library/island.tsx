@@ -48,13 +48,13 @@ type PropsFor<Props> = keyof Props extends never
 export function Island<Event extends string, Props>(given: IslandProps<Event, Props>) {
   const { startedBy, on, runInBrowser, props, children, html } = given;
   const { name, address, stylesheets } = browserFileOf(runInBrowser, '<Island>');
-  const starter = browserFileOf(startedBy, '<Island>').address;
+  const starter = browserFileOf(startedBy, '<Island>');
   const { hydrates } = runInBrowser.run;
   const sealed = html ?? (hydrates === undefined ? undefined : renderToString(children));
 
   noteIsland({
     name,
-    starter,
+    starter: starter.address,
     given,
     problem:
       hydrates === undefined || html !== undefined ? undefined : whyNotHydrated(sealed ?? '', hydrates as ComponentType, props),
@@ -63,7 +63,7 @@ export function Island<Event extends string, Props>(given: IslandProps<Event, Pr
     className: 'island',
     'data-island': name,
     'data-on': on,
-    'data-starter': starter,
+    'data-starter': starter.starterId,
     'data-script': address,
     'data-stylesheets': stylesheets.length === 0 ? undefined : stylesheets.join(' '),
     'data-props': props === undefined ? undefined : JSON.stringify(props),
