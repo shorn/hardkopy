@@ -63,6 +63,8 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 - [Vision](/website/doc/src/page/design/vision/vision.md): ideas for Hardkopy itself.
 - [Later ideas](./ai/temp/shorn/github-pages/later-ideas.md): search on the doc site,
   and checking the addresses in browser code.
+- [Code snippets in the intro docs](./ai/temp/shorn/code-snippet/ideas.md): tooltips that
+  explain the code, and showing a snippet full screen on a phone. It needs a plan of its own.
 - [Build tooling vision](/hardkopy/doc/code/build-tooling-vision.md): what a build
   should print.
 - The feature survey compares Hardkopy with other frameworks. It's in the private kopi
