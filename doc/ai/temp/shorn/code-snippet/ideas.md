@@ -6,6 +6,9 @@
 - It's about the snippets on the doc site, in `website/doc/`, and mostly those in
   `src/page/intro/`. The author doesn't want to write and maintain tooltips for every
   snippet on the site.
+- The author would start with the intro docs, and expects that to mean restructuring them, or
+  the examples, or both. The idea isn't meant to fit onto the docs as they are now, so how
+  they're written today doesn't limit it.
 
 ## the author's ideas
 
