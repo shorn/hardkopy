@@ -7,8 +7,7 @@ whoever works on Hardkopy itself, human or LLM, so that they all mean the same t
   only seen some of them makes up the rest.
 - [Deviations](./deviations.md) is where the code or the documentation isn't like the definitions yet.
 - The other files explain how the things work together. They only use the terms, and don't define any:
-  - [Steps of a build](./build-step.md): how a page and a picture get into the built-site, and where each step is in
-    the code.
+  - [Steps of a build](./build-step.md): how a page and a picture get into the built-site.
   - [Dev and preview](./dev-and-preview.md): what you can and can't trust them for.
   - [Delivery](./delivery.md): who decides what, and why the built-site isn't made for any web-host.
   - [Islands](./island.md): how an island gets from `src/` to working in a reader's browser.

@@ -90,8 +90,7 @@ What happens to a file such as `office.webp` depends on what refers to it:
 [Words to avoid](./words-to-avoid.md) says what to use in place of each.
 
 - Error messages start with the old name of a step: `[stage]`, `[check]`, `[compile]`, `[prerender]` and `[compose]`.
-  The functions and files have old names too, such as `prerenderPage`. [Steps of a build](./build-step.md) lists
-  them.
+  The functions and files have old names too, such as `prerenderPage`.
 - "Address" is in names, comments and messages all over the code, for two things that the code has to keep apart. In
   `hardkopy/internal/model.ts`, the `address` of a page is a site-path. In `hardkopy/internal/browser-export.ts`, the
   `address` of a script is a URL, with the prefix in it.
