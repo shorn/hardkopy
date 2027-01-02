@@ -49,6 +49,11 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 
 - [Hardkopy's todo](/hardkopy/doc/todo.md): code cleanup, missing unit tests, and
   features that are still to be decided.
+- [Deviations](./concept-model/deviations.md): where the code or the documentation isn't like the
+  [technical concept model](./concept-model/readme.md) yet. "Next" marks what the author wants done the next
+  time that somebody works on the code near it.
+- [The limit on image kinds](./ai/temp/shorn/image-types/notes.md): why a page can only show four kinds of
+  image from `src/`, and what to do about it. Part of that is the source-model, which is in the deviations too.
 - [Notes from reviewing the doc site](./ai/temp/shorn/doc-site-review/notes.md): some
   are done, and say so. Note 3 is about making the first "Hardkopy" on a page look
   special. A site can do that with a transform now, and the doc site doesn't yet.
@@ -63,6 +68,8 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
 - [Vision](/website/doc/src/page/design/vision/vision.md): ideas for Hardkopy itself.
 - [Later ideas](./ai/temp/shorn/github-pages/later-ideas.md): search on the doc site,
   and checking the addresses in browser code.
+- [A site's own file-kinds](./ai/temp/shorn/file-kind/later-ideas.md): publishing every file of a kind, such as
+  `.dwg`, or converting it first, such as `.puml` to `.svg`.
 - [Code snippets in the intro docs](./ai/temp/shorn/code-snippet/ideas.md): tooltips that
   explain the code, and showing a snippet full screen on a phone. It needs a plan of its own.
 - [Build tooling vision](/hardkopy/doc/code/build-tooling-vision.md): what a build

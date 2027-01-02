@@ -11,8 +11,13 @@ The abandoned branch `doc-for-people` found these.
   published (1 and 27) stops the build now, with what to do.
 - There are no packs or bundles any more since 2026-12-28, which fixes 4, 5 and 28. Browser code
   gets a page's address as a prop, and the build refuses the parts of Hardkopy that only work in a build.
-- `preview` is Vite's own server now, which fixes 12 and 53. Nobody has gone through the
-  others since.
+- `preview` is Vite's own server now, which fixes 12 and 53.
+- These don't happen on main any more either: 8, 17, 18, 31, 33, 35, 36 and 42. That was checked on
+  2027-01-02, by reading the code and its tests, and not by making each one happen.
+  - 8: the `cite` of a `<blockquote>` still isn't checked, and that's on purpose.
+    `hardkopy/internal/check-address.ts` says why.
+  - 18: the build doesn't print a line about packs now. It says how many scripts and stylesheets each page has.
+- A number that isn't in any of these points can still be open.
 - They were found and tested on the branch. Most haven't been tested again on
   main, so make a problem happen there before you work on it.
 - They're real, but they're symptoms. Read [root-cause.md](./root-cause.md) first,
