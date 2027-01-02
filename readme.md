@@ -17,6 +17,9 @@ built with Hardkopy: [website/doc/readme.md](./website/doc/readme.md).
 Hardkopy isn't published on npm. The default way to use it is as a
 [git dependency](./hardkopy/doc/consuming-hardkopy.md).
 
+If you maintain Hardkopy, [Maintainer workflows](./hardkopy/doc/code/maintainer-workflow.md)
+says what to run to test the code on your disk, and to deploy the documentation site.
+
 ## License
 
 Hardkopy is under the [MIT license](./license.md), so you can use it, change it

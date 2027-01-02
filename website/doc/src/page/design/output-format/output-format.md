@@ -74,7 +74,7 @@ prefix does.
   a file by its escaped name.
   - The build refuses a page or a file in `public/` that has one, and says what to
     rename it to.
-  - An imported image can have any name, because its published name is Hardkopy's own,
+  - A file that code imports from `src/` can have any name, because its published name is Hardkopy's own,
     and gets a `-` instead.
 - The build also writes `sitemap.xml`, `robots.txt` and the feeds.
 - A file's extension is the only record of its type.

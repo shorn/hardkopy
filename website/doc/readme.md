@@ -38,16 +38,18 @@ Hardkopy's documentation, as a website that Hardkopy builds. The text is in the
 - A link to a heading isn't possible, because Hardkopy doesn't give headings an
   id. The build refuses such a link.
 
-## Local dev: Changing Hardkopy and this site together
+## Working on this site
 
-1. `npm run link-hardkopy` makes this site use the Hardkopy in this repo. Run it again
-   after each change to Hardkopy's code.
-2. Try the change with `npm run dev` or `npm run preview`.
-3. Commit and push it.
-4. `npm run update-hardkopy` moves this site to the commit that you pushed. Commit the new
-   `package-lock.json`. This also undoes the link, so go back to step 1 for the next change.
+Run these here, in `website/doc/`. They're for a change to the site alone. When
+Hardkopy's code is new too, follow
+[Maintainer workflows](../../hardkopy/doc/code/maintainer-workflow.md).
 
-None of this changes the live site. [Deploying](#deploying) does.
+1. `npm install` installs the Hardkopy that `package-lock.json` names, which is the one
+   that the live site is built with. It also undoes `npm run link-hardkopy`.
+2. `npm run dev` shows your changes in the browser as you write.
+3. Before you push, run `npm run check`, and then `npm run preview`, which builds the site
+   and serves it.
+4. Commit and push. That doesn't change the live site. [Deploying](#deploying) does.
 
 ## Checking the HTML
 

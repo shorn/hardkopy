@@ -20,9 +20,14 @@ generate:
      (`'font/Montserrat-400.woff2'` → `out/asset-root/font/…`); an absent store
      is fatal here, a missing individual asset is fatal where its reference
      resolves
-2. generate — write sidecars (`.d.md.ts`, `.d.css.ts`) into `out/sidecar/`, and those of
+2. generate — write a sidecar for every file in `src/` that isn't code
+   (`.d.md.ts`, `.d.css.ts`, `.d.jpg.ts`) into `out/sidecar/`, and those of
    the files in `public/` into `out/public-sidecar/`,
    per file, never wildcard, so every content import typechecks
+   - a file whose type the site has already gets none, because a Vite plugin of the site's makes
+     something of it. That's a `declare module '*.yaml'`, in one of the site's own `.d.ts` files
+     or in a package that one of those has in a `/// <reference types="…" />`
+   - a stylesheet that isn't plain CSS, such as a `.scss`, gets none either
 3. check — tsc + eslint over the whole program
    - `build()` runs tsc itself, before it compiles anything, and stops if tsc finds a
      mistake. It uses the `typescript` and the `tsconfig.json` of the consumer-project,
@@ -190,7 +195,7 @@ adds, and a component from an npm package, have no line of the site's to show.
   site has no error boundary there, and the console names the island
 - mistake in what browser code imports — fatal at `[compile]`, naming the file and the
   import: a module of node's, a part of Hardkopy that only works in the build, or a page
-- import of a file that isn't in `public/` — while writing, because the file has no
+- import from `#public/` of a file that isn't in `public/` — while writing, because the file has no
   sidecar, and fatal at build. Markdown gives the path, and the message has the `.md` file
 - typo'd stylesheet — while writing: a page imports it, and a wrong path is a tsc error
 - broken md page link — while writing: a relative link names the target
@@ -250,10 +255,14 @@ adds, and a component from an npm package, have no line of the site's to show.
   message gives the URL to write instead
 - address of another website — fatal if a browser couldn't use it, such as
   `https:/github.com`, `htps://github.com` or `github.com/shorn`. No server is asked whether it's there
-- import of a file that Hardkopy doesn't publish, such as a `.webp`, a video or a
-  PDF — fatal at `[compose]` when a page uses its address. Vite gives the import an
-  address that only its dev server answers. The message says to put the file in
-  `public/`
+- file in `src/` of a kind that Hardkopy doesn't know, such as a video or a PDF — fatal at
+  `[load-sitemap]`, and on dev's next request, if anything uses it. The message has the lines
+  that publish it ([Site anatomy](../site-anatomy/site-anatomy.md) says how it works)
+  - Passing the import on as if it were an address is a tsc error
+  - If only code that the browser downloads later uses the file, the build finds it at
+    `[browser-compile]`, and dev doesn't
+- address of a file in `src/` that nothing publishes, such as what `./kopi.svg?url` gives — fatal
+  at `[compose]` when a page uses it. Only Vite's dev server has a file there
 - build for an address that isn't in `siteUrls` — fatal at `[compose]`, naming the
   address
 - misdeclared page identity or route — fatal before any page renders (and on
@@ -282,8 +291,7 @@ adds, and a component from an npm package, have no line of the site's to show.
   fatal if it's neither
 - rooted md image ref outside `/asset-root/…` — fatal at transform, naming
   the `.md` file: a prose ref is relative, `/asset-root/…`, or http(s),
-  nothing else; a format outside the pipeline (`.webp` today) is refused the
-  same way
+  nothing else. One that names code, a stylesheet or a `.md` file is refused the same way
 
 ## The build accounts for itself
 

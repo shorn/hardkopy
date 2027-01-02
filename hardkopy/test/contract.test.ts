@@ -96,7 +96,7 @@ test('a store asset reaches the page', async () => {
 });
 
 /* The image half of the asset story, read off one build of the image fixture
-   (internal/source/image-modules.ts). */
+   (internal/source/published-kind.ts). */
 test.describe('images', () => {
   let root: string;
   let html: string;

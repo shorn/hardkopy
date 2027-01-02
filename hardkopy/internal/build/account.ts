@@ -4,13 +4,15 @@
    Without it the only answer is reading the output tree, which is exactly the
    inspection the design is trying to make unnecessary. */
 import { linesFor } from '#hardkopy/internal/check/check.ts';
-import { IMAGE_URL_PREFIX } from '#hardkopy/internal/source/image-modules.ts';
+import { FILE_URL_PREFIX, IMAGE_URL_PREFIX } from '#hardkopy/internal/source/imported-file.ts';
 import type { RenderedPage, Site } from '#hardkopy/internal/site/site-model.ts';
 import { pageLabel } from '#hardkopy/internal/site/routes.ts';
 
 export function printAccount(site: Site, pages: readonly RenderedPage[]): void {
-  const images = site.files.filter(({ origin }) => origin === 'image');
-  if (images.length > 0) console.log(`  images: ${images.length} -> out/site${IMAGE_URL_PREFIX}`);
+  for (const [what, folder] of [['images', IMAGE_URL_PREFIX], ['other imported files', FILE_URL_PREFIX]] as const) {
+    const { length } = site.files.filter(({ origin, address }) => origin === 'imported' && address.startsWith(folder));
+    if (length > 0) console.log(`  ${what}: ${length} -> out/site${folder}`);
+  }
   for (const page of pages) printLine(pageLabel(page), page.file, shippedWith(page));
   for (const { address, file, to } of site.redirects) {
     printLine(address, file, `(redirect -> ${to.address})`);

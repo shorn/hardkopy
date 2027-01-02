@@ -15,10 +15,11 @@ import { resolve } from 'node:path';
 import { printAccount } from '#hardkopy/internal/build/account.ts';
 import { prefixOf } from '#hardkopy/internal/site/address.ts';
 import { runChecks } from '#hardkopy/internal/check/check.ts';
+import { refuseUnknownKinds } from '#hardkopy/internal/check/check-file-kind.ts';
 import { browserExports, browserFilesOf, fileOf, stylesheetsOf } from '#hardkopy/internal/browser/browser-export.ts';
 import { compile } from '#hardkopy/internal/build/compile.ts';
 import { callerIn, createHost, givePagesAddresses, loadPrerender, loadSitemap } from '#hardkopy/internal/build/host.ts';
-import type { ImageCollection } from '#hardkopy/internal/source/image-modules.ts';
+import { ImportedFiles } from '#hardkopy/internal/source/imported-file.ts';
 import type { RenderedPage, Site } from '#hardkopy/internal/site/site-model.ts';
 import { PageAddresses } from '#hardkopy/internal/site/page-address.ts';
 import { pageText } from '#hardkopy/internal/page/page-tree.ts';
@@ -26,6 +27,7 @@ import { hardkopyPlugins } from '#hardkopy/internal/build/plugin.ts';
 import type { PageParts } from '#hardkopy/internal/page/prerender.tsx';
 import { makeSite } from '#hardkopy/internal/site/site.ts';
 import { makeSourceModel, type SourceModel } from '#hardkopy/internal/source/source-model.ts';
+import { unknownKindPlugins } from '#hardkopy/internal/source/unknown-kind.ts';
 import { writeSite } from '#hardkopy/internal/build/write-site.ts';
 import type { BuildOptions } from '#hardkopy/tooling/build.ts';
 
@@ -38,11 +40,11 @@ export async function buildSite(cfg: BuildOptions): Promise<void> {
   process.env['NODE_ENV'] ??= 'production';
   const { root, canonicalBase, robots } = cfg;
   const prefix = prefixOf(canonicalBase);
-  // Filled by the plugin, in the host for an image that a page imports, and in
+  // Filled by the plugins, in the host for a file that a page imports, and in
   // compile for one that a script does.
-  const images: ImageCollection = new Map();
+  const imported = new ImportedFiles();
   const pageAddresses = new PageAddresses();
-  const plugins = hardkopyPlugins(root, prefix, images, pageAddresses);
+  const plugins = hardkopyPlugins(root, prefix, imported, pageAddresses);
 
   let site: Site;
   let source: SourceModel;
@@ -50,16 +52,19 @@ export async function buildSite(cfg: BuildOptions): Promise<void> {
   const host = await createHost(root, prefix, 'warn', plugins);
   try {
     const sitemap = await loadSitemap(host, cfg.sitemap);
-    givePagesAddresses(host, sitemap, await makeSourceModel(host, cfg.sitemap), prefix, pageAddresses);
+    source = await makeSourceModel(host, cfg.sitemap, sitemap, imported);
+    refuseUnknownKinds(host, source, 'load-sitemap');
+    givePagesAddresses(host, sitemap, source, prefix, pageAddresses);
     const exported = browserExports(host, pageAddresses);
     const stylesheets = stylesheetsOf(sitemap, ...sitemap.pages, sitemap.notFound ?? {});
     const inputs = new Set([
       ...exported.filter(({ problem }) => problem === undefined).map(({ module }) => module),
       ...stylesheets.map(fileOf),
     ]);
-    const compiled = await compile(root, resolve(root, 'out', 'compiled'), [...inputs], prefix, plugins);
-    source = await makeSourceModel(host, cfg.sitemap, compiled.references);
-    site = await makeSite({ root, sitemap, canonicalBase, robots, images, compiled: compiled.files });
+    const compiled = await compile(root, resolve(root, 'out', 'compiled'), [...inputs], prefix, plugins, unknownKindPlugins(root, imported, prefix));
+    source = await makeSourceModel(host, cfg.sitemap, sitemap, imported, compiled.references);
+    refuseUnknownKinds(host, source, 'browser-compile');
+    site = await makeSite({ root, sitemap, canonicalBase, robots, imported: imported.byAddress, compiled: compiled.files });
     const { prerenderPage } = await loadPrerender(host);
     const parts: PageParts = {
       site,

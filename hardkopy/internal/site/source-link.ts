@@ -5,11 +5,12 @@ import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizePath } from 'vite';
 import { decode } from '#hardkopy/internal/site/address.ts';
-import { isImage } from '#hardkopy/internal/source/content-type.ts';
+import { fileKindOf, isImage, isKnownKind } from '#hardkopy/internal/source/file-kind.ts';
+import { linesToPublish } from '#hardkopy/internal/source/lines-to-publish.ts';
 import { isRelative } from '#hardkopy/internal/site/look-up.ts';
 import type { Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/site/site-model.ts';
 import { currentRender } from '#hardkopy/internal/page/render-slot.ts';
-import { markdownOf, type SourceModel } from '#hardkopy/internal/source/source-model.ts';
+import { markdownOf, type SourceFile, type SourceModel } from '#hardkopy/internal/source/source-model.ts';
 import type { WrittenAt } from '#hardkopy/internal/page/written.ts';
 import type { PageAddress } from '#hardkopy/internal/site/page-address.ts';
 import { isFile, pathInPublic } from '#hardkopy/internal/source/public-file.ts';
@@ -55,8 +56,29 @@ function whyNoPage({ root, pages, notFound }: PagesOfSite, source: SourceModel, 
   return `${path} is not a page — ${path.endsWith('.md') ? "no page's own file imports it" : 'no page claims it'}`;
 }
 
+/** A file that isn't a page, as a link to it means it. It has an address if the site passes it to
+    publishAsIs(). Like an import, a link can lead to the asset-store. */
+function otherFile(root: string, source: SourceModel, path: string): Pick<SourceFile, 'path' | 'address'> & Partial<SourceFile> | undefined {
+  if (isKnownKind(path) || fileKindOf(path) === '') return undefined;
+  const found = [path, path.replace(/^src\//, 'out/asset-root/')].find((it) => isFile(resolve(root, it)));
+  return found === undefined ? undefined : (source.files.get(found) ?? { path: found });
+}
+
+/** What a link to a file says if nothing publishes the file. Whoever reads it was writing
+    markdown, and may not know the code of the page. */
+function whyNotPublished(root: string, { path, outcome }: Pick<SourceFile, 'path'> & Partial<SourceFile>, page: string): string {
+  if (outcome === 'makes-something-else') {
+    return `${path} isn't published, because the site makes something else of it — put a copy in public/, and link to that`;
+  }
+  return [
+    `${path} isn't published, and a link in markdown doesn't publish a file by itself. Add this to ${page}:`,
+    ...linesToPublish(root, page, [path], false).map((line) => `        ${line}`),
+    '      Or move the file to public/, and link to it there.',
+  ].join('\n');
+}
+
 /** The href of a link in markdown. A relative one in a `.md` file names a file, and
-    gets the URL of its page, or of the file itself if that's in public/. Any other stays
+    gets the URL of its page, or of the file itself if that's published. Any other stays
     as it's written. Whether it leads anywhere is checked with everything else on the page,
     so that one build finds every broken link. `file` is undefined in an md template, and `line` is then that of the template. */
 export function hrefForMarkdown(written: string, file: string | undefined, at: WrittenAt | undefined): string | undefined {
@@ -76,7 +98,12 @@ export function hrefForMarkdown(written: string, file: string | undefined, at: W
   const target = resolve(site.root, dirname(file), decode(path) ?? path);
   const inPublic = pathInPublic(site.root, target);
   if (inPublic !== undefined && isFile(target)) return noted(`${site.prefix}/${inPublic}${fragment}`);
-  const { page, problem } = pageOfSource(site, source, normalizePath(relative(site.root, target)));
+  const other = otherFile(site.root, source, normalizePath(relative(site.root, target)));
+  if (other?.address !== undefined) return noted(`${site.prefix}${other.address}${fragment}`);
+  const { page, problem } =
+    other === undefined
+      ? pageOfSource(site, source, normalizePath(relative(site.root, target)))
+      : { page: undefined, problem: whyNotPublished(site.root, other, writtenOn.src) };
   if (page === undefined) {
     problems.push({ where: pageLabel(writtenOn), what: `${name}: ${problem}`, place: at && { known: [`${at.file}:${at.line}`] } });
     return undefined;

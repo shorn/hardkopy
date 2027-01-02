@@ -280,6 +280,32 @@ export const body = () => (
   This site has both, in
   [src/page/example/](https://github.com/shorn/hardkopy/tree/main/website/doc/src/page/example).
 
+## A file of any other kind in src/
+
+Hardkopy publishes an image or a font that a page imports. It doesn't do that for a kind of
+file that it doesn't know, because the file could just as well be source code. You say that it's
+for publishing:
+
+```tsx
+import { publishAsIs } from 'hardkopy/build-library/publish-as-is';
+import plan from './plan.dwg';
+
+<a href={publishAsIs(plan)}>Download the plan</a>
+```
+
+- The published file is an exact copy. Its name gets a hash, so a browser can keep it for as long
+  as it likes. If other websites link to the file, put it in `public/`, where it keeps its name.
+- Once code has done this, any `.md` file can link to it by its path, as in
+  `[the plan](./plan.dwg)`. If only markdown uses it, `publishAsIs(plan);` on a line of its own
+  in the page's file is enough.
+- Pass the import itself. The build reads the code to find out which files are published, so it
+  doesn't find one that's passed from a list or from another variable.
+- It only works in the build. An island gets the address as a prop.
+- If nothing says what to do with the file, the build stops, and so does dev. The message has the
+  lines to add.
+- A Vite plugin of the site's own comes first. If it makes something of a `.yaml`, an import gives
+  that, and there's nothing to publish.
+
 ## A file in public/
 
 A file in `public/` is published as it is, under its own name. Code imports it, and gets

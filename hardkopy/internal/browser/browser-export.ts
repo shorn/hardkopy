@@ -39,27 +39,37 @@ export interface BrowserFile {
 /** Either is by the value that the site's file exports. */
 export type BrowserFiles = ReadonlyMap<BrowserValue, BrowserFile | { problem: string }>;
 
+/** The files that export something for the browser, by absolute path. */
+export const filesWithBrowserValues = (host: ViteDevServer): string[] => browserValues(host).map(({ file }) => file);
+
+function browserValues(host: ViteDevServer): { file: string; name: string; value: BrowserValue }[] {
+  return [...host.environments.ssr.moduleGraph.idToModuleMap.values()].flatMap(({ file, ssrModule }) =>
+    file === null || ssrModule === null
+      ? []
+      : Object.entries(ssrModule).flatMap(([name, value]) =>
+          // Another file can export the same one again.
+          isBrowserValue(value) && fileOf(value) === file ? [{ file, name, value }] : [],
+        ),
+  );
+}
+
 export function browserExports(host: ViteDevServer, pages: PageAddresses): BrowserExport[] {
   const found = new Map<BrowserValue, BrowserExport>();
-  for (const { file, ssrModule } of host.environments.ssr.moduleGraph.idToModuleMap.values()) {
-    if (file === null || ssrModule === null) continue;
-    for (const [name, value] of Object.entries(ssrModule)) {
-      // Another file can export the same one again.
-      if (!isBrowserValue(value) || fileOf(value) !== file || found.has(value)) continue;
-      const isStarter = value.kind === 'islandStarter';
-      const module = isStarter ? starterEntry(file, name) : file;
-      const problem =
-        pages.of(file) === undefined
-          ? undefined
-          : `${name} is in a page's own file, and that never goes to the browser — put it in another file`;
-      found.set(value, {
-        value,
-        name,
-        starterId: isStarter ? starterId(host.config.root, file, name) : undefined,
-        module,
-        problem,
-      });
-    }
+  for (const { file, name, value } of browserValues(host)) {
+    if (found.has(value)) continue;
+    const isStarter = value.kind === 'islandStarter';
+    const module = isStarter ? starterEntry(file, name) : file;
+    const problem =
+      pages.of(file) === undefined
+        ? undefined
+        : `${name} is in a page's own file, and that never goes to the browser — put it in another file`;
+    found.set(value, {
+      value,
+      name,
+      starterId: isStarter ? starterId(host.config.root, file, name) : undefined,
+      module,
+      problem,
+    });
   }
   return [...found.values()];
 }

@@ -152,18 +152,16 @@ test('a problem that many pages have is reported once', async () => {
 
 /* Vite's dev server answers these. The message has to say what to do, because nothing
    in the source looks wrong. */
-test('a file that is imported and not published is refused, saying what to do', async () => {
+test('the address of a file in src/ that is not published is refused, saying what to do', async () => {
   const root = await workingCopy('unpublished-import');
   const refusal = await refusalOf(buildSite(root));
-  const inPublic = (file: string, address: string): string =>
+  const toImport = (file: string, name = file): string =>
     `is where src/${file} is in the project, and it isn't published there — ` +
-    `put it in public/ as ${file}, and import it from there. From anywhere else, an import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url`;
+    `import it, without a query such as ?url, or put it in public/ as ${name} and import it from there`;
   expect(problemsIn(refusal).slice(1).map((line) => line.trim())).toEqual([
-    `/: /src/photo.webp in the src of <img> ${inPublic('photo.webp', '/photo.webp')}`,
-    `/: /src/dot.png in the src of <img> ${inPublic('dot.png', '/dot.png')}`,
+    `/: /src/dot.png in the src of <img> ${toImport('dot.png')}`,
     expect.stringMatching(/^\/: file:\/\/\/\S+\/src\/photo\.webp in the src of <img> is a file on this computer/),
-    `/: link /src/my%20notes.pdf is where src/my notes.pdf is in the project, and it isn't published there — ` +
-      'put it in public/ as my-notes.pdf, and import it from there. From anywhere else, an import only publishes an image (.png, .jpg, .gif, .svg), and not one with a query such as ?url',
+    `/: link /src/my%20notes.pdf ${toImport('my notes.pdf', 'my-notes.pdf')}`,
   ]);
 });
 

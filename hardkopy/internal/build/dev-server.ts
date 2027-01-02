@@ -33,13 +33,14 @@ import {
 } from '#hardkopy/internal/site/address.ts';
 import { browserExports, browserFilesOf, fileOf } from '#hardkopy/internal/browser/browser-export.ts';
 import { linesFor, runChecks } from '#hardkopy/internal/check/check.ts';
+import { refuseUnknownKinds } from '#hardkopy/internal/check/check-file-kind.ts';
 import { contentTypeOf } from '#hardkopy/internal/source/content-type.ts';
 import { escapeMarkup } from '#hardkopy/internal/site/document.ts';
 import { callerIn, createHost, givePagesAddresses, loadPrerender, loadSitemap } from '#hardkopy/internal/build/host.ts';
 import type { Site, SiteNotFoundPage, SitePage } from '#hardkopy/internal/site/site-model.ts';
 import { nearestRoute } from '#hardkopy/internal/site/nearest.ts';
 import { elementsOf, pageText } from '#hardkopy/internal/page/page-tree.ts';
-import type { ImageCollection } from '#hardkopy/internal/source/image-modules.ts';
+import { ImportedFiles } from '#hardkopy/internal/source/imported-file.ts';
 import { PageAddresses } from '#hardkopy/internal/site/page-address.ts';
 import { hardkopyPlugins } from '#hardkopy/internal/build/plugin.ts';
 import { assetDirOf, generateSidecars, isSidecarSource } from '#hardkopy/internal/source/sidecar.ts';
@@ -67,9 +68,9 @@ interface RenderState {
 /** What rendering one page needs, minus the request itself. */
 interface PageRenderer extends DevServerOptions {
   host: ViteDevServer;
-  /** Every image imported in this session. One that has been edited since then has
+  /** Every file imported in this session. One that has been edited since then has
       a new address, and is still at the old one too. */
-  images: ImageCollection;
+  imported: ImportedFiles;
   pageAddresses: PageAddresses;
   /** What the terminal already has about the site's transforms. */
   said: Set<string>;
@@ -80,13 +81,13 @@ export async function startDevServer(opts: DevServerOptions): Promise<void> {
   const prefix = prefixOf(canonicalBase);
 
   watchSidecars(root);
-  const images: ImageCollection = new Map();
+  const imported = new ImportedFiles();
   const pageAddresses = new PageAddresses();
-  const host = await createHost(root, prefix, 'info', hardkopyPlugins(root, prefix, images, pageAddresses));
+  const host = await createHost(root, prefix, 'info', hardkopyPlugins(root, prefix, imported, pageAddresses));
   const render: RenderState = { broken: false };
   wireLiveReload(host, root, render);
 
-  const page: PageRenderer = { ...opts, host, images, pageAddresses, said: new Set() };
+  const page: PageRenderer = { ...opts, host, imported, pageAddresses, said: new Set() };
   const server = http.createServer((req, res) => {
     const requested = req.url ?? '/';
     const url = withoutPrefix(requested, prefix);
@@ -238,9 +239,9 @@ async function servePage(
   try {
     // Before the model is made, because a page can have many images, and each would
     // wait for a model of its own.
-    const image = address === undefined ? undefined : page.images.get(address);
-    if (image !== undefined && existsSync(image)) {
-      await sendFile(res, { file: image, content: { copyOf: image } });
+    const file = address === undefined ? undefined : page.imported.byAddress.get(address);
+    if (file !== undefined && existsSync(file)) {
+      await sendFile(res, { file, content: { copyOf: file } });
       return;
     }
     const { site, source } = await loadSite(page);
@@ -267,23 +268,24 @@ async function servePage(
 async function loadSite(page: PageRenderer): Promise<{ site: Site; source: SourceModel }> {
   const { host, root, canonicalBase, robots, pageAddresses } = page;
   const sitemap = await loadSitemap(host, page.sitemap);
-  const source = await makeSourceModel(host, page.sitemap);
+  const source = await makeSourceModel(host, page.sitemap, sitemap, page.imported);
+  refuseUnknownKinds(host, source, 'load-sitemap');
   givePagesAddresses(host, sitemap, source, prefixOf(canonicalBase), pageAddresses);
-  const site = await makeSite({ root, sitemap, canonicalBase, robots, images: importedImages(page), compiled: undefined });
+  const site = await makeSite({ root, sitemap, canonicalBase, robots, imported: importedNow(page), compiled: undefined });
   return { site, source };
 }
 
-/** The images that the site imports now. One that it imported earlier in the session
-    isn't on the site any more, whether its file is still there or not, and then Vite
+/** The files that the site imports now. One that it imported earlier in the session
+    isn't on the site any more, whether it's still there or not, and then Vite
     has no importer for it.
 
-    Don't look for the images by going through the imports, from the sitemap on. Vite
+    Don't look for them by going through the imports, from the sitemap on. Vite
     doesn't know that a module is imported if the sitemap works out its name, as in
     import(new URL(name, import.meta.url).href). */
-function importedImages({ host, images }: PageRenderer): ImageCollection {
+function importedNow({ host, imported }: PageRenderer): ReadonlyMap<string, string> {
   const { moduleGraph } = host.environments.ssr;
   const isImported = (file: string): boolean => Boolean(moduleGraph.getModuleById(file)?.importers.size);
-  return new Map([...images].filter(([, file]) => isImported(file)));
+  return new Map([...imported.byAddress].filter(([, file]) => isImported(file)));
 }
 
 async function serveNotFound(

@@ -1,5 +1,5 @@
 /* One deliberate defect: the imported image exists nowhere — not beside the
-   importer, not in a store. internal/source/image-modules.ts refuses it, naming ref
+   importer, not in a store. internal/source/published-kind.ts refuses it, naming ref
    and importer. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

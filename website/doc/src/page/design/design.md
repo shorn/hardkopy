@@ -61,6 +61,8 @@ use-cases would compromise the one it serves.
   - stylesheets and their `url()` refs are compiled, hashed and
     checked; `public/` holds files served verbatim, and importing one gives its
     address
+  - images and fonts that code or markdown refers to are published. The site says so itself for
+    any other kind of file, with `publishAsIs()`
   - the aim ([Vision](./vision/vision.md)): no declared asset lists — the build publishes
     whatever content references, and a dead reference fails the build
 
@@ -106,8 +108,8 @@ the repo:
   type-stripping; ESM only, no CommonJS anywhere
 - npm — installs Hardkopy from its git repo, and compiles it to JavaScript
   with tsc as it does ([Site anatomy](./site-anatomy/site-anatomy.md))
-- TypeScript / tsc — the checker; `.md` and `.css` imports typecheck
-  via generated companion files (sidecars: a `.d.md.ts` for every
+- TypeScript / tsc — the checker; an import of a file that isn't code typechecks
+  via a generated companion file (sidecars: a `.d.md.ts` for every
   `.md`), resolved through `rootDirs` + `allowArbitraryExtensions`
 - Vite — the dev server, the in-process module host, and (via Rolldown)
   the bundler that compiles a site's scripts and stylesheets

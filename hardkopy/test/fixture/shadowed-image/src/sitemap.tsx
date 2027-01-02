@@ -1,6 +1,6 @@
 /* One deliberate defect: dup.png exists both beside the importer AND in the
    store (mirrored to out/asset-root by prepare), so the short ref is ambiguous.
-   internal/source/image-modules.ts refuses it, naming both candidates. */
+   internal/source/published-kind.ts refuses it, naming both candidates. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import dup from './dup.png';

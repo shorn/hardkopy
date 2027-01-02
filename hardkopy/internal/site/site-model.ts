@@ -35,7 +35,7 @@ export interface Site {
   pages: readonly SitePage[];
   notFound: SiteNotFoundPage | undefined;
   redirects: readonly SiteRedirect[];
-  /** Everything else: images, public/, scripts, stylesheets and their fonts,
+  /** Everything else: images and other imported files, public/, scripts, stylesheets and their fonts,
       sitemap.xml, robots.txt and the feeds. */
   files: readonly SiteFile[];
   /** Everything that a browser can ask for. An address that isn't here leads
@@ -86,7 +86,7 @@ export interface SiteRedirect extends Published {
 
 export interface SiteFile extends Published {
   kind: 'file';
-  origin: 'public' | 'image' | 'compiled' | 'document';
+  origin: 'public' | 'imported' | 'compiled' | 'document';
   address: string;
   content: Content;
 }

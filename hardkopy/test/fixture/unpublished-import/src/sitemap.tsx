@@ -1,11 +1,9 @@
-/* One deliberate defect, in every way that it happens: a file that a page imports
-   and that Hardkopy doesn't publish. Vite's dev server has each one at the address
-   that the import gives. */
+/* One deliberate defect, in every way that it happens: a page has the address of a file in
+   src/, and nothing publishes the file there. Vite's dev server has each one at that
+   address. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import dotUrl from './dot.png?url';
-import notes from './my notes.pdf';
-import photo from './photo.webp';
 
 const layout = (body: ReactNode): ReactNode => (
   <html lang="en">
@@ -18,10 +16,9 @@ const layout = (body: ReactNode): ReactNode => (
 
 const Home = () => (
   <>
-    <img src={photo} alt="" />
     <img src={dotUrl} alt="" />
     <img src={new URL('./photo.webp', import.meta.url).href} alt="" />
-    <a href={notes}>notes</a>
+    <a href="/src/my%20notes.pdf">notes</a>
   </>
 );
 

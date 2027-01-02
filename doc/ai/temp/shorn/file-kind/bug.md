@@ -1,6 +1,11 @@
 # Bugs found while working on file-kinds
 
-Neither is fixed. Both were there before this work.
+None is fixed. All were there before this work.
+
+- On Windows, a file in `public/` loses its generated type if only the capitals of its name change.
+  - To see it, run `prepare`, rename `public/kopi.SVG` to `public/kopi.svg`, and run `prepare` again. There's no
+    `out/public-sidecar/kopi.svg.d.ts` then, so an import of the file is a type error. Running `prepare` once more
+    brings it back.
 
 - A script can get another name from one build to the next, although nothing changed.
   - To see it, build the test site `hardkopy/test/fixture/browser-code` several times, with other builds running at the

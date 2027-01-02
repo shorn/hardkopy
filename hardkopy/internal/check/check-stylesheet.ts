@@ -82,6 +82,38 @@ const cssUrls = new RegExp(
 /** The addresses in a stylesheet or a style attribute, as a browser reads them. */
 export const urlsInCss = (css: string): string[] => findUrls(css).map(({ ref }) => ref);
 
+/** What a stylesheet of the site's refers to, before Vite compiles it. That's also the classes
+    that it takes from another stylesheet, and the images of an image-set() without a url(). */
+export function filesInStylesheet(file: string, text: string): string[] {
+  // Only CSS itself has no comments of one line.
+  const comment = String.raw`/\*[^]*?\*/${file.endsWith('.css') ? '' : '|//.*'}`;
+  // A string and a url() are taken in as well, because what looks like a comment there isn't one.
+  const css = text.replace(new RegExp(String.raw`(${cssString}|url\([^"')]*\))|${comment}`, 'gi'), (_, kept?: string) => kept ?? '');
+  const composed = [...css.matchAll(new RegExp(`(?:\\bcomposes\\s*:|@value\\s)[^;{}]*?\\sfrom\\s+(${cssString})`, 'g'))];
+  const inSets = [...css.matchAll(/image-set\(/gi)].flatMap(({ index }) => stringsInSet(css, index + 'image-set('.length));
+  return [
+    ...urlsInCss(css),
+    ...[...composed.map(([, quoted = '']) => quoted), ...inSets].map((quoted) => withoutEscapes(quoted.slice(1, -1))),
+  ];
+}
+
+/** The strings of the image-set() whose contents start at `from`. One in brackets of its own is
+    left out: a format, as in type("image/avif"), isn't an address, and a url() is found anyway.
+    It's not one regular expression, because that takes forever if the image-set() never closes. */
+function stringsInSet(css: string, from: number): string[] {
+  const part = new RegExp(`${cssString}|[(){};]`, 'g');
+  part.lastIndex = from;
+  const strings: string[] = [];
+  let depth = 1;
+  for (let found = part.exec(css)?.[0]; found !== undefined && depth > 0; found = part.exec(css)?.[0]) {
+    if (found === '{' || found === '}' || (found === ';' && depth === 1)) break;
+    if (found === '(') depth += 1;
+    else if (found === ')') depth -= 1;
+    else if (found !== ';' && depth === 1) strings.push(found);
+  }
+  return strings;
+}
+
 /** The same, and the line that each is on. */
 function findUrls(css: string): { ref: string; line: number }[] {
   return [...css.matchAll(cssUrls)]

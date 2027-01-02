@@ -47,8 +47,6 @@ that's a good reason to use something else. The end of
 
 ## Images and folders
 
-- An image next to a page can be a `.png`, `.jpg`, `.gif` or `.svg`. Any other kind has to
-  go in `public/`, even `.jpeg` and `.webp`. You can import it from there.
 - Images are published as they are. Hardkopy doesn't resize or compress them.
 - The folders have to be called `src`, `public` and `out`.
 
@@ -70,8 +68,9 @@ that's a good reason to use something else. The end of
 - The build runs `tsc` and stops at a type error, and you can't turn that off. It only
   checks the files that your `tsconfig.json` includes. The dev server doesn't check
   types, so watch your editor for those.
-- A new `.md` file, or a new file in `public/`, is an error in your editor until its types are generated. The dev
-  server does that when you save the file, and so does your prepare script.
+- When you import a new file that isn't code, such as a `.md` or a picture, your editor says that
+  it isn't there until its types are generated. The dev server does that when you save the file,
+  and so does your prepare script.
 - If you run two dev servers at once, only the first one refreshes its pages.
 - Preview shows an empty page for an address that your site doesn't have. The dev
   server shows your not-found page.

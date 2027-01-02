@@ -6,16 +6,19 @@
    Vite load what an import() in browser code leads to. Dev never gets that far, so its
    model doesn't have those files.
 
-   Vite keeps no record of a url() in a stylesheet, so stylesheets are read here. */
+   Vite keeps no record of what a stylesheet refers to, so stylesheets are read here. */
 import { readFileSync } from 'node:fs';
-import { dirname, extname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { normalizePath, type ViteDevServer } from 'vite';
+import { dirname, join, relative, resolve } from 'node:path';
+import { createIdResolver, normalizePath, type EnvironmentModuleNode, type ViteDevServer } from 'vite';
+import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
+import { fileOf } from '#hardkopy/internal/browser/browser-export.ts';
 import { decode } from '#hardkopy/internal/site/address.ts';
-import { urlsInCss } from '#hardkopy/internal/check/check-stylesheet.ts';
-import { imageExtensions } from '#hardkopy/internal/source/content-type.ts';
+import { filesInStylesheet } from '#hardkopy/internal/check/check-stylesheet.ts';
+import { hasQuery, isCode, isKnownKind, isPublishedKind, isStylesheet } from '#hardkopy/internal/source/file-kind.ts';
+import type { ImportedFiles } from '#hardkopy/internal/source/imported-file.ts';
 import { isMdModuleId } from '#hardkopy/internal/source/md-transform.ts';
-import { isFile, publicFileOfModule } from '#hardkopy/internal/source/public-file.ts';
+import { isFile, pathInPublic, publicFileOfModule } from '#hardkopy/internal/source/public-file.ts';
+import { isInFolder, isOfSite } from '#hardkopy/internal/source/site-file.ts';
 import { stylesheetOfModule } from '#hardkopy/internal/source/stylesheet-module.ts';
 
 export interface SourceModel {
@@ -37,59 +40,110 @@ export interface SourceFile {
       that (vite 8.0.16). */
   referredToBy: readonly string[];
   outcome: Outcome;
+  /** The path inside the site (internal/site/address.ts) that an import publishes it at. */
+  address?: string | undefined;
 }
 
 /** What happens to a file that something refers to. */
 export type Outcome =
-  | 'published-as-it-is'
+  | 'published-as-is'
   /** As a page's code and its markdown are. */
   | 'makes-something-else'
-  /** Hardkopy doesn't know the file-kind, so it can't tell which of the two is right. */
+  /** Hardkopy doesn't know the file-kind, and the site doesn't say what to do with the file. So
+      the build stops (internal/check/check-file-kind.ts). */
   | 'unknown';
 
 /** One module that refers to another, by the ids that Vite has for them. */
 export interface ModuleReference {
-  from: string;
+  /** Undefined if all that's known is that something does. */
+  from: string | undefined;
   to: string;
 }
 
-/** `compiled` is what only compiling the scripts could find. */
+/** `sitemap` is what the file at `path` exports. `compiled` is what only compiling the scripts could find. */
 export async function makeSourceModel(
   host: ViteDevServer,
-  sitemap: string,
+  path: string,
+  sitemap: Sitemap<unknown>,
+  imported: ImportedFiles,
   compiled: readonly ModuleReference[] = [],
 ): Promise<SourceModel> {
   const { root } = host.config;
-  const loaded = [...host.environments.ssr.moduleGraph.idToModuleMap.values()];
+  const loaded = modulesInUse(host, path, sitemap);
   const references = [
     ...loaded.flatMap(({ id, importedModules }) => [...importedModules].map((it) => ({ from: id ?? '', to: it.id ?? '' }))),
     ...compiled,
   ];
   const found = new Found();
+  const add = (id: string): string | undefined => addModule(found, host, imported, id);
   // One that nothing refers to, as far as Vite knows, is a file of the site too.
-  for (const { id } of loaded) addModule(found, host, id ?? '');
+  for (const { id } of loaded) add(id ?? '');
   for (const { from, to } of references) {
-    const [fromFile, toFile] = [addModule(found, host, from), addModule(found, host, to)];
-    if (fromFile === undefined || toFile === undefined) continue;
+    const toFile = add(to);
+    const fromFile = from === undefined ? undefined : add(from);
+    if (from === undefined || fromFile === undefined || toFile === undefined) continue;
     found.addReference(fromFile, toFile);
     // Asked of the id, because the file's path doesn't have the query any more.
     if (isMdModuleId(to)) found.addMarkdown(fromFile, toFile);
+    if (imported.isPublishedBy(from, to)) found.addFile(toFile, 'published-as-is');
   }
   await addStylesheetReferences(found, host);
-  return { sitemap, files: found.files(root) };
+  return { sitemap: path, files: found.files(root, imported) };
+}
+
+/** What's known about the modules of each host from the last time. Both have their ids. */
+const before = new WeakMap<ViteDevServer, { used: Set<string>; loadedByName: Set<string> }>();
+
+/** The modules that the site has now. In dev, Vite still has every one that it loaded earlier
+    in the session as well (vite 8.0.16).
+
+    Vite doesn't know that a module is imported if the site works out its name. So a module that
+    nothing is known to lead to was loaded like that, unless something did lead to it earlier.
+    The sitemap says for itself which files are pages. */
+function modulesInUse(host: ViteDevServer, path: string, sitemap: Sitemap<unknown>): EnvironmentModuleNode[] {
+  const { moduleGraph } = host.environments.ssr;
+  const known = before.get(host) ?? { used: new Set(), loadedByName: new Set() };
+  before.set(host, known);
+  const pages = [...sitemap.pages, sitemap.notFound].flatMap((page) => (page?.src?.url === undefined ? [] : [fileOf(page.src)]));
+  const used = new Set<EnvironmentModuleNode>();
+  const use = (module: EnvironmentModuleNode): void => {
+    const reached = new Set([module]);
+    // A Set also goes through what's added to it on the way.
+    for (const it of reached) {
+      if (used.has(it)) continue;
+      used.add(it);
+      for (const imported of it.importedModules) reached.add(imported);
+    }
+  };
+  for (const id of [normalizePath(resolve(host.config.root, path)), ...pages, ...known.loadedByName]) {
+    const module = moduleGraph.getModuleById(id);
+    if (module !== undefined) use(module);
+  }
+  // They're in the order that Vite loaded them in, so each is before what it imports.
+  for (const module of moduleGraph.idToModuleMap.values()) {
+    const id = module.id ?? '';
+    if (used.has(module) || known.used.has(id)) continue;
+    known.loadedByName.add(id);
+    use(module);
+  }
+  for (const { id } of used) known.used.add(id ?? '');
+  return [...used];
 }
 
 /** What's found so far, by absolute path. */
 class Found {
   readonly outcomes = new Map<string, Outcome>();
+  /** Those that Vite or a browser reads as one. A stylesheet whose text is all that the site
+      wants isn't here. */
+  readonly stylesheets = new Set<string>();
   readonly #refersTo = new Map<string, Set<string>>();
   readonly #markdown = new Map<string, Set<string>>();
 
   /** A file can be referred to in several ways, as in './cup.png' and './cup.png?raw'. If it's
-      published for one of them, it's published. */
+      published for one of them, it's published, and the site has said what to do with it. */
   addFile(file: string, outcome: Outcome): void {
-    const before = this.outcomes.get(file) ?? 'makes-something-else';
-    this.outcomes.set(file, [before, outcome].find((it) => it !== 'makes-something-else') ?? before);
+    const both = [this.outcomes.get(file), outcome];
+    this.outcomes.set(file, (['published-as-is', 'unknown'] as const).find((it) => both.includes(it)) ?? 'makes-something-else');
   }
 
   addReference(from: string, to: string): void {
@@ -101,7 +155,7 @@ class Found {
     this.#markdown.set(from, (this.#markdown.get(from) ?? new Set()).add(to));
   }
 
-  files(root: string): Map<string, SourceFile> {
+  files(root: string, imported: ImportedFiles): Map<string, SourceFile> {
     const show = (file: string): string => normalizePath(relative(root, file));
     const referredToBy = new Map<string, string[]>();
     for (const [from, all] of this.#refersTo) {
@@ -116,6 +170,7 @@ class Found {
           markdown: [...(this.#markdown.get(file) ?? [])].map(show),
           referredToBy: referredToBy.get(file) ?? [],
           outcome,
+          address: outcome === 'published-as-is' ? imported.addressOf(file) : undefined,
         },
       ]),
     );
@@ -124,73 +179,74 @@ class Found {
 
 /** Adds the file that a module is made from, and returns it. Some modules have none, and some
     files aren't the site's. */
-function addModule(found: Found, { config }: ViteDevServer, id: string): string | undefined {
-  const publicFile = publicFileOfModule(config.root, id);
+function addModule(found: Found, { config }: ViteDevServer, imported: ImportedFiles, id: string): string | undefined {
+  const { root } = config;
+  const publicFile = isInFolder(root, id) ? undefined : publicFileOfModule(root, id);
   if (publicFile !== undefined) {
-    found.addFile(publicFile, 'published-as-it-is');
+    found.addFile(publicFile, 'published-as-is');
+    if (isStylesheet(publicFile)) found.stylesheets.add(publicFile);
     return publicFile;
   }
   const [file = '', query = ''] = (stylesheetOfModule(id) ?? id).split('?');
-  if (file === '' || file.startsWith('\0') || !isOfSite(file)) return undefined;
-  found.addFile(file, outcomeOfModule(file, query, config.assetsInclude));
+  if (file === '' || file.startsWith('\0') || !isOfSite(root, file)) return undefined;
+  const outcome = outcomeOfModule(file, query, imported.isUnknown(file));
+  found.addFile(file, pathInPublic(root, file) === undefined ? outcome : 'published-as-is');
+  if (isStylesheet(file) && !hasQuery(query, 'raw')) found.stylesheets.add(file);
   return file;
 }
 
-const ownFolders = ['browser', 'build-library', 'declaration', 'internal', 'tooling'].map((folder) =>
-  normalizePath(fileURLToPath(new URL(`../../${folder}/`, import.meta.url))),
-);
-
-/** This leaves out markdown in an npm package too, so that doesn't belong to the page that
-    imports it, and a link to it is refused. That's on purpose: hardly any site would have
-    markdown there, so it isn't worth supporting. */
-const isOfSite = (file: string): boolean =>
-  !file.includes('/node_modules/') && !ownFolders.some((folder) => file.startsWith(folder));
-
-const publishedKinds: ReadonlySet<string> = new Set([...imageExtensions, '.woff2', '.woff', '.ttf', '.otf', '.eot']);
-
-/** `isVitesAsset` says whether Vite would publish the file without looking inside. Any other file
-    is code by the time that it's a module, if need be because a plugin of the site's made it so. */
-function outcomeOfModule(file: string, query: string, isVitesAsset: (file: string) => boolean): Outcome {
-  // With ?raw and the like, the site says itself that it wants what's in the file.
-  if (query !== '' && !/(?:^|&)url\b/.test(query)) return 'makes-something-else';
-  if (publishedKinds.has(extname(file))) return 'published-as-it-is';
-  return isVitesAsset(file) ? 'unknown' : 'makes-something-else';
+/** `isUnknown` says that an import of the file found nothing that knows what to do with it. */
+function outcomeOfModule(file: string, query: string, isUnknown: boolean): Outcome {
+  // The site says itself that it wants what's in the file, or has Vite compile it.
+  if (hasQuery(query, 'raw', 'inline', 'init', 'worker', 'sharedworker')) return 'makes-something-else';
+  const isAddressWanted = hasQuery(query, 'url', 'no-inline');
+  if (isPublishedKind(file) || (isCode(file) && isAddressWanted)) return 'published-as-is';
+  return isUnknown || (!isKnownKind(file) && isAddressWanted) ? 'unknown' : 'makes-something-else';
 }
 
 /** Adds what the stylesheets refer to, and what the stylesheets among those do. An address that
     leads to no file isn't a reference, and checkStylesheets is what refuses it. */
 async function addStylesheetReferences(found: Found, host: ViteDevServer): Promise<void> {
-  // A Map also goes through what's added to it on the way.
-  for (const file of found.outcomes.keys()) {
-    if (extname(file) !== '.css' || !isFile(file)) continue;
-    for (const address of urlsInCss(readFileSync(file, 'utf8'))) {
-      const target = await fileInStylesheet(host, file, address);
-      if (target === undefined || !isOfSite(target)) continue;
-      found.addFile(target, outcomeInStylesheet(host.config.root, target));
+  const { root } = host.config;
+  // What Vite resolves an @import with. An ordinary import would have dev bundle the JavaScript
+  // of a package that only its stylesheet is wanted from.
+  const resolver = createIdResolver(host.config, { extensions: ['.css'], mainFields: ['style'], conditions: ['style'], tryIndex: false });
+  const resolveId = (path: string, stylesheet: string): Promise<string | undefined> =>
+    resolver(host.environments.client, path, stylesheet);
+  // A Set also goes through what's added to it on the way.
+  for (const file of found.stylesheets) {
+    if (!isFile(file)) continue;
+    for (const address of filesInStylesheet(file, readFileSync(file, 'utf8'))) {
+      const target = await fileInStylesheet(root, file, address, resolveId);
+      if (target === undefined || !isOfSite(root, target)) continue;
+      found.addFile(target, outcomeInStylesheet(root, target));
+      if (isStylesheet(target)) found.stylesheets.add(target);
       found.addReference(file, target);
     }
   }
 }
 
 function outcomeInStylesheet(root: string, file: string): Outcome {
-  if (isInFolder(join(root, 'public'), file) || publishedKinds.has(extname(file))) return 'published-as-it-is';
-  return extname(file) === '.css' ? 'makes-something-else' : 'unknown';
+  if (pathInPublic(root, file) !== undefined || isPublishedKind(file)) return 'published-as-is';
+  return isStylesheet(file) ? 'makes-something-else' : 'unknown';
 }
-
-const isInFolder = (folder: string, file: string): boolean => file.startsWith(`${normalizePath(folder)}/`);
 
 /** The file that an address in a stylesheet means, as Vite reads it (vite 8.0.16): a path from
     the stylesheet, one from public/ or the root, or an alias that the site has. */
-async function fileInStylesheet(host: ViteDevServer, stylesheet: string, address: string): Promise<string | undefined> {
+async function fileInStylesheet(
+  root: string,
+  stylesheet: string,
+  address: string,
+  resolveId: (path: string, stylesheet: string) => Promise<string | undefined>,
+): Promise<string | undefined> {
   const written = address.split(/[?#]/)[0] ?? '';
   if (written === '' || written.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(written)) return undefined;
   const path = decode(written) ?? written;
-  const { root } = host.config;
   const places = path.startsWith('/') ? [join(root, 'public', path), join(root, path)] : [resolve(dirname(stylesheet), path)];
   const file = places.find(isFile);
   if (file !== undefined) return normalizePath(file);
   if (/^[./]/.test(path)) return undefined;
-  const id = (await host.environments.client.pluginContainer.resolveId(path, stylesheet))?.id.split('?')[0];
+  const id = (await resolveId(path, stylesheet))?.split('?')[0];
   return id !== undefined && isFile(id) ? normalizePath(id) : undefined;
 }
 

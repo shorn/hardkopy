@@ -8,7 +8,7 @@ import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { cleanPath, parseSiteUrl, prefixOfUrl } from '#hardkopy/internal/site/address.ts';
 import { refuseClashes } from '#hardkopy/internal/site/clash.ts';
 import { documentsOf } from '#hardkopy/internal/site/document.ts';
-import type { ImageCollection } from '#hardkopy/internal/source/image-modules.ts';
+import { isImage } from '#hardkopy/internal/source/file-kind.ts';
 import type { Site, SiteFile } from '#hardkopy/internal/site/site-model.ts';
 import { declaredNotFound, declaredPages, declaredRedirects } from '#hardkopy/internal/site/routes.ts';
 
@@ -19,9 +19,9 @@ export interface SiteParts {
   canonicalBase: string | undefined;
   /** robots.txt content (BuildOptions.robots). */
   robots: string | undefined;
-  /** The images that the site's modules import, so the modules have to be loaded
-      first. */
-  images: ImageCollection;
+  /** The images and other published files that the site's modules import
+      (ImportedFiles.byAddress), so the modules have to be loaded first. */
+  imported: ReadonlyMap<string, string>;
   /** What Vite compiled for browsers. Dev has none, because Vite serves it
       each module as it is. */
   compiled: readonly SiteFile[] | undefined;
@@ -30,7 +30,7 @@ export interface SiteParts {
 /** Puts the model together, and refuses a site that couldn't be published as it
     says. */
 export async function makeSite(parts: SiteParts): Promise<Site> {
-  const { root, sitemap, canonicalBase, robots, images, compiled } = parts;
+  const { root, sitemap, canonicalBase, robots, imported, compiled } = parts;
   const pages = declaredPages(sitemap, root);
   const addresses = addressesOf(sitemap, canonicalBase);
   const siteUrl = canonicalBase === undefined ? undefined : addresses[0];
@@ -41,7 +41,7 @@ export async function makeSite(parts: SiteParts): Promise<Site> {
   const files = [
     ...(compiled ?? []),
     ...publicFiles,
-    ...imageFiles(images, root),
+    ...importedFiles(imported, root),
     ...documentsOf(sitemap, pages, siteUrl, robots),
   ];
   const items = [...pages, ...redirects, ...files];
@@ -83,11 +83,11 @@ function addressesOf({ siteUrls = [] }: Sitemap<unknown>, canonicalBase: string 
   return [builtFor, ...listed];
 }
 
-const imageFiles = (images: ImageCollection, root: string): SiteFile[] =>
-  [...images].map(([address, source]) => ({
+const importedFiles = (imported: ReadonlyMap<string, string>, root: string): SiteFile[] =>
+  [...imported].map(([address, source]) => ({
     kind: 'file',
-    origin: 'image',
-    name: `the image ${normalizePath(relative(root, source))}`,
+    origin: 'imported',
+    name: `the ${isImage(source) ? 'image' : 'file'} ${normalizePath(relative(root, source))}`,
     address,
     file: address.slice(1),
     content: { copyOf: source },

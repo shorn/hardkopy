@@ -6,13 +6,14 @@
    which is what makes a typo'd `.md` import a type error.
 
    Image refs become real imports, so each resolves, typechecks the build's
-   way (internal/source/image-modules.ts — literal first, out/asset-root fallback),
+   way (internal/source/published-kind.ts — literal first, out/asset-root fallback),
    and a dangling ref fails naming this .md file as the importer. The ref →
    URL map rides into compileMd so the vocabulary renders the published URL.
    The classes are closed:
    - relative, to a file in public/ — of any kind, and the image gets the file's
      address (internal/source/public-file.ts)
-   - any other relative one — checked import. `..` is allowed (ordinary markdown, and the
+   - any other relative one — checked import, which is refused for a kind that Hardkopy
+     doesn't know unless code passes the file to publishAsIs(). `..` is allowed (ordinary markdown, and the
      literal ../out/asset-root/… spelling is the one an IDE preview renders
      for a non-committed image); `./` and /asset-root/ are the house style
      — convention, not enforcement (rules.md)
@@ -32,7 +33,7 @@
    plugin wiring. */
 import { dirname, relative, resolve } from 'node:path';
 import { normalizePath } from 'vite';
-import { imageExtensions, isImage } from '#hardkopy/internal/source/content-type.ts';
+import { fileKindOf, isImage, isKnownKind } from '#hardkopy/internal/source/file-kind.ts';
 import { listImageRefs } from '#hardkopy/internal/source/md-ast.ts';
 import { pathInPublic } from '#hardkopy/internal/source/public-file.ts';
 
@@ -59,10 +60,9 @@ function classifyImageRefs(source: string, root: string, mdFile: string): MdImag
       );
     }
     const inPublic = pathInPublic(root, resolve(root, dirname(mdFile), raw)) !== undefined;
-    if (!isImage(raw) && !inPublic) {
-      throw new Error(
-        `image ref in ${mdFile} names a format outside the pipeline: ![](${raw}) — ${imageExtensions.join(', ')} today`,
-      );
+    const isOther = isKnownKind(raw) || fileKindOf(raw) === '' || /[?#]/.test(raw);
+    if (!isImage(raw) && !inPublic && isOther) {
+      throw new Error(`image ref in ${mdFile} isn't the path of an image: ![](${raw})`);
     }
     const specifier = assetRoot
       ? `/out${raw}`
@@ -85,7 +85,9 @@ export function mdModuleSource(source: string, vocabulary: string, root: string,
   const imports = refs
     .map((ref, i) => `import u${i} from ${JSON.stringify(ref.specifier)};\n`)
     .join('');
-  const refMap = `{ ${refs.map((ref, i) => `${JSON.stringify(ref.raw)}: u${i}`).join(', ')} }`;
+  // An ImportedFile has its address inside (internal/source/unknown-kind.ts).
+  const valueOf = ({ raw }: MdImageRef, i: number): string => (isImage(raw) ? `u${i}` : `u${i}.address ?? u${i}`);
+  const refMap = `{ ${refs.map((ref, i) => `${JSON.stringify(ref.raw)}: ${valueOf(ref, i)}`).join(', ')} }`;
   return (
     `import { compileMd } from ${JSON.stringify(vocabulary)};\n` +
     imports +

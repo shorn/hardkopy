@@ -20,24 +20,17 @@ Next.
 - An index for searching the site is another. [todo.md](/hardkopy/doc/todo.md) has that one, under "a file that the
   build makes for the browser".
 
-### A file of an unknown file-kind doesn't always stop the build
+### Dev doesn't find every file of an unknown file-kind
 
-What happens to a file such as `office.webp` depends on what refers to it:
-
-- If code imports it, tsc has no type for it, and the build stops in check-types. A site can add a type for that
-  file-kind itself, and then it depends on the rest of this list.
-- If a page shows it, the build stops in check-site. That should be in load-sitemap, where Hardkopy first meets the
-  file.
-- If a page imports it and never uses the URL, the build goes on, and the file isn't published.
-- If a stylesheet or something in an island-graph refers to it, it's published. Vite does that in browser-compile, and
-  Hardkopy doesn't look at its file-kind.
+- Dev never compiles the island-graph. So if only an `import()`, a `new URL()` or a worker in browser code leads to a
+  file such as `plan.dwg`, dev shows the page as if nothing were wrong. The build stops in browser-compile.
 
 ### A picture in the HTML is published as well
 
 - A small picture that a page imports is packed into the page's HTML. Hardkopy also puts it in the built-site as a
   file with a site-path of its own, and usually nobody ever asks for that.
 - The code does it because an import of a picture also gives a `url`, for a place that needs a real URL, such as
-  `og:image`. It doesn't find out whether anything uses that. `hardkopy/internal/source/image-modules.ts` has this.
+  `og:image`. It doesn't find out whether anything uses that. `hardkopy/internal/source/published-kind.ts` has this.
 
 ### A redirect only works for pages
 
@@ -114,9 +107,6 @@ The pages of the doc site were all read from start to end on 2027-01-01. No faul
   comes close to defining Hardkopy.
 - "A redirect is a small HTML page" is about the redirect-page. That's one way to carry out a redirect, and not what a
   redirect is.
-- It says that an image of any file-kind but four has to go in `public/`, and not why: Hardkopy can't tell what to do
-  with a file-kind that it doesn't know, so it stops. It's also only true of an image that a page shows
-  ([above](#a-file-of-an-unknown-file-kind-doesnt-always-stop-the-build)).
 - It says that an island is a part of a page that runs JavaScript. The browser-function runs, and the island is
   what it works on.
 - "Address" is a site-path in most places ("a page's address has no `.html`"), a URL in others ("the script's

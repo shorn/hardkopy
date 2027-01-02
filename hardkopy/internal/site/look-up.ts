@@ -15,8 +15,7 @@ import {
   readAddress,
   withoutPrefix,
 } from '#hardkopy/internal/site/address.ts';
-import { imageExtensions } from '#hardkopy/internal/source/content-type.ts';
-import { IMAGE_URL_PREFIX } from '#hardkopy/internal/source/image-modules.ts';
+import { FILE_URL_PREFIX, IMAGE_URL_PREFIX } from '#hardkopy/internal/source/imported-file.ts';
 import type { Site, SiteItem, SiteNotFoundPage, SitePage } from '#hardkopy/internal/site/site-model.ts';
 import { nearestRoute } from '#hardkopy/internal/site/nearest.ts';
 
@@ -142,12 +141,14 @@ function isExternal(site: Site, url: URL): boolean {
 /** Whether a path is for something that the site has when it's published, and that
     isn't made this time.
     - In dev that's the compiled files. '/assets/' is Vite's default build.assetsDir
-      (vite 8.0.16). Images are there too, and dev has those.
+      (vite 8.0.16). Imported files are there too, and dev has those.
     - A build without a canonicalBase writes no sitemap.xml. That's how a site is built
       for a test address, and its links are for the published one. */
 const isLeftOut = ({ hasCompiledFiles, canonicalBase, sitemap }: Site, path: string): boolean =>
-  (!hasCompiledFiles && path.startsWith('/assets/') && !path.startsWith(IMAGE_URL_PREFIX)) ||
+  (!hasCompiledFiles && path.startsWith('/assets/') && !isOfImported(path)) ||
   (canonicalBase === undefined && sitemap.siteUrls !== undefined && path === '/sitemap.xml');
+
+const isOfImported = (path: string): boolean => path.startsWith(IMAGE_URL_PREFIX) || path.startsWith(FILE_URL_PREFIX);
 
 const withoutQuery = (address: string): string => address.split(/[?#]/)[0] ?? '';
 
@@ -163,10 +164,11 @@ function nothingAt(site: Site, path: string, written: string): Found {
   if (page !== undefined) {
     return { problem: `names a page's file, not its URL — link ${prefix}${page.address}` };
   }
-  if (address.startsWith(IMAGE_URL_PREFIX)) {
+  if (isOfImported(address)) {
+    const [kind, a] = address.startsWith(IMAGE_URL_PREFIX) ? ['image', 'an'] : ['file', 'a'];
     return {
       problem:
-        "is the address of an image that isn't published — import the image at the top of a file, " +
+        `is the address of ${a} ${kind} that isn't published — import the ${kind} at the top of a file, ` +
         'because import() can be too late, and use the address that the import gives',
     };
   }
@@ -176,9 +178,8 @@ function nothingAt(site: Site, path: string, written: string): Found {
     const name = cleanName(basename(address));
     return {
       problem:
-        `is where ${address.slice(1)} is in the project, and it isn't published there — put it in public/ ` +
-        `as ${name}, and import it from there. From anywhere else, an import only publishes an image ` +
-        `(${imageExtensions.join(', ')}), and not one with a query such as ?url`,
+        `is where ${address.slice(1)} is in the project, and it isn't published there — import it, without a ` +
+        `query such as ?url, or put it in public/ as ${name} and import it from there`,
     };
   }
   const where = isRelative(written) ? `leads to ${prefix}${address}, which ` : '';

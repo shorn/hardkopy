@@ -7,7 +7,7 @@ all of the code is only a sketch. The terms are in the [definitions](/doc/concep
 
 The author is happy for this to be done later.
 
-- It's for a site with lots of `.dwg` files, where calling `publishAsItIs()` for each one gets tedious. That function is
+- It's for a site with lots of `.dwg` files, where calling `publishAsIs()` for each one gets tedious. That function is
   part of the work being planned, and publishes one file.
 - The site-developer adds the file-kind to the ones that Hardkopy knows. A `.dwg` then works as an image does: markdown
   links to it, and code imports it and gets its URL. One that nothing refers to still isn't published.
@@ -25,7 +25,7 @@ The author is happy for this to be done later.
 The author thinks that it's worth recording, and hasn't decided on it.
 
 - For example, a page shows `flow.puml`. A function of the site's makes an SVG from it, and that's what gets published.
-  The file is then there to make something else, and isn't published-as-it-is.
+  The file is then there to make something else, and isn't published-as-is.
 - `flow.puml` itself isn't renamed. The published-file is a new one, such as `flow-1a2b3c4d.svg`.
 - So the function gives back the new contents, and the ending that goes with them. The ending gives the result a
   file-kind of its own, and Hardkopy can treat it like any other `.svg`.

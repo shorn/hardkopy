@@ -111,9 +111,15 @@ highlighting policy type.
   reachable), per-entry `{ from, to }` destination mapping (a mapping layer
   nothing needs once keys are tree paths), and staged copies inside `src/`
   (materialised binaries in the source tree; scattered per-article dirs)
-- image refs ride one plugin, not vite's asset handling — resolution and
+- a file in `src/` of a kind that Hardkopy doesn't know stops the build until the site passes its
+  import to `publishAsIs()`. Rejected: publishing it anyway, because a `.vue` file whose plugin is
+  missing would put source code on the site; publishing what a markdown link leads to, because
+  whoever writes the prose can't be expected to know what that puts on the site; and a path in the
+  place of the import (`publishAsIs('./plan.dwg')`), because an editor can't check or rename a
+  path that's text
+- image and font refs ride one plugin, not vite's asset handling — resolution and
   emission span two vite instances (the host that prerenders, and the build that
-  compiles scripts and stylesheets), so one enforce-pre plugin claims image ids in both and a
+  compiles scripts and stylesheets), so one enforce-pre plugin claims their ids in both and a
   per-run collection carries source → URL into the model of the site. Rejected: `?url`
   import queries (a per-file sidecar cannot match a query-suffixed specifier);
   `{ from, to }` staging destinations and materialised copies inside `src/` (a

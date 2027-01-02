@@ -140,10 +140,10 @@ The rule: a file in the consumer-project only ends up in the built-site if the s
   source-files, just as code is.
 - **file-kind**: what sort of file a source-file is, going by the ending of its name. Capitals make no difference. It
   decides what happens to the file when something refers to it:
-  - `.jpg` is published-as-it-is.
+  - `.jpg` is published-as-is.
   - `.md` is there to make something else.
   - `.dwg` is a file-kind that Hardkopy doesn't know, so the build stops, unless the site says what to do with it.
-  - It makes no difference for a public-file, because that's always published-as-it-is.
+  - It makes no difference for a public-file, because that's always published-as-is.
 - **reference**: one file pointing at another. These are all references: an `import`, a picture in markdown, and a
   `url()` in a stylesheet.
 - **reference-graph**: everything that can be reached from the sitemap by following references. It can also have
@@ -152,12 +152,12 @@ The rule: a file in the consumer-project only ends up in the built-site if the s
 - **referenced-file**: a source-file that's in the reference-graph. One of two things happens to it:
   - Most are there to make something else. HTML is made from `index.tsx` and `intro.md`, and they aren't
     published themselves.
-  - Others are published-as-it-is, such as `office.jpg`. A small picture can be packed into the HTML instead
+  - Others are published-as-is, such as `office.jpg`. A small picture can be packed into the HTML instead
     ([Delivery](#delivery)).
   - If Hardkopy doesn't know the file-kind, it can't tell which of the two is right, so the build stops. An
     example is a `.vue` file without its Vite plugin: publishing that would publish source code. A site-developer
-    who wants a file like that published puts it in `public/`.
-    ([deviation](./deviations.md#a-file-of-an-unknown-file-kind-doesnt-always-stop-the-build))
+    who wants a file like that published passes it to `publishAsIs()` in code, or puts it in `public/`.
+    ([deviation](./deviations.md#dev-doesnt-find-every-file-of-an-unknown-file-kind))
 - **unreferenced-file**: a source-file that isn't in the reference-graph, such as `src/page/pricing/readme.md`. It
   isn't published, so it can be anything, such as notes, or a page that isn't ready.
 - **public-file**: any file in `public/`. It's always published, whether anything refers to it or not. It's
@@ -166,7 +166,7 @@ The rule: a file in the consumer-project only ends up in the built-site if the s
     belongs in `src/`.
 - **published-file**: any file in the built-site. It's a copy of a source-file, a copy of a public-file, or something
   that Hardkopy made, such as an HTML page.
-- **published-as-it-is**: put in the built-site without Hardkopy changing what's in it. That's so for
+- **published-as-is**: put in the built-site without Hardkopy changing what's in it. That's so for
   every public-file, and for some referenced-files. The name of a referenced-file still changes, as that of
   `office.jpg` does.
 
@@ -210,9 +210,10 @@ The same things in each place:
 Hardkopy keeps what it knows in memory, in two models. One is about what goes into a build, and the other about what
 comes out.
 
-- **source-model**: every referenced-file, and every public-file that something refers to. For each, it has what refers to it, and what happens to it: it's
-  published-as-it-is, it's there to make something else, or Hardkopy doesn't know its file-kind.
-  - For example: `office.jpg`, which `intro.md` refers to, is published-as-it-is.
+- **source-model**: every referenced-file, and every public-file that something refers to. For each, it has what
+  refers to it, and what happens to it: it's published-as-is, it's there to make something else, or Hardkopy
+  doesn't know its file-kind.
+  - For example: `office.jpg`, which `intro.md` refers to, is published-as-is.
 - **site-model**: the site's pages, redirects and published-files, each with its site-path. Only the not-found page
   has none. It knows what's at each site-path, so Hardkopy can look up where a link leads.
   - For example: at `/pricing` there's a page, which becomes `pricing.html`. At `/prices` there's a redirect, which

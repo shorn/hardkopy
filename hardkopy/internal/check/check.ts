@@ -2,9 +2,9 @@
    what dev checks for each page that it's asked for.
 
    A check is a function that's given the model of the site (internal/site/site-model.ts), the
-   rendered pages and the source-model (internal/source/source-model.ts), and returns what's wrong. To add one, write the function and put it
-   in the list. In dev it gets one page, and a model without the compiled files, so it
-   can't take what's missing there for a mistake.
+   rendered pages and the source-model (internal/source/source-model.ts), and returns what's
+   wrong. To add one, write the function and put it in the list. In dev it gets one page, and a
+   model without the compiled files, so it can't take what's missing there for a mistake.
 
    A check here is about how the site fits together. Hardkopy isn't an HTML validator, and
    goal.md says where a check of the HTML itself belongs ("What Hardkopy doesn't check"). */

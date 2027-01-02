@@ -1,4 +1,5 @@
-/* A typed sidecar per content file, so a content import typechecks.
+/* A typed sidecar for every file in src/ that TypeScript can't import by itself, whether anything
+   imports it or not, so an import of one typechecks.
 
    Every sidecar of a kind is byte-identical, which invites collapsing them
    into one `declare module '*.md'`. That is the thing to not do: a wildcard
@@ -20,7 +21,8 @@
    convention (src/ under the root) but never imports a consumer-project. */
 import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
-import { imageExtensions } from '#hardkopy/internal/source/content-type.ts';
+import { filesTypedBySite } from '#hardkopy/internal/source/declared-kind.ts';
+import { fileKindOf, isKnownKind, isPublishedKind } from '#hardkopy/internal/source/file-kind.ts';
 
 const publicDirOf = (root: string): string => resolve(root, 'public');
 const publicSidecarDirOf = (root: string): string => resolve(root, 'out', 'public-sidecar');
@@ -28,30 +30,45 @@ const srcDirOf = (root: string): string => resolve(root, 'src');
 const sidecarDirOf = (root: string): string => resolve(root, 'out', 'sidecar');
 export const assetDirOf = (root: string): string => resolve(root, 'out', 'asset-root');
 
-/* An image module's two exports: default — the published URL, or a data: URI
-   when the file sits under the consumer-project's inline limit; url — always an
+/* The two exports of an image or a font: default — the published URL, or a data: URI
+   when an image sits under the consumer-project's inline limit; url — always an
    emitted file's URL, for a position that needs one (og:image). */
-const imageDecl =
+const publishedDecl =
   'declare const src: string;\nexport default src;\nexport declare const url: string;\n';
 
-/* Extension → what an import of that file resolves to.
-   - .md: a compiled component
-   - .css: a stylesheet that a page or the sitemap can list
-     (declaration/stylesheet.ts)
-   - an image: an image module (internal/source/image-modules.ts) */
-const KIND_DECLS: Record<string, string> = {
-  '.md':
-    `import type { ReactNode } from 'react';\n` +
-    `declare const content: () => ReactNode;\nexport default content;\n`,
-  '.css':
-    `import type { Stylesheet } from 'hardkopy/declaration/stylesheet';\n` +
-    `declare const stylesheet: Stylesheet;\nexport default stylesheet;\n`,
-  ...Object.fromEntries(imageExtensions.map((extension) => [extension, imageDecl])),
-};
+const markdownDecl =
+  "import type { ReactNode } from 'react';\n" +
+  'declare const content: () => ReactNode;\nexport default content;\n';
+const stylesheetDecl =
+  "import type { Stylesheet } from 'hardkopy/declaration/stylesheet';\n" +
+  'declare const stylesheet: Stylesheet;\nexport default stylesheet;\n';
+const importedFileDecl =
+  "import type { ImportedFile } from 'hardkopy/declaration/imported-file';\n" +
+  "/** Hardkopy doesn't know this kind of file. To publish it, and get its address, pass this to publishAsIs(). */\n" +
+  'declare const file: ImportedFile;\nexport default file;\n';
 
-/** Is this a file the generate phase writes a sidecar for? The dev watcher
-    keys its regeneration on the same table. */
-export const isSidecarSource = (file: string): boolean => extname(file) in KIND_DECLS;
+/** The kinds of framework whose own tools give TypeScript the types of a file. */
+const typedByTools: readonly string[] = ['.vue', '.svelte', '.astro', '.mdx'];
+
+/** What an import of a file resolves to, or undefined for one that gets no sidecar:
+    - .md: a compiled component
+    - .css: a stylesheet that a page or the sitemap can list
+      (declaration/stylesheet.ts)
+    - an image or a font: where it's published (internal/source/published-kind.ts)
+    - any other kind: an ImportedFile (internal/source/unknown-kind.ts). Code isn't one, and
+      neither is a name without an ending, or one that an editor gives to a file for a moment
+      while it saves. */
+function declOf(file: string): string | undefined {
+  const kind = fileKindOf(file);
+  if (kind === '.md') return markdownDecl;
+  if (kind === '.css') return stylesheetDecl;
+  if (isPublishedKind(file)) return publishedDecl;
+  const hasNoType = isKnownKind(file) || typedByTools.includes(kind) || !/^\.[a-z0-9]+$/.test(kind) || basename(file).startsWith('.');
+  return hasNoType ? undefined : importedFileDecl;
+}
+
+/** Does a change to this file change what the generate phase writes? The dev watcher asks. */
+export const isSidecarSource = (file: string): boolean => declOf(file) !== undefined || file.endsWith('.d.ts');
 
 /** Generated files self-identify on their first line (rules.md): tooling and
     humans sort source-of-truth from artefact by opening the file. */
@@ -94,8 +111,8 @@ async function pruneOrphans(
   return removed;
 }
 
-/** Regenerate the sidecar mirror for every kind in the table across both
-    walked trees, and prune sidecars whose source no longer exists. Returns
+/** Regenerate the sidecar mirror across both walked trees, and prune sidecars
+    whose source no longer exists. Returns
     the paths it wrote or removed. A file present at the same position in
     both trees claims the same sidecar twice, identically — the ambiguity
     itself is the resolver's to refuse, not the type half's.
@@ -111,24 +128,25 @@ export async function generateSidecars(root: string): Promise<string[]> {
   const trees = [srcDirOf(root), assetDir];
   const changed: string[] = [];
 
-  for (const [ext, decl] of Object.entries(KIND_DECLS)) {
-    const expected = new Set<string>();
-    for (const tree of trees) {
-      for (const file of await listFiles(tree, ext)) {
-        const target = join(sidecarDir, relative(tree, file)).replace(
-          new RegExp(`\\${ext}$`),
-          `.d${ext}.ts`,
-        );
-        expected.add(target);
-        if (await writeIfChanged(target, generatedHeader(file) + decl)) changed.push(target);
-        if (tree === assetDir) {
-          const sibling = file.replace(new RegExp(`\\${ext}$`), `.d${ext}.ts`);
-          if (await writeIfChanged(sibling, generatedHeader(file) + decl)) changed.push(sibling);
-        }
-      }
+  const isTypedBySite = await filesTypedBySite(root);
+  const texts = new Map<string, string>();
+  for (const tree of trees) {
+    for (const file of await listFiles(tree, '')) {
+      const decl = declOf(file);
+      // A .md or a .css is always Hardkopy's.
+      if (decl === undefined || (![markdownDecl, stylesheetDecl].includes(decl) && isTypedBySite(file))) continue;
+      // TypeScript looks for photo.d.JPG.ts if the import says photo.JPG.
+      const ext = extname(file);
+      const sidecar = `${file.slice(0, -ext.length)}.d${ext}.ts`;
+      const target = join(sidecarDir, relative(tree, sidecar));
+      texts.set(target, generatedHeader(file) + decl);
+      if (tree === assetDir) texts.set(sidecar, generatedHeader(file) + decl);
     }
-    changed.push(...(await pruneOrphans(sidecarDir, `.d${ext}.ts`, expected)));
   }
+  // Before anything is written. On Windows and macOS, the sidecar of photo.jpg is otherwise written
+  // into that of photo.JPG, if that's what it was called before, and then deleted with it.
+  changed.push(...(await pruneOrphans(sidecarDir, '.ts', new Set(texts.keys()))));
+  for (const [target, text] of texts) if (await writeIfChanged(target, text)) changed.push(target);
 
   changed.push(...(await generatePublicSidecars(root)));
   return changed;

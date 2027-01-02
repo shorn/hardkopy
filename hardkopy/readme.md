@@ -28,6 +28,8 @@ policies, presets — is
     Atom document is derived from
   - `stylesheet.ts` — `Stylesheet`, which is what an import of a `.css` file gives a page
     to list
+  - `imported-file.ts` — `ImportedFile`, which is what an import of a file gives if Hardkopy
+    doesn't know its kind
 - `build-library/` — what a consumer-project's components import and call while
   pages prerender
   - `markdown.ts` — `markdown(vocabulary)` returns the consumer-project's `md` tag
@@ -39,6 +41,8 @@ policies, presets — is
   - `render-with-react.ts` — `renderWithReact`, which is that function for a React component
   - `route.ts` — `routeTo(src)`: the typed page link — import the target
     page's identity, get its URL
+  - `publish-as-is.ts` — `publishAsIs(file)`: publish an imported file of a kind that
+    Hardkopy doesn't know, and get its URL
   - `page-script.tsx` — `PageScript`, which puts the script on the page that starts its
     islands
 - `tooling/` — what a consumer-project's scripts and its vite.config call

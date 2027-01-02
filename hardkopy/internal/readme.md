@@ -11,10 +11,16 @@ with whatever uses it. The words are those of the
 
 - `source/` — what goes into a build: the site's own files
   - `source-model` is every file that the site uses, what refers to it, and what happens to it
-  - what an import of each kind of file gives: `image-modules`, `md-transform` and `md-ast` for
-    markdown, `public-file`, `stylesheet-module`
-  - `content-type` says what each kind is sent as, and which kinds are images
-  - `sidecar` writes the types that tsc needs for files that aren't TypeScript
+  - `file-kind` is the list of the file-kinds that Hardkopy knows, and `content-type` says what dev
+    sends each as
+  - what an import of each file-kind gives: `published-kind` for images and fonts, `md-transform`
+    and `md-ast` for markdown, `stylesheet-module`, `public-file`, and `unknown-kind` for the rest
+  - `imported-file` has every file that an import publishes, and its address
+  - `site-file` says which files are the site's own, and `code-reference` finds what Vite has no
+    record of in a module's code
+  - `lines-to-publish` is the code that an error gives for publishing a file
+  - `sidecar` writes the types that tsc needs for files that aren't TypeScript, and `declared-kind`
+    finds those that the site has already
   - `stage` copies the asset-store
 - `site/` — what comes out: the site-model, and where everything is
   - `site-model` has its types, and `site` makes it, before any page is rendered
@@ -42,6 +48,7 @@ with whatever uses it. The words are those of the
 - `check/` — what's wrong with a site, that nothing else would notice
   - `check` has the list of checks, and makes one error of everything that they find
   - `check-address`, `check-stylesheet` and `check-feed` make sure that every address leads somewhere
+  - `check-file-kind` stops the build at a file that Hardkopy doesn't know what to do with
   - `check-id` makes sure that the id in a link is on the page, and that no page has an id twice
   - `check-island` makes sure that every island has its starter on the page
   - `source-place` looks up where in the source a mistake comes from
