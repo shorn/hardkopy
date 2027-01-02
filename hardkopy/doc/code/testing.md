@@ -79,7 +79,7 @@ Built, and run by `npm test`.
 ## Fixtures
 
 - a test builds a fixture without the first step of `build()`, in which the site's own tsc
-  checks it. It calls [build-site.ts](../../internal/build-site.ts), which has every
+  checks it. It calls [build-site.ts](../../internal/build/build-site.ts), which has every
   other step
   - because: a fixture has no `tsconfig.json`, and some have a type error on purpose, to
     show what the rest of the build does with it
@@ -135,8 +135,8 @@ Built, and run by `npm test`.
   - that is what makes the authoring convenience worth testing beside the
     product
 - parity is the centre, and this test is the only thing enforcing it
-  - `internal/dev-server.ts` claims it "runs the same prerender the static
-    build runs"; `internal/host.ts` claims a page "renders identically in
+  - `internal/build/dev-server.ts` claims it "runs the same prerender the static
+    build runs"; `internal/build/host.ts` claims a page "renders identically in
     both". Two headers assert it and nothing else does
   - two differences are intended — scripts and stylesheets have the paths of their
     source files, and `transformIndexHtml` injects vite's client and the refresh
@@ -166,6 +166,6 @@ Built, and run by `npm test`.
     the checker; that half of the failure contract is exercised by a
     consumer-project's own typecheck, when its pages import `.md` files
 - that a build can replace `out/site/` on Windows while another program has a file in
-  it open. [write-site.ts](../../internal/write-site.ts) says what it does about that
+  it open. [write-site.ts](../../internal/build/write-site.ts) says what it does about that
 - that a real deploy succeeds
 - anything about browsers the driver does not run

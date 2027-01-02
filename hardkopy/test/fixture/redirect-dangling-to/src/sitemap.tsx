@@ -1,4 +1,4 @@
-/* Defect: the redirect's target is not a declared route. internal/routes.ts
+/* Defect: the redirect's target is not a declared route. internal/site/routes.ts
    refuses the build — a redirect that lands on a 404 is worse than none. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

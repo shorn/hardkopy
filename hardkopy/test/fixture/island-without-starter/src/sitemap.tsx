@@ -1,5 +1,5 @@
 /* Defect: the page has an island, and not the script that starts it. The island would be
-   there in a browser and never do anything. internal/check-island.ts is what makes it
+   there in a browser and never do anything. internal/check/check-island.ts is what makes it
    fatal at build. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

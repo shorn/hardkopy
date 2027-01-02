@@ -1,5 +1,5 @@
 /* Defect: two pages declare the same route — the inline home page and
-   other/'s page both claim /collide. internal/clash.ts refuses the build,
+   other/'s page both claim /collide. internal/site/clash.ts refuses the build,
    naming both. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

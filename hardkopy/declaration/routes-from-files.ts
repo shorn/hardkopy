@@ -2,7 +2,7 @@
    rather not type them. Hardkopy never calls this, so a site that wants another rule
    writes a function of its own in its place. */
 import type { Page } from '#hardkopy/declaration/sitemap.ts';
-import { srcUrl } from '#hardkopy/internal/routes.ts';
+import { srcUrl } from '#hardkopy/internal/site/routes.ts';
 
 /** A page that needs no route yet. A page's module is one if it exports src, metadata
     and body, as in `import * as why from './page/intro/why.tsx'`. */

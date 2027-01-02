@@ -1,5 +1,5 @@
 /* A page reaches the browser as React rendered it, though it is read into a tree
-   and written again on the way (internal/page-tree.ts). Only a browser shows
+   and written again on the way (internal/page/page-tree.ts). Only a browser shows
    that: it parses the text as readers' browsers do, and it runs React's own
    comparison of an island's markup with what React would have rendered. */
 import { readFile } from 'node:fs/promises';
@@ -13,7 +13,7 @@ const pages: Record<string, { start: () => Promise<FixtureServer>; path: string 
   // React only reports a changed attribute in dev, so that half of the claim is
   // visible from these two alone.
   'a page in dev': { start: () => startDev(fixtureRoot('exact-markup')), path: '/' },
-  // Vite changes the URLs of a page like this one (internal/dev-server.ts).
+  // Vite changes the URLs of a page like this one (internal/build/dev-server.ts).
   'a page in dev with a prefix': {
     start: () => startDev(fixtureRoot('exact-markup'), 'https://example.com/docs'),
     path: '/docs/',

@@ -13,12 +13,12 @@
    its own HTML, and it's also for a library that draws a chart in the build.
 
    The HTML goes on the page exactly as the function made it, because a framework can refuse
-   HTML with as little as a space missing. So it's sealed (internal/page-tree.ts), and the
+   HTML with as little as a space missing. So it's sealed (internal/page/page-tree.ts), and the
    site's transforms can't change it. */
 import type { BrowserFunction, FunctionRenderedElement } from '#hardkopy/browser/browser-function.ts';
 import type { IslandStart, PropsFor } from '#hardkopy/build-library/island.tsx';
-import { islandAttributes } from '#hardkopy/internal/island-attribute.ts';
-import { SEALED_ATTRIBUTE } from '#hardkopy/internal/page-tree.ts';
+import { islandAttributes } from '#hardkopy/internal/browser/island-attribute.ts';
+import { SEALED_ATTRIBUTE } from '#hardkopy/internal/page/page-tree.ts';
 
 export type FunctionRenderedIslandProps<Event extends string, Props> = IslandStart<Event> &
   RenderInBuild<Props> & {

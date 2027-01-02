@@ -8,8 +8,8 @@
    store. Everything it needs arrives as plain data because it runs on bare
    node with nothing built yet, so it can never load the sitemap. */
 import { resolve } from 'node:path';
-import { generateSidecars } from '#hardkopy/internal/sidecar.ts';
-import { mirrorAssetStore } from '#hardkopy/internal/stage.ts';
+import { generateSidecars } from '#hardkopy/internal/source/sidecar.ts';
+import { mirrorAssetStore } from '#hardkopy/internal/source/stage.ts';
 
 export interface PrepareOptions {
   /** Absolute path of the consumer-project's root — src/ and the generated mirror

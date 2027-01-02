@@ -1,5 +1,5 @@
 /* One deliberate defect: an entry date that is neither YYYY-MM-DD nor
-   RFC 3339. Refused by internal/document.ts, naming feed, entry and field. */
+   RFC 3339. Refused by internal/site/document.ts, naming feed, entry and field. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 

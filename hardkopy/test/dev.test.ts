@@ -45,8 +45,8 @@ const normalise = (html: string): string =>
     // the injection above leaves the head indented differently
     .replace(/>\s+</g, '><');
 
-/* The centre of the family. internal/dev-server.ts claims it "runs the same
-   prerender the static build runs" and internal/host.ts claims a page "renders
+/* The centre of the family. internal/build/dev-server.ts claims it "runs the same
+   prerender the static build runs" and internal/build/host.ts claims a page "renders
    identically in both"; two headers assert it, and this is what enforces it.
 
    Both sides are computed in the same run from the same source, so neither

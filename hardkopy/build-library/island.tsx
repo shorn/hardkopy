@@ -12,7 +12,7 @@
 import type { ReactNode } from 'react';
 import type { BrowserFunction, NoProps } from '#hardkopy/browser/browser-function.ts';
 import type { IslandStarter } from '#hardkopy/browser/create-island-starter.ts';
-import { islandAttributes } from '#hardkopy/internal/island-attribute.ts';
+import { islandAttributes } from '#hardkopy/internal/browser/island-attribute.ts';
 
 export type IslandProps<Event extends string, Props> = IslandStart<Event> & {
   /** What the browser does with the island. */

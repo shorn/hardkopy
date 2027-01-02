@@ -1,6 +1,6 @@
 /* One deliberate defect: the page emits the id "dup" twice — invalid HTML
    that silently breaks every fragment link and aria ref to it.
-   internal/check-id.ts refuses at compose. */
+   internal/check/check-id.ts refuses at compose. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 

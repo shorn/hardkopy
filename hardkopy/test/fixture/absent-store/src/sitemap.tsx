@@ -1,6 +1,6 @@
 /* An ordinary one-page site. This fixture's defect is not in src/ at all: it
    has no store/ directory, and the test names one — the misconfiguration a
-   fresh checkout presents before the store is pulled. internal/stage.ts
+   fresh checkout presents before the store is pulled. internal/source/stage.ts
    refuses it.
 
    The store location lives in the test because it is a bootstrap reference

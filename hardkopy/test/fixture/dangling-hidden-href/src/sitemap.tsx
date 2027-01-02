@@ -1,5 +1,5 @@
 /* One deliberate defect, in two places: a link to a page that doesn't exist.
-   internal/check-address.ts refuses at compose, and lists both. */
+   internal/check/check-address.ts refuses at compose, and lists both. */
 import type { ReactNode } from 'react';
 import { islandStarter, pageScriptStart } from '#hardkopy/browser/island-starter.ts';
 import { FunctionRenderedIsland } from '#hardkopy/build-library/function-rendered-island.tsx';

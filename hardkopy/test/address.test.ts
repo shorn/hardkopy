@@ -1,4 +1,4 @@
-/* Every address that a site uses leads somewhere (internal/look-up.ts), and a build
+/* Every address that a site uses leads somewhere (internal/site/look-up.ts), and a build
    refuses one that doesn't, wherever it is. Contract family, but for one claim: only
    a browser shows that what the build accepts is really there (doc/code/testing.md). */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';

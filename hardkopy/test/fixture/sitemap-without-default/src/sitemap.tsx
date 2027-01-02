@@ -1,6 +1,6 @@
 /* Defect: the site declaration is a named export, so this module has no
    default for the host to load. The value itself is a perfectly good Sitemap —
-   which is why tsc sees nothing wrong, and why internal/host.ts has to say so
+   which is why tsc sees nothing wrong, and why internal/build/host.ts has to say so
    at load time. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

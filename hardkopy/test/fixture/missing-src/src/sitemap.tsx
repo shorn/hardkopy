@@ -1,6 +1,6 @@
 /* One deliberate defect: the page row carries no src — the identity every
    page module exports. The literal would fail tsc in a checked program;
-   internal/routes.ts is what refuses it at runtime, naming the fix. */
+   internal/site/routes.ts is what refuses it at runtime, naming the fix. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 

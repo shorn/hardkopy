@@ -1,8 +1,8 @@
 /* Compiles a site to a static artifact. The site's own tsc checks it first, and what
-   comes after that is internal/build-site.ts. */
-import { buildSite } from '#hardkopy/internal/build-site.ts';
-import { checkTypes } from '#hardkopy/internal/check-types.ts';
-import { generateSidecars } from '#hardkopy/internal/sidecar.ts';
+   comes after that is internal/build/build-site.ts. */
+import { buildSite } from '#hardkopy/internal/build/build-site.ts';
+import { checkTypes } from '#hardkopy/internal/build/check-types.ts';
+import { generateSidecars } from '#hardkopy/internal/source/sidecar.ts';
 
 export interface BuildOptions {
   /** Absolute path of the consumer-project's root — the Vite root; src/, out/ and

@@ -1,6 +1,6 @@
 /* One deliberate defect, in the prose: src/prose.md references ./missing.png,
    which exists nowhere. The generated md module imports it, so
-   internal/image-modules.ts refuses the build naming the .md file as the
+   internal/source/image-modules.ts refuses the build naming the .md file as the
    importer. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

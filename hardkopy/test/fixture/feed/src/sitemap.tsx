@@ -3,7 +3,7 @@
    updated, and a literal entry that is its own announcement — no page behind
    it, so it carries id and content instead of a link, and its text exercises
    the escaping. The contract family builds this with a canonicalBase; built
-   without one, the same feeds row is the refusal (internal/document.ts). */
+   without one, the same feeds row is the refusal (internal/site/document.ts). */
 import type { ReactNode } from 'react';
 import type { FeedEntry } from '#hardkopy/declaration/feed.ts';
 import type { Page, Sitemap } from '#hardkopy/declaration/sitemap.ts';

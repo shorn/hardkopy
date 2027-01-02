@@ -1,5 +1,5 @@
 /* One deliberate defect: the site works its route out from its file, in a
-   folder named "bad name", and a route can't have a space in it. internal/routes.ts
+   folder named "bad name", and a route can't have a space in it. internal/site/routes.ts
    refuses it like any other. */
 import type { ReactNode } from 'react';
 import { withRoutesFromFiles } from '#hardkopy/declaration/routes-from-files.ts';

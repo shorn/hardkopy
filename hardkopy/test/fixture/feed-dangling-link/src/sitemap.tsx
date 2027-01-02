@@ -1,5 +1,5 @@
 /* One deliberate defect: a feed entry links a route nobody declares — a dead
-   link every subscriber would follow. internal/check-feed.ts refuses, naming
+   link every subscriber would follow. internal/check/check-feed.ts refuses, naming
    feed, entry and the miss. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

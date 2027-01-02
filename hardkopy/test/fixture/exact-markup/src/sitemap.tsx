@@ -1,5 +1,5 @@
 /* A page made of what is easily lost when HTML is read into a tree and written
-   again (internal/page-tree.ts), and of text that only looks like elements. The
+   again (internal/page/page-tree.ts), and of text that only looks like elements. The
    checks refuse this page if they take that text for an island container or for
    a link. */
 import type { ReactNode } from 'react';

@@ -1,5 +1,5 @@
 /* The defect: nothing on disk answers this url(). Vite emits it verbatim with
-   a warning, so it would 404 in a reader's browser; internal/check-stylesheet.ts is
+   a warning, so it would 404 in a reader's browser; internal/check/check-stylesheet.ts is
    what makes it fatal instead. */
 @font-face {
   font-family: 'Absent';

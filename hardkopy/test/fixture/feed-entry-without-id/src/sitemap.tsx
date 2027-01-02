@@ -1,6 +1,6 @@
 /* One deliberate defect: a linkless entry with no id of its own. The id
    defaults to the resolved link, so without either there is no identity —
-   refused by internal/document.ts. The content is present, keeping this one
+   refused by internal/site/document.ts. The content is present, keeping this one
    defect. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

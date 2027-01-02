@@ -1,5 +1,5 @@
 /* One deliberate defect, in every place and every form that it can have: an address
-   that leads nowhere. The checks (internal/check.ts) refuse them all at once.
+   that leads nowhere. The checks (internal/check/check.ts) refuse them all at once.
 
    The site is published in a folder of its domain, and somewhere else at the root. */
 import type { ReactNode } from 'react';

@@ -1,5 +1,5 @@
 /* A page's file can be anywhere and called anything, so what a link means by a file
-   is worked out from the pages that the site declares (internal/source-link.ts). The
+   is worked out from the pages that the site declares (internal/site/source-link.ts). The
    first half is contract family. The second is dev, because dev makes the model again
    while the files under it change (doc/code/testing.md). */
 import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -22,6 +22,17 @@ test('pages that share a folder build, and every way to name a page leads to it'
   expect(linksIn(await page('index.html'))).toEqual(linksOfHome);
   expect(linksIn(await page('guide/what.html'))).toEqual(['/guide/why']);
   expect(linksIn(await page('guide/why.html'))).toEqual(['/guide/what']);
+});
+
+test('a page that only shows the text of a .md file is not what a link to that file means', async () => {
+  const root = await workingCopy('shared-folder');
+  const file = join(root, 'src', 'guide', 'why.tsx');
+  const why = await readFile(file, 'utf8');
+  await writeFile(file, `import text from './what.md?raw';\n${why.replace('{why()}', '{why()}<pre>{text}</pre>')}`, 'utf8');
+  await buildSite(root);
+  const html = (name: string): Promise<string> => readFile(join(root, 'out', 'site', name), 'utf8');
+  expect(await html('guide/why.html')).toContain('<pre>What it is. [Why?](./why.md)');
+  expect(linksIn(await html('index.html'))).toEqual(linksOfHome);
 });
 
 test("a page's file can be outside the site's own folder", async () => {

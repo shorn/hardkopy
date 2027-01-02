@@ -5,7 +5,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { preview as vitePreview } from 'vite';
-import { prefixOf } from '#hardkopy/internal/address.ts';
+import { prefixOf } from '#hardkopy/internal/site/address.ts';
 
 export interface PreviewOptions {
   /** Absolute path of the consumer-project's root — the built site lives under it

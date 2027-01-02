@@ -10,20 +10,20 @@
        </a>
      ));
 
-   How they run is in internal/transform.ts. */
+   How they run is in internal/page/transform.ts. */
 import type { ComponentProps, JSX, ReactElement, ReactNode } from 'react';
 import type { Element, Root } from 'hast';
 import { unified, type Plugin } from 'unified';
 import type { AnyPage, Check, Page, Problems, Transform } from '#hardkopy/declaration/sitemap.ts';
-import { isOnSite } from '#hardkopy/internal/look-up.ts';
-import { currentRender } from '#hardkopy/internal/render-slot.ts';
+import { isOnSite } from '#hardkopy/internal/site/look-up.ts';
+import { currentRender } from '#hardkopy/internal/page/render-slot.ts';
 import {
   eachMatch,
   linkReader,
   named,
   outermost,
   reportWarnings,
-} from '#hardkopy/internal/transform.ts';
+} from '#hardkopy/internal/page/transform.ts';
 
 /** What to put in the place of an element: TSX, `null` to take the element out, or
     nothing to leave it as it is. */

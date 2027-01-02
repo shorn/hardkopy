@@ -5,7 +5,7 @@ import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { checkTypes } from '#hardkopy/internal/check-types.ts';
+import { checkTypes } from '#hardkopy/internal/build/check-types.ts';
 import { build } from '#hardkopy/tooling/build.ts';
 import { editSitemap, workingCopy } from './fixture.ts';
 

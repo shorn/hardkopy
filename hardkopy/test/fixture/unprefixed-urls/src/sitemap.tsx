@@ -1,7 +1,7 @@
 /* One deliberate defect, in every place that it can be. Each URL on this page
    starts with `/`, and none has a prefix. That is right for a site at the root of
    its domain, and the test builds this one for https://site.example/docs.
-   internal/check-address.ts refuses at compose, and lists them all. */
+   internal/check/check-address.ts refuses at compose, and lists them all. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 

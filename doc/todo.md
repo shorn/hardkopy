@@ -38,6 +38,7 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   the first four are fixed, and so are those that say "Fixed". The rest are open.
   - [One found with the example page](./ai/temp/shorn/build-structure/bug-example-page.md)
     is fixed.
+- [Bugs found while working on file-kinds](./ai/temp/shorn/file-kind/bug.md): two, and neither is fixed.
 - [Bugs found while making errors lead to the source](./ai/temp/shorn/error-location/bug.md):
   what an error still can't say, or doesn't notice.
 - [Bugs found while building islands](./ai/temp/shorn/build-and-browser/bug.md): one, about
@@ -53,7 +54,7 @@ Hardkopy. Each list stays in its own file, and this file says what's in it.
   [technical concept model](./concept-model/readme.md) yet. "Next" marks what the author wants done the next
   time that somebody works on the code near it.
 - [The limit on image kinds](./ai/temp/shorn/image-types/notes.md): why a page can only show four kinds of
-  image from `src/`, and what to do about it. Part of that is the source-model, which is in the deviations too.
+  image from `src/`, and what to do about it.
 - [Notes from reviewing the doc site](./ai/temp/shorn/doc-site-review/notes.md): some
   are done, and say so. Note 3 is about making the first "Hardkopy" on a page look
   special. A site can do that with a transform now, and the doc site doesn't yet.

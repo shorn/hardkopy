@@ -62,8 +62,8 @@ Run in this order; each pass changes what the next one has to do.
 
 - edge cases are guard clauses, not branches wrapped around the main line
   - signal: the main path sits inside an `if`, or nesting passes one level
-  - already the norm: `internal/prerender.tsx`, `internal/page-address.ts`,
-    `internal/browser-export.ts`
+  - already the norm: `internal/page/prerender.tsx`, `internal/site/page-address.ts`,
+    `internal/browser/browser-export.ts`
   - enforcement: none (judgment)
 
 - a closure that closes over nothing from its parent is a module-level function
@@ -190,7 +190,7 @@ evidence; where the fix is a new concept, its absence is disqualifying.
     and that divergence is the recheck signal
   - "verified empirically" always carries a version: it means nobody promised
     the behaviour
-  - model: `internal/compile.ts` on the `rolldownOptions` key
+  - model: `internal/build/compile.ts` on the `rolldownOptions` key
   - enforcement: none; mechanically detectable, no rule configured
 
 - a comment attaches to the thing it constrains
@@ -204,7 +204,7 @@ evidence; where the fix is a new concept, its absence is disqualifying.
     decision is a copy that
     drifts from the one that gets maintained
   - models: `build-library/markdown.ts` citing rules.md,
-    `internal/check-stylesheet.ts` citing goal.md and naming the ecosystem gap it closes
+    `internal/check/check-stylesheet.ts` citing goal.md and naming the ecosystem gap it closes
   - enforcement: none (judgment)
 
 - ceremony is the smell, not density
@@ -283,8 +283,8 @@ here.
 - inline comments recording ecosystem behaviour — the most valuable prose in
   the tree. Add a version pin rather than deleting; delete only once the
   dependency it describes is gone
-- the deliberate scope limits: `internal/dev-server.ts` is not meant to be a
-  polished dev experience, `internal/stage.ts` is not an asset pipeline. Both
+- the deliberate scope limits: `internal/build/dev-server.ts` is not meant to be a
+  polished dev experience, `internal/source/stage.ts` is not an asset pipeline. Both
   say so, and both are decisions
 - anything [rules.md](/website/doc/src/page/design/rules/rules.md) mandates — a rule there
   outranks every judgment call here

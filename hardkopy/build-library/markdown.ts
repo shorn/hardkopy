@@ -16,10 +16,10 @@ import type { ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { toJsxRuntime, type Components } from 'hast-util-to-jsx-runtime';
 import type { Element, Root } from 'hast';
-import { joinTemplate, mdFileToHast, mdTemplateToHast } from '#hardkopy/internal/md-ast.ts';
-import { currentRender } from '#hardkopy/internal/render-slot.ts';
-import type { WrittenAt } from '#hardkopy/internal/written.ts';
-import { hrefForMarkdown } from '#hardkopy/internal/source-link.ts';
+import { joinTemplate, mdFileToHast, mdTemplateToHast } from '#hardkopy/internal/source/md-ast.ts';
+import { currentRender } from '#hardkopy/internal/page/render-slot.ts';
+import type { WrittenAt } from '#hardkopy/internal/page/written.ts';
+import { hrefForMarkdown } from '#hardkopy/internal/site/source-link.ts';
 
 /** The consumer-project's md vocabulary: a component per markdown construct.
     Props arrive possibly-undefined; its components choose the defaults. */
@@ -91,7 +91,7 @@ export function markdown(vocabulary: MdVocabulary): {
     const hast = mdTemplateToHast(joinTemplate(strings));
     // Only a template with a link in it needs its place, which takes a while to work out.
     const hasLink = strings.some((text) => text.includes(']'));
-    const template = hasLink ? currentRender('md').site.source.callerIn(new Error().stack ?? '') : undefined;
+    const template = hasLink ? currentRender('md').callerIn(new Error().stack ?? '') : undefined;
     return renderHast(hast, (name) => values[Number(name)], undefined, undefined, template);
   };
 

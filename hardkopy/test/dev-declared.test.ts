@@ -87,7 +87,7 @@ test('a feed, sitemap.xml and robots.txt are the ones that the build writes', as
 });
 
 /* Dev and the build make their model of the site from the same options
-   (internal/site.ts). Otherwise a site would look right in dev and then fail to
+   (internal/site/site.ts). Otherwise a site would look right in dev and then fail to
    build, or the other way around. Each of these is only right, or only wrong,
    because of an option that's there or isn't. */
 test.describe('dev refuses a site if the build does, and for the same reason', () => {

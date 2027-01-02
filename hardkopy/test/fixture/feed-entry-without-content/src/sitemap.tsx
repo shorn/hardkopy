@@ -1,6 +1,6 @@
 /* One deliberate defect: an entry with an id but neither link nor content —
    RFC 4287 requires content or an alternate link. Refused by
-   internal/document.ts. */
+   internal/site/document.ts. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 

@@ -1,5 +1,5 @@
 /* One deliberate defect: a feed with no entries. Refused by
-   internal/document.ts — the feed's updated is its newest entry's, so an
+   internal/site/document.ts — the feed's updated is its newest entry's, so an
    empty feed has nothing to say. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

@@ -1,5 +1,5 @@
 /* A site in a folder of its domain works at that address, and nowhere else. The
-   folder is the site's prefix (internal/address.ts):
+   folder is the site's prefix (internal/site/address.ts):
    - the build puts it on every URL that it writes, and refuses a typed URL that
      lacks it
    - preview and dev answer the site under it, as the site's host does, and

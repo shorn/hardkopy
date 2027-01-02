@@ -1,5 +1,5 @@
 /* One deliberate defect: the home page's raw string href names /tuning, but
-   the declared page is nested at /guide/advanced/tuning. internal/check-address.ts refuses at compose with the leaf-first hint —
+   the declared page is nested at /guide/advanced/tuning. internal/check/check-address.ts refuses at compose with the leaf-first hint —
    the right leaf at the wrong level is the dominant miss once a site nests. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

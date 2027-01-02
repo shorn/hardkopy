@@ -1,6 +1,6 @@
 /* Defect: the page's body asks routeTo for the route of a module no page
    claims — helper/thing.tsx exports its identity but is not in the pages
-   list. internal/routes.ts refuses at prerender, naming the module. */
+   list. internal/site/routes.ts refuses at prerender, naming the module. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 import { routeTo } from '#hardkopy/build-library/route.ts';

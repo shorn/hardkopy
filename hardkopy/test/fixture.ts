@@ -7,7 +7,7 @@
 import { cp, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSite as buildUntyped } from '#hardkopy/internal/build-site.ts';
+import { buildSite as buildUntyped } from '#hardkopy/internal/build/build-site.ts';
 import { prepare } from '#hardkopy/tooling/prepare.ts';
 
 const testDir = dirname(fileURLToPath(import.meta.url));

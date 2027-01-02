@@ -59,7 +59,7 @@ re-derived one by one, not grandfathered.
     image pipeline); it shrinks, it is not fed
   - serves: content complete without JavaScript; a page has only what it asked for
   - enforcement: structural — the build gives Vite the files that the pages name, and
-    nothing else. internal/check-island.ts refuses a page with an island and without the
+    nothing else. internal/check/check-island.ts refuses a page with an island and without the
     script that starts it
 
 - a file with a `browserFunction` defines and exports, and does nothing while it loads
@@ -73,8 +73,8 @@ re-derived one by one, not grandfathered.
   - because: a page's file has everything that the build needs, and all of it would go to
     the reader. So browser code can't import a page either
   - serves: a page ships only its islands' code
-  - enforcement: internal/browser-export.ts refuses a function that isn't exported, or that's
-    in a page's file. internal/browser-code.ts refuses browser code that imports
+  - enforcement: internal/browser/browser-export.ts refuses a function that isn't exported, or that's
+    in a page's file. internal/browser/browser-code.ts refuses browser code that imports
     a page's file
 
 - a browser recognises a thing by its name, and uses its address only to download it
@@ -91,7 +91,7 @@ re-derived one by one, not grandfathered.
   - because: Vite would put an empty module in the place of a module of node's, and the
     mistake would only show in a reader's browser
   - serves: the failure contract
-  - enforcement: internal/browser-code.ts
+  - enforcement: internal/browser/browser-code.ts
 
 - every page says which file it is and what its route is. The page module exports
   the same line everywhere — `export const src = import.meta;` — and its sitemap
@@ -101,7 +101,7 @@ re-derived one by one, not grandfathered.
     writing, and the build maps file → page → route, which is why changing a
     route never breaks a link
   - serves: references visible while writing; the failure contract
-  - enforcement: tsc, and internal/routes.ts refuses a page without a src or a
+  - enforcement: tsc, and internal/site/routes.ts refuses a page without a src or a
     route — at build, and on the dev server's next request
 
 - Hardkopy works nothing out from what a page's file is called or which folder
@@ -121,7 +121,7 @@ re-derived one by one, not grandfathered.
   - because: only the page's own imports count. A component can import a `.md` file
     too, and then the file can be on any number of pages
   - serves: the failure contract
-  - enforcement: internal/source-link.ts answers it for `routeTo` and for markdown, and
+  - enforcement: internal/site/source-link.ts answers it for `routeTo` and for markdown, and
     refuses the link, naming the pages that it could mean
 
 - no two things that a site publishes have the same address, or end up as the
@@ -132,10 +132,10 @@ re-derived one by one, not grandfathered.
   - because: Windows and macOS treat `About.html` and `about.html` as one file. A
     site that has both would build on one machine and lose a page on another
   - serves: the failure contract
-  - enforcement: internal/clash.ts refuses the site and names both things — at
+  - enforcement: internal/site/clash.ts refuses the site and names both things — at
     build, and on the dev server's next request
 
-- only internal/write-site.ts writes to `out/site/`. It's given the finished list
+- only internal/build/write-site.ts writes to `out/site/`. It's given the finished list
   of files, and decides nothing
   - because: a build that's refused has to leave the last good site as it was. So
     anything that can go wrong with a file comes before the first change to that
@@ -155,7 +155,7 @@ re-derived one by one, not grandfathered.
     the prefix to it, the source would say one thing and the page another
   - serves: the failure contract
   - enforcement: the build refuses a typed URL that lacks the prefix, wherever it
-    is (internal/look-up.ts)
+    is (internal/site/look-up.ts)
 
 - every address that a site uses on its own domain is either on the site or in the
   sitemap's `externalUrls`, the list of what it uses and doesn't build
@@ -167,8 +167,8 @@ re-derived one by one, not grandfathered.
   - noted: a page can't have a `<base href>`, because the build would have to work out
     every address on the page from there
   - serves: the failure contract
-  - enforcement: internal/check.ts has the list of checks. The ones about addresses ask
-    internal/look-up.ts what is at an address, and nothing else answers that
+  - enforcement: internal/check/check.ts has the list of checks. The ones about addresses ask
+    internal/site/look-up.ts what is at an address, and nothing else answers that
 
 - a site lists every address that it's published at, in the sitemap's `siteUrls`,
   and the build stops if the one that it's for isn't there
@@ -176,7 +176,7 @@ re-derived one by one, not grandfathered.
     checked by every build. If only the build for kopi.cloud checked it, a broken
     one would pass on the test site and then stop the production build
   - serves: the failure contract
-  - enforcement: internal/check.ts
+  - enforcement: internal/check/check.ts
 
 - inside the typed world, references are never strings; bootstrap strings
   live only in the bootstrap

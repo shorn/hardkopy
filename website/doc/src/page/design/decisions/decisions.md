@@ -76,7 +76,7 @@ highlighting policy type.
   `/public/kopi.svg`. Only Hardkopy would understand it, and GitHub reads a path like that
   from the top of the repo
 - what an import means is up to the site. Hardkopy only decides it for its own files, which
-  get the site's React (`internal/own-react.ts`). Rejected: Vite's `dedupe` for React. It
+  get the site's React (`internal/build/own-react.ts`). Rejected: Vite's `dedupe` for React. It
   was there for a site that links to a local Hardkopy folder, and it gave every package
   of every site the same React, so an island couldn't use another version
 - the function that writes the HTML around every page — "layout", as most tools call

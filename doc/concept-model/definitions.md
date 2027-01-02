@@ -136,8 +136,14 @@ The rule: a file in the consumer-project only ends up in the built-site if the s
   - For example, the page at `/pricing` is the file `pricing.html`, and not `pricing/index.html`.
 - **asset-store**: a folder of files that a consumer-project keeps out of git, such as large photos. A page
   refers to one of them as if it were in `src/`. Filling the folder is up to the site-developer.
-- **source-file**: any file in `src/` or in the asset-store, whatever kind it is. A photo and a `readme.md` are
+- **source-file**: any file in `src/` or in the asset-store, whatever its file-kind. A photo and a `readme.md` are
   source-files, just as code is.
+- **file-kind**: what sort of file a source-file is, going by the ending of its name. Capitals make no difference. It
+  decides what happens to the file when something refers to it:
+  - `.jpg` is published-as-it-is.
+  - `.md` is there to make something else.
+  - `.dwg` is a file-kind that Hardkopy doesn't know, so the build stops, unless the site says what to do with it.
+  - It makes no difference for a public-file, because that's always published-as-it-is.
 - **reference**: one file pointing at another. These are all references: an `import`, a picture in markdown, and a
   `url()` in a stylesheet.
 - **reference-graph**: everything that can be reached from the sitemap by following references. It can also have
@@ -148,10 +154,10 @@ The rule: a file in the consumer-project only ends up in the built-site if the s
     published themselves.
   - Others are published-as-it-is, such as `office.jpg`. A small picture can be packed into the HTML instead
     ([Delivery](#delivery)).
-  - If Hardkopy doesn't know that kind of file, it can't tell which of the two is right, so the build stops. An
+  - If Hardkopy doesn't know the file-kind, it can't tell which of the two is right, so the build stops. An
     example is a `.vue` file without its Vite plugin: publishing that would publish source code. A site-developer
     who wants a file like that published puts it in `public/`.
-    ([deviation](./deviations.md#a-file-of-an-unknown-kind-doesnt-always-stop-the-build))
+    ([deviation](./deviations.md#a-file-of-an-unknown-file-kind-doesnt-always-stop-the-build))
 - **unreferenced-file**: a source-file that isn't in the reference-graph, such as `src/page/pricing/readme.md`. It
   isn't published, so it can be anything, such as notes, or a page that isn't ready.
 - **public-file**: any file in `public/`. It's always published, whether anything refers to it or not. It's
@@ -204,9 +210,8 @@ The same things in each place:
 Hardkopy keeps what it knows in memory, in two models. One is about what goes into a build, and the other about what
 comes out.
 
-- **source-model** ([deviation](./deviations.md#theres-no-source-model)): every referenced-file, and every
-  public-file that something refers to. For each, it has what refers to it, and what happens to it: it's
-  published-as-it-is, it's there to make something else, or Hardkopy doesn't know that kind.
+- **source-model**: every referenced-file, and every public-file that something refers to. For each, it has what refers to it, and what happens to it: it's
+  published-as-it-is, it's there to make something else, or Hardkopy doesn't know its file-kind.
   - For example: `office.jpg`, which `intro.md` refers to, is published-as-it-is.
 - **site-model**: the site's pages, redirects and published-files, each with its site-path. Only the not-found page
   has none. It knows what's at each site-path, so Hardkopy can look up where a link leads.

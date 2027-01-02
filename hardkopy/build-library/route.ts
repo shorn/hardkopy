@@ -8,7 +8,7 @@
 
    This only works while the site is built. Code that runs in the browser gets an address as
    a prop of its island, `props={{ limitationsPage: routeTo(limitations) }}`. */
-import type { PageSrc } from '#hardkopy/internal/page-address.ts';
+import type { PageSrc } from '#hardkopy/internal/site/page-address.ts';
 
 /** The address of the page whose `export const src = import.meta;` this is: the page's
     route, with the site's prefix in front when it has one (BuildOptions.canonicalBase).

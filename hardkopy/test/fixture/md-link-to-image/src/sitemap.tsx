@@ -1,6 +1,6 @@
 /* One deliberate defect: src/prose.md LINKS an image — [grab it](./photo.png)
    — rather than embedding it. No image URL exists to link until something
-   imports it, so the href could only dangle. internal/routes.ts points at the
+   imports it, so the href could only dangle. internal/site/routes.ts points at the
    ![]() form. */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';

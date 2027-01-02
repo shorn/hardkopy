@@ -10,15 +10,6 @@ the documentation has to change.
 
 ## In the code
 
-### There's no source-model
-
-Next.
-
-- Nothing in the code holds what's known about the source-files. Some of it is in the site-model, where it doesn't
-  belong: `SitePage.markdown` has the markdown files that a page was made from, and `Site.source` is about
-  source-files too. Both are in `hardkopy/internal/model.ts`.
-- Nothing says what happens to each referenced-file, or that one is of a kind that Hardkopy doesn't know.
-
 ### The sitemap can't list a file that nothing refers to
 
 Next.
@@ -29,24 +20,24 @@ Next.
 - An index for searching the site is another. [todo.md](/hardkopy/doc/todo.md) has that one, under "a file that the
   build makes for the browser".
 
-### A file of an unknown kind doesn't always stop the build
+### A file of an unknown file-kind doesn't always stop the build
 
 What happens to a file such as `office.webp` depends on what refers to it:
 
-- If code imports it, tsc has no type for it, and the build stops in check-types. A site can add a type for that kind
-  itself, and then it depends on the rest of this list.
+- If code imports it, tsc has no type for it, and the build stops in check-types. A site can add a type for that
+  file-kind itself, and then it depends on the rest of this list.
 - If a page shows it, the build stops in check-site. That should be in load-sitemap, where Hardkopy first meets the
   file.
 - If a page imports it and never uses the URL, the build goes on, and the file isn't published.
 - If a stylesheet or something in an island-graph refers to it, it's published. Vite does that in browser-compile, and
-  Hardkopy doesn't look at which kind it is.
+  Hardkopy doesn't look at its file-kind.
 
 ### A picture in the HTML is published as well
 
 - A small picture that a page imports is packed into the page's HTML. Hardkopy also puts it in the built-site as a
   file with a site-path of its own, and usually nobody ever asks for that.
 - The code does it because an import of a picture also gives a `url`, for a place that needs a real URL, such as
-  `og:image`. It doesn't find out whether anything uses that. `hardkopy/internal/image-modules.ts` has this.
+  `og:image`. It doesn't find out whether anything uses that. `hardkopy/internal/source/image-modules.ts` has this.
 
 ### A redirect only works for pages
 
@@ -92,7 +83,7 @@ What happens to a file such as `office.webp` depends on what refers to it:
 - Error messages start with the old name of a step: `[stage]`, `[check]`, `[compile]`, `[prerender]` and `[compose]`.
   The functions and files have old names too, such as `prerenderPage`.
 - "Address" is in names, comments and messages all over the code, for two things that the code has to keep apart. In
-  `hardkopy/internal/model.ts`, the `address` of a page is a site-path. In `hardkopy/internal/browser-export.ts`, the
+  `hardkopy/internal/site/site-model.ts`, the `address` of a page is a site-path. In `hardkopy/internal/browser/browser-export.ts`, the
   `address` of a script is a URL, with the prefix in it.
 - "The host" is what loads and runs the site's code in a build and in dev (`createHost`), and not a web-host.
 - Initial-data is called `props`, in the API and in the messages.
@@ -123,9 +114,9 @@ The pages of the doc site were all read from start to end on 2027-01-01. No faul
   comes close to defining Hardkopy.
 - "A redirect is a small HTML page" is about the redirect-page. That's one way to carry out a redirect, and not what a
   redirect is.
-- It says that any kind of image but four has to go in `public/`, and not why: Hardkopy can't tell what to do with a
-  kind that it doesn't know, so it stops. It's also only true of an image that a page shows
-  ([above](#a-file-of-an-unknown-kind-doesnt-always-stop-the-build)).
+- It says that an image of any file-kind but four has to go in `public/`, and not why: Hardkopy can't tell what to do
+  with a file-kind that it doesn't know, so it stops. It's also only true of an image that a page shows
+  ([above](#a-file-of-an-unknown-file-kind-doesnt-always-stop-the-build)).
 - It says that an island is a part of a page that runs JavaScript. The browser-function runs, and the island is
   what it works on.
 - "Address" is a site-path in most places ("a page's address has no `.html`"), a URL in others ("the script's

@@ -1,5 +1,5 @@
 /* A page with attributes that the tree of a page would change, because they have
-   nearly the name or the value of a standard one (internal/page-tree.ts). */
+   nearly the name or the value of a standard one (internal/page/page-tree.ts). */
 import type { ReactNode } from 'react';
 import type { Sitemap } from '#hardkopy/declaration/sitemap.ts';
 

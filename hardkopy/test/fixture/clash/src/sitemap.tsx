@@ -1,4 +1,4 @@
-/* Defect: seven pairs of things that can't both be published. internal/clash.ts
+/* Defect: seven pairs of things that can't both be published. internal/site/clash.ts
    refuses them all at once, naming both of each pair:
    - /About and /about, whose files differ only in capitals
    - /Team/a and /team/b, whose folders do. The redirect from /team/c needs the

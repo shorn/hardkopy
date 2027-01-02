@@ -1,7 +1,7 @@
 /* The same compiler as build, in watch mode: pages prerender per request
    rather than once into out/site/. This file holds only the option type. The
-   server is internal/dev-server.ts. */
-import { startDevServer } from '#hardkopy/internal/dev-server.ts';
+   server is internal/build/dev-server.ts. */
+import { startDevServer } from '#hardkopy/internal/build/dev-server.ts';
 import type { BuildOptions } from '#hardkopy/tooling/build.ts';
 
 /** Build's options, and a port. Give both the same ones, or dev and the build

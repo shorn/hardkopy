@@ -20,8 +20,8 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { compile } from '#hardkopy/internal/compile.ts';
-import { writeSite } from '#hardkopy/internal/write-site.ts';
+import { compile } from '#hardkopy/internal/build/compile.ts';
+import { writeSite } from '#hardkopy/internal/build/write-site.ts';
 import { preview } from '#hardkopy/tooling/preview.ts';
 import {
   buildFixture,
@@ -96,7 +96,7 @@ test('a store asset reaches the page', async () => {
 });
 
 /* The image half of the asset story, read off one build of the image fixture
-   (internal/image-modules.ts). */
+   (internal/source/image-modules.ts). */
 test.describe('images', () => {
   let root: string;
   let html: string;
@@ -257,7 +257,7 @@ test.describe('write mode', () => {
     await access(join(root, 'out', 'site', ...images.get('shot')!.split('/')));
   });
 
-  /* The type half of the .md import (internal/sidecar.ts): the mirror
+  /* The type half of the .md import (internal/source/sidecar.ts): the mirror
      under out/sidecar/ is where tsconfig rootDirs points, and the header line
      is the generated-file self-identification rules.md mandates. What no
      family can prove — that tsc resolves through the mirror — is on
@@ -502,7 +502,7 @@ test('a dangling raw href fails the audit with the leaf-first hint', async () =>
 
 /* The places where a link is easy to miss: hast and parse5 keep what's inside
    these elements apart from the rest of the page, and an island's contents are
-   written from text (internal/page-tree.ts). */
+   written from text (internal/page/page-tree.ts). */
 test('a dangling href fails the audit wherever it is on the page', async () => {
   const build = buildFixture('dangling-hidden-href');
   for (const place of ['noscript', 'island']) {
@@ -516,7 +516,7 @@ test('a duplicate id within one page fails the audit', async () => {
   );
 });
 
-/* Two things in one place (internal/clash.ts). One of them would replace the
+/* Two things in one place (internal/site/clash.ts). One of them would replace the
    other without a word, so the error has to name both. */
 test('two pages declaring one route fail, naming both', async () => {
   await expect(buildFixture('route-collision')).rejects.toThrow(
@@ -700,7 +700,7 @@ test('a mistake in a feed or in robots.txt is found before a page is rendered', 
 });
 
 /* The build prints what became of everything that a site declares
-   (internal/account.ts), so that nobody has to look for it in out/site/. */
+   (internal/build/account.ts), so that nobody has to look for it in out/site/. */
 test('a build prints where each thing is that the site declares', async () => {
   // Its lines about content types depend on what an earlier run left in out/.
   await prepareSite(fixtureRoot('prefixed'));
@@ -726,7 +726,7 @@ test('a build prints where each thing is that the site declares', async () => {
   ]);
 });
 
-/* Every path that a site declares is written in one way (internal/address.ts). One with an
+/* Every path that a site declares is written in one way (internal/site/address.ts). One with an
    escape would never be found, and one with '..' would be a file somewhere else. */
 test("a declared path that can't be an address is refused, saying what to write", async () => {
   const canonicalBase = 'https://feed.example';
@@ -744,7 +744,7 @@ test("a declared path that can't be an address is refused, saying what to write"
   }
 });
 
-/* The declared routes' own refusals (internal/routes.ts): a misdeclared page
+/* The declared routes' own refusals (internal/site/routes.ts): a misdeclared page
    stops the build before any page renders. */
 
 test('a page without a route fails, naming its file and what to write', async () => {

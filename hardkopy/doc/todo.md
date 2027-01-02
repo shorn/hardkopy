@@ -5,7 +5,7 @@ decided on are in [vision.md](/website/doc/src/page/design/vision/vision.md).
 
 ## build binds a websocket port it never uses
 
-Every `createHost` (`internal/host.ts`) brings up vite's HMR websocket on its
+Every `createHost` (`internal/build/host.ts`) brings up vite's HMR websocket on its
 default port in middleware mode — build's host included, which never has a
 browser client. Two hosts at once (a build beside a dev server, two dev
 servers) fight over it; the loser logs a red "Port 24678 is already in use"
@@ -20,7 +20,7 @@ dev tests passed, including hot reload.
 
 ## can dev-server's render-broken flag go away?
 
-`internal/dev-server.ts` carries a `RenderState` flag so the watcher knows to
+`internal/build/dev-server.ts` carries a `RenderState` flag so the watcher knows to
 call `invalidateAll()` after a failed render: a module whose transform failed
 never joined the graph, so the edit that fixes it invalidates nothing.
 
@@ -35,7 +35,7 @@ larger than six pages.
 Later, and few: the interesting behaviour is integration, and the pure
 functions are small. The shape that earns one is a pure function whose input is
 a plain value — a hand-written manifest is data, not a mock. `collectCss`
-(`internal/compile.ts`) is the strongest candidate: a recursive walk with dedup
+(`internal/build/compile.ts`) is the strongest candidate: a recursive walk with dedup
 and a cycle guard that silently drops stylesheets when wrong. Others: `dedent`,
 `splitOnSentinels`, `routeFor`, `routeToOutFile`, `urlsInCss`.
 
