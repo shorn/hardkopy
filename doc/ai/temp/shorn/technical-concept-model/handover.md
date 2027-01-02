@@ -2,34 +2,58 @@
 
 ## Where it's up to
 
-Written on 2027-01-01. The model exists, in [/doc/concept-model/](/doc/concept-model/readme.md), so don't write it again.
-The rest of this file is the original handover. Where the notes and the definitions differ, the definitions are newer.
+Written on 2027-01-02. The model exists, in [/doc/concept-model/](/doc/concept-model/readme.md), so don't write it again.
+From "The goal" on, this file is the original handover for writing the model, and that work is done. Where the notes and
+the definitions differ, the definitions are newer.
 
-- The author has read `definitions.md`, and said that it seems okay. They haven't read the other files yet.
-- An LLM that had only the definitions got every question in the quiz right. Redirect, and enhance and replace, were
-  reworded after that.
-- Waiting for the author's answer:
-  - Whether the terms marked as a draft are agreed: consumer-project, site, asset-store, published-as-it-is, the steps of
-    a build with their names and order, and the JavaScript section. Take the marks off once they are.
-  - Whether to add that a redirect can't lead to another redirect, which rules out every loop inside the site.
-    `delivery.md` would then say that a loop through the web-host only shows in a test deploy.
-  - Whether a link in markdown to another file is a reference. The definition says so, and its examples don't have one.
-
-For an LLM session that hasn't seen the chat behind this. [notes.md](./notes.md) has everything that was
-worked out, with the reasons. The author hasn't read the notes lately, because they got too long. What you
-write is what they'll read.
+- The author has read `definitions.md`, and said that it seems okay. They haven't said that they've read the other files.
+- Done on 2027-01-02, and committed by the author in `26d32f7`:
+  - The author agreed to every term that was marked as a draft, and the marks are gone.
+  - A redirect can't lead to another redirect. The author agreed to that as a precaution that can be relaxed, because
+    nobody has had a problem with a loop. `delivery.md` says that a loop through the web-host only shows in a test
+    deploy.
+- An LLM that had only the definitions got every question in the quiz right. That was before redirect, and enhance and
+  replace, were reworded, and before the changes above. The quiz hasn't been run again.
+- Nothing about the model is waiting for the author.
 
 ## What's next
 
-- The author wants to do the image work next ([notes](../image-types/notes.md)), and to fix the model as problems with it
-  come up. For the terms, read `definitions.md`, and not the older notes that the image notes link to.
-- After that, the author probably wants a rule in `agents.md` for every session that writes code. It isn't written or
-  agreed yet, and the image work is where it gets tried:
-  - Keep the concept model in mind, and stay close to it in the code that you write.
-  - If that would take a big refactor, don't start it. Tell the author, who can say yes to it, or have it written down
-    for later.
+The author wants to do the image work next ([notes](../image-types/notes.md)), and to fix the model as problems with it come
+up. For the terms, read `definitions.md`, and not the older notes that the image notes link to.
+
+- Nothing has been done on it: no code, no plan and no test.
+- The image notes have two parts:
+  - More kinds of image, such as `.webp`. An LLM suggested it, and the author hasn't said yes or no.
+  - The source-model. The author wants it. On 2027-01-02 they called it a big change, and said that they're happy to do it
+    now.
+- When they said that they're happy to do it, the author also said that the LLM seemed to have no idea what it was doing
+  with the images. They were right, and that hasn't been put right. So don't start from a plan, and don't tell the author
+  that it's ready. They haven't asked for a plan.
+- These come from reading the code, and nobody has tried them out:
+  - The list of kinds is `imageExtensions` in `hardkopy/internal/content-type.ts`. Images in TSX, pictures in markdown,
+    the types for tsc and some error messages all use it.
+  - Hardkopy can see what the pages import, from Vite's module graph. Nothing in Hardkopy records the files that only a
+    stylesheet or an island's script refers to. Vite finds those in browser-compile, and dev has no browser-compile.
+
+After the image work, the author probably wants a rule in `agents.md` for every session that writes code. It isn't written
+or agreed yet, and the image work is where it gets tried:
+
+- Keep the concept model in mind, and stay close to it in the code that you write.
+- If that would take a big refactor, don't start it. Tell the author, who can say yes to it, or have it written down for
+  later.
 - Suggested, and not agreed: a clash that's left for later goes in `deviations.md`, and `bug.md` stays for ordinary bugs. If
   it's the model that seems wrong, tell the author, and don't work around it in the code.
+
+## What went wrong in the last session
+
+The author ended it because the LLM had lost the plot. It was working under the
+[iteration protocol](/doc/ai/skill/llm-iteration-protocol/skill.md).
+
+- It took a remark as a request. The author said that they were happy to do the refactor now, but that the LLM didn't seem to
+  understand the images. The LLM took that as a go for a plan, and read code for a long time. If the author hasn't asked
+  for something, ask what they want.
+- It got lost in its own example. The author never asked about photos, and had to ask why they were being talked about. When
+  an example doesn't work, go back to the question.
 
 ## The goal
 
