@@ -11,7 +11,6 @@ How to read it:
 - This is Hardkopy as it's meant to be. Where the code isn't like that yet, the term has a link that says
   *deviation*. The model is right then, and the code has to change.
 - *May change* means that the idea itself isn't settled. Don't build much on it.
-- *Draft* means that the author hasn't agreed to the term yet.
 
 Most examples are about one made-up site, for a company called Acme. It's deployed to
 `https://acme.example/shop`, and these are some of its files:
@@ -29,9 +28,9 @@ acme-website/
 
 ## Who and what
 
-- **consumer-project** (*draft*): a project that depends on Hardkopy, and makes a site with it.
+- **consumer-project**: a project that depends on Hardkopy, and makes a site with it.
   - Examples: the whole folder `acme-website/`, and Hardkopy's own doc site in `/website/doc/`.
-- **site** (*draft*): what a consumer-project makes with Hardkopy: its pages, and everything that goes with them.
+- **site**: what a consumer-project makes with Hardkopy: its pages, and everything that goes with them.
   - The pricing page and its photo are in the site. `script/build.ts` is only in the consumer-project.
 - **hardkopy-maintainer**: whoever works on Hardkopy itself, human or LLM. That's anybody who changes its code or its
   documentation, also for one small fix, and not only somebody who can merge changes.
@@ -114,6 +113,10 @@ acme-website/
   - For something that has moved: `/prices` leads to `/pricing`, where the page is now.
   - For a name that should last: `/price-list.pdf` leads to the public-file `/price-list-2027.pdf`, and next year to
     `/price-list-2028.pdf`. A link that another website has to `/price-list.pdf` always gets the newest one.
+  - A redirect can't lead to another redirect, so the redirects of a site can't make a loop. Say that the page was at
+    `/rates` before it was at `/prices`. Then `/rates` has to lead straight to `/pricing` as well. If it leads to
+    `/prices`, the build stops.
+    - This rule is only a precaution. No site has had such a loop, so the rule can be relaxed if a site needs that.
   - *May change*: the sitemap says whether a redirect is permanent or temporary. The first example is permanent. The
     second has to be temporary, because a browser can remember a permanent one, and keep showing last year's prices.
     ([deviation](./deviations.md#a-redirect-cant-say-whether-its-permanent))
@@ -131,7 +134,7 @@ The rule: a file in the consumer-project only ends up in the built-site if the s
 - **built-site**: the folder `out/site/`, as a build makes it. Deploy-time can still change it.
 - **output-format**: how the built-site is laid out: its folders, its names, and what's in the files.
   - For example, the page at `/pricing` is the file `pricing.html`, and not `pricing/index.html`.
-- **asset-store** (*draft*): a folder of files that a consumer-project keeps out of git, such as large photos. A page
+- **asset-store**: a folder of files that a consumer-project keeps out of git, such as large photos. A page
   refers to one of them as if it were in `src/`. Filling the folder is up to the site-developer.
 - **source-file**: any file in `src/` or in the asset-store, whatever kind it is. A photo and a `readme.md` are
   source-files, just as code is.
@@ -157,7 +160,7 @@ The rule: a file in the consumer-project only ends up in the built-site if the s
     belongs in `src/`.
 - **published-file**: any file in the built-site. It's a copy of a source-file, a copy of a public-file, or something
   that Hardkopy made, such as an HTML page.
-- **published-as-it-is** (*draft*): put in the built-site without Hardkopy changing what's in it. That's so for
+- **published-as-it-is**: put in the built-site without Hardkopy changing what's in it. That's so for
   every public-file, and for some referenced-files. The name of a referenced-file still changes, as that of
   `office.jpg` does.
 
@@ -212,8 +215,7 @@ comes out.
 
 ## The steps of a build
 
-What Hardkopy does at build-time, in this order. The author chose the names page-render and browser-compile. The other
-names, and the list as a whole, are a *draft*.
+What Hardkopy does at build-time, in this order.
 
 | Step | What Hardkopy does | For the pricing page |
 |---|---|---|
@@ -253,7 +255,7 @@ names, and the list as a whole, are a *draft*.
 
 ## JavaScript in the browser
 
-This whole section is a *draft*. A site without JavaScript needs none of it.
+A site without JavaScript needs none of this section.
 
 There are two ways to get JavaScript onto a page. One is an ordinary `<script>` tag, for a public-file or a script from
 another website. Hardkopy doesn't compile that. The other is an island. Acme's pricing page has one, with a button that

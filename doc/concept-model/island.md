@@ -1,7 +1,7 @@
 # Islands
 
 How an island works, from `src/` to the reader's browser. The terms are in the
-[definitions](./definitions.md#javascript-in-the-browser), and all of them are a draft.
+[definitions](./definitions.md#javascript-in-the-browser).
 
 ## The copy button
 

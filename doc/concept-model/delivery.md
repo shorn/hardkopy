@@ -29,6 +29,9 @@ site would say what it wants.
   web-host, makes it happen.
 - A site that hands its redirect-list to a web-host has no use for redirect-pages, so it has to be able to turn them
   off.
+- A loop through the web-host is still possible, although one redirect can't lead to another. For example, `/prices`
+  leads to `/pricing`, and a setting of the web-host's sends `/pricing` back to `/prices`. Hardkopy doesn't know the
+  web-host's settings, so a loop like that only shows in a test deploy.
 - What web-hosts can do differs a lot. This was checked on 2027-01-01:
   - GitHub Pages has no real redirects.
   - S3 has a list of them, but only for a bucket that's a public website.

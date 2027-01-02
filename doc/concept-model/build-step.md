@@ -1,7 +1,6 @@
 # Steps of a build
 
-How things get through the steps that the [definitions](./definitions.md#the-steps-of-a-build) list. The names of the
-steps are a draft there, and so they are here.
+How things get through the steps that the [definitions](./definitions.md#the-steps-of-a-build) list.
 
 ## The pricing page
 
